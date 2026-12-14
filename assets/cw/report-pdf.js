@@ -31,14 +31,16 @@
     return ready;
   }
 
-  // The embedded fonts cover Latin text; anything else is simplified so it never prints as garbage.
+  // The embedded fonts cover basic Latin. Latin letters with extra accents are simplified; any other script
+  // (Devanagari, Tamil, Arabic, CJK, ...) is kept and drawn by the browser, which joins its letters correctly.
   function clean(v) {
     return String(v ?? '')
       .replace(/[›»]/g, '>').replace(/[‹«]/g, '<').replace(/[→⟶➜]/g, '->').replace(/[←]/g, '<-').replace(/[✓✔]/g, 'Pass').replace(/[✕✖✗]/g, 'Fail')
       .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/ /g, ' ')
-      .normalize('NFKD').replace(/[̀-ͯ]/g, '')
-      .replace(/[^\x20-\x7E -ÿ–—•…·\n]/g, '');
+      .replace(/[Ā-ɏḀ-ỿ]/g, ch => ch.normalize('NFKD').replace(/[̀-ͯ]/g, ''))
+      .replace(/[\u0000-\u0009\u000B-\u001F​﻿]/g, '');
   }
+  const needsCanvas = t => /[^\x00-ÿ–—•…·]/.test(t);
 
   async function build(spec) {
     const assets = await prepare();
@@ -55,16 +57,52 @@
     const M = 44, CW_ = W - 2 * M, TOP = 70, BOTTOM = 56;
     let y = 0;
 
-    const fill = c => doc.setFillColor(...c), stroke = c => doc.setDrawColor(...c), color = c => doc.setTextColor(...c);
-    const font = (f, size, style = 'normal') => { doc.setFont(f, style); doc.setFontSize(size); };
-    const lines = (text, width, f, size, style) => { font(f, size, style); return doc.splitTextToSize(clean(text), width); };
+    let cur = { f: 'Text', size: 10, style: 'normal', rgb: C.ink };
+    const fill = c => doc.setFillColor(...c), stroke = c => doc.setDrawColor(...c), color = c => { cur.rgb = c; doc.setTextColor(...c); };
+    const font = (f, size, style = 'normal') => { cur = { ...cur, f, size, style }; doc.setFont(f, style); doc.setFontSize(size); };
     const lh = size => size * 1.35;
+    const FAMILY = { Display: "800 {s}px 'Bricolage Grotesque','Instrument Sans',sans-serif", Text: "{w} {s}px 'Instrument Sans',system-ui,sans-serif", Mono: "500 {s}px 'JetBrains Mono',ui-monospace,monospace" };
+    const ctx2d = document.createElement('canvas').getContext('2d');
+    const cssFont = (scale = 1) => FAMILY[cur.f].replace('{w}', cur.style === 'bold' ? 700 : 400).replace('{s}', cur.size * scale);
+    const TW = t => { t = clean(t); if (!needsCanvas(t)) return doc.getTextWidth(t); ctx2d.font = cssFont(); return ctx2d.measureText(t).width; };
+    function wrapCanvas(text, width) {
+      ctx2d.font = cssFont();
+      const out = [];
+      for (const para of text.split('\n')) {
+        const tokens = /\s/.test(para) ? para.split(/(\s+)/) : [...para];
+        let line = '';
+        for (const tok of tokens) {
+          const next = line + tok;
+          if (line.trim() && ctx2d.measureText(next.trim()).width > width) { out.push(line.trim()); line = tok.trimStart(); }
+          else line = next;
+        }
+        out.push(line.trim());
+      }
+      return out;
+    }
+    const lines = (text, width, f, size, style) => { font(f, size, style); const t = clean(text); return needsCanvas(t) ? wrapCanvas(t, width) : doc.splitTextToSize(t, width); };
+    // Draws one or more lines. Lines in other scripts become crisp images drawn by the browser.
+    function T(text, x, y, opts = {}) {
+      const arr = (Array.isArray(text) ? text : [text]).map(clean);
+      if (!arr.some(needsCanvas)) return doc.text(arr.length === 1 ? arr[0] : arr, x, y, opts);
+      arr.forEach((line, i) => {
+        const ly = y + i * lh(cur.size);
+        if (!needsCanvas(line)) return doc.text(line, x, ly, opts);
+        const k = 4, c = document.createElement('canvas'), g = c.getContext('2d');
+        g.font = cssFont(); const w = Math.max(1, g.measureText(line).width), h = cur.size * 1.5;
+        c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
+        g.font = cssFont(k); g.fillStyle = 'rgb(' + cur.rgb.join(',') + ')'; g.textBaseline = 'alphabetic';
+        g.fillText(line, 0, cur.size * 1.12 * k);
+        const left = opts.align === 'right' ? x - w : opts.align === 'center' ? x - w / 2 : x;
+        doc.addImage(c.toDataURL('image/png'), 'PNG', left, ly - cur.size * 1.12, w, h);
+      });
+    }
 
     function pageHeader() {
       fill(C.ink); doc.rect(0, 0, W, 40, 'F');
       doc.addImage(mark, 'PNG', M, 11, 18, 18);
-      font('Display', 13); color(C.paper); doc.text('citewise', M + 25, 25);
-      font('Mono', 8); color([200, 192, 184]); doc.text(clean(spec.kind).toUpperCase(), W - M, 24, { align: 'right' });
+      font('Display', 13); color(C.paper); T('citewise', M + 25, 25);
+      font('Mono', 8); color([200, 192, 184]); T(clean(spec.kind).toUpperCase(), W - M, 24, { align: 'right' });
       y = TOP;
     }
     function ensure(h) { if (y + h > H - BOTTOM) { doc.addPage(); pageHeader(); } }
@@ -74,14 +112,14 @@
     const bandH = Math.max(200, 108 + lh(30) * titleLinesM.length - 6 + lh(9) * subjLinesM.length + 40);
     fill(C.brand); doc.rect(0, 0, W, bandH, 'F');
     doc.addImage(mark, 'PNG', M, 34, 26, 26);
-    font('Display', 18); color(C.ink); doc.text('citewise', M + 34, 53);
-    font('Mono', 8.5); doc.text(clean(spec.kind).toUpperCase(), W - M, 52, { align: 'right' });
+    font('Display', 18); color(C.ink); T('citewise', M + 34, 53);
+    font('Mono', 8.5); T(clean(spec.kind).toUpperCase(), W - M, 52, { align: 'right' });
     const titleLines = lines(spec.title, CW_, 'Display', 30);
-    font('Display', 30); doc.text(titleLines.slice(0, 2), M, 108);
+    font('Display', 30); T(titleLines.slice(0, 2), M, 108);
     let ty = 108 + lh(30) * Math.min(2, titleLines.length) - 6;
     font('Mono', 9); color(C.ink2);
-    if (spec.subject) { doc.text(lines(spec.subject, CW_, 'Mono', 9).slice(0, 2), M, ty); ty += lh(9) * Math.min(2, lines(spec.subject, CW_, 'Mono', 9).length); }
-    doc.text(clean('Generated ' + new Date(spec.date || Date.now()).toLocaleString()), M, ty + 2);
+    if (spec.subject) { T(lines(spec.subject, CW_, 'Mono', 9).slice(0, 2), M, ty); ty += lh(9) * Math.min(2, lines(spec.subject, CW_, 'Mono', 9).length); }
+    T(clean('Generated ' + new Date(spec.date || Date.now()).toLocaleString()), M, ty + 2);
     y = bandH + 32;
 
     // ---- Score block ----
@@ -92,18 +130,18 @@
       let x = M + 22;
       if (s.grade) {
         fill(toneColor(tone)); doc.roundedRect(x, y + 20, 56, 56, 12, 12, 'F');
-        font('Display', 28); color(C.white); doc.text(clean(s.grade), x + 28, y + 58, { align: 'center' });
+        font('Display', 28); color(C.white); T(clean(s.grade), x + 28, y + 58, { align: 'center' });
         x += 76;
       }
       font('Display', 54); color(toneColor(tone));
-      const num = String(s.value ?? '–'); doc.text(clean(num), x, y + 70);
-      const nw = doc.getTextWidth(clean(num));
-      font('Display', 16); color(C.muted); doc.text('/' + (s.max || 100), x + nw + 4, y + 70);
+      const num = String(s.value ?? '–'); T(clean(num), x, y + 70);
+      const nw = TW(clean(num));
+      font('Display', 16); color(C.muted); T('/' + (s.max || 100), x + nw + 4, y + 70);
       const vx = x + nw + 60;
       font('Display', 16); color(C.ink);
       const vl = lines(s.verdict || '', W - M - 22 - vx, 'Display', 16);
-      doc.text(vl.slice(0, 2), vx, y + 42);
-      if (s.note) { font('Text', 9.5); color(C.muted); doc.text(lines(s.note, W - M - 22 - vx, 'Text', 9.5).slice(0, 3), vx, y + 46 + lh(16) * Math.min(2, vl.length)); }
+      T(vl.slice(0, 2), vx, y + 42);
+      if (s.note) { font('Text', 9.5); color(C.muted); T(lines(s.note, W - M - 22 - vx, 'Text', 9.5).slice(0, 3), vx, y + 46 + lh(16) * Math.min(2, vl.length)); }
       y += 112;
     }
 
@@ -114,11 +152,11 @@
       spec.tiles.forEach((t, i) => {
         const x = M + i * (tw + gap), pct = typeof t.bar === 'number' ? t.bar : (typeof t.value === 'number' && t.max !== false ? t.value : null), tone = pct == null ? null : toneOf(pct);
         fill(C.white); stroke(C.line); doc.setLineWidth(0.8); doc.roundedRect(x, y, tw, th, 8, 8, 'FD');
-        font('Mono', 7.5); color(C.muted); doc.text(clean(t.label).toUpperCase(), x + 12, y + 18);
-        font('Display', 22); color(C.ink); const v = clean(t.value ?? '–'); doc.text(v, x + 12, y + 44);
-        if (t.suffix) { const vw = doc.getTextWidth(v); font('Text', 9); color(C.muted); doc.text(clean(t.suffix), x + 14 + vw, y + 44); }
+        font('Mono', 7.5); color(C.muted); T(clean(t.label).toUpperCase(), x + 12, y + 18);
+        font('Display', 22); color(C.ink); const v = clean(t.value ?? '–'); T(v, x + 12, y + 44);
+        if (t.suffix) { const vw = TW(v); font('Text', 9); color(C.muted); T(clean(t.suffix), x + 14 + vw, y + 44); }
         if (tone) { fill(C.sunk); doc.roundedRect(x + 12, y + 52, tw - 24, 4, 2, 2, 'F'); fill(toneColor(tone)); doc.roundedRect(x + 12, y + 52, Math.max(4, (tw - 24) * Math.min(100, pct) / 100), 4, 2, 2, 'F'); }
-        if (t.note) { font('Text', 7.5); color(C.muted); doc.text(lines(t.note, tw - 24, 'Text', 7.5).slice(0, 1), x + 12, y + 68); }
+        if (t.note) { font('Text', 7.5); color(C.muted); T(lines(t.note, tw - 24, 'Text', 7.5).slice(0, 1), x + 12, y + 68); }
       });
       y += th + 18;
     }
@@ -127,8 +165,8 @@
     function heading(text, sub) {
       ensure(110);
       y += 6;
-      font('Display', 15); color(C.ink); doc.text(clean(text), M, y + 12);
-      if (sub) { font('Text', 8.5); color(C.muted); doc.text(clean(sub), W - M, y + 12, { align: 'right' }); }
+      font('Display', 15); color(C.ink); T(clean(text), M, y + 12);
+      if (sub) { font('Text', 8.5); color(C.muted); T(clean(sub), W - M, y + 12, { align: 'right' }); }
       stroke(C.ink); doc.setLineWidth(1.2); doc.line(M, y + 20, W - M, y + 20);
       y += 32;
     }
@@ -147,11 +185,11 @@
           ensure(40);
           sec.items.slice(i, i + cols).forEach((m, j) => {
             const x = M + j * (cw + gap), tone = toneOf(m.score);
-            font('Text', 9.5, 'bold'); color(C.ink); doc.text(lines(m.label, cw - 40, 'Text', 9.5, 'bold')[0], x, y + 9);
-            font('Mono', 9.5); doc.text(String(m.score), x + cw, y + 9, { align: 'right' });
+            font('Text', 9.5, 'bold'); color(C.ink); T(lines(m.label, cw - 40, 'Text', 9.5, 'bold')[0], x, y + 9);
+            font('Mono', 9.5); T(String(m.score), x + cw, y + 9, { align: 'right' });
             fill(C.sunk); doc.roundedRect(x, y + 15, cw, 5, 2.5, 2.5, 'F');
             fill(toneColor(tone)); doc.roundedRect(x, y + 15, Math.max(5, cw * Math.min(100, m.score) / 100), 5, 2.5, 2.5, 'F');
-            if (m.note) { font('Text', 7.5); color(C.muted); doc.text(clean(m.note), x, y + 30); }
+            if (m.note) { font('Text', 7.5); color(C.muted); T(clean(m.note), x, y + 30); }
           });
           y += 40;
         }
@@ -159,20 +197,20 @@
       },
       fixes(sec) {
         heading(sec.title, sec.sub);
-        if (!sec.items.length) { font('Text', 10); color(C.muted); doc.text(clean(sec.empty || 'Nothing to fix.'), M, y + 8); y += 24; return; }
+        if (!sec.items.length) { font('Text', 10); color(C.muted); T(clean(sec.empty || 'Nothing to fix.'), M, y + 8); y += 24; return; }
         sec.items.forEach((f, i) => {
-          const tagW = f.tag ? (font('Mono', 7), doc.getTextWidth(clean(f.tag).toUpperCase()) + 14) : 0;
+          const tagW = f.tag ? (font('Mono', 7), TW(clean(f.tag).toUpperCase()) + 14) : 0;
           const tw = CW_ - 34 - tagW - 10;
           const tl = lines(f.title, tw, 'Text', 10.5, 'bold'), bl = lines(f.text || '', tw, 'Text', 9.5), xl = f.extra ? lines(f.extra, tw, 'Text', 8.5) : [];
           const h = tl.length * lh(10.5) + bl.length * lh(9.5) + xl.length * lh(8.5) + 16;
           ensure(h);
           if (i) { stroke(C.line); doc.setLineWidth(0.6); doc.line(M, y - 6, W - M, y - 6); }
-          font('Mono', 9.5); color(C.brandDeep); doc.text('[' + (i + 1) + ']', M, y + 8);
-          font('Text', 10.5, 'bold'); color(C.ink); doc.text(tl, M + 34, y + 8);
+          font('Mono', 9.5); color(C.brandDeep); T('[' + (i + 1) + ']', M, y + 8);
+          font('Text', 10.5, 'bold'); color(C.ink); T(tl, M + 34, y + 8);
           let yy = y + 8 + tl.length * lh(10.5);
-          font('Text', 9.5); color(C.muted); doc.text(bl, M + 34, yy); yy += bl.length * lh(9.5);
-          if (xl.length) { font('Text', 8.5); color(C.ink2); doc.text(xl, M + 34, yy); }
-          if (f.tag) { fill(C.sunk); doc.roundedRect(W - M - tagW, y, tagW, 14, 7, 7, 'F'); font('Mono', 7); color(C.ink2); doc.text(clean(f.tag).toUpperCase(), W - M - tagW / 2, y + 9.5, { align: 'center' }); }
+          font('Text', 9.5); color(C.muted); T(bl, M + 34, yy); yy += bl.length * lh(9.5);
+          if (xl.length) { font('Text', 8.5); color(C.ink2); T(xl, M + 34, yy); }
+          if (f.tag) { fill(C.sunk); doc.roundedRect(W - M - tagW, y, tagW, 14, 7, 7, 'F'); font('Mono', 7); color(C.ink2); T(clean(f.tag).toUpperCase(), W - M - tagW / 2, y + 9.5, { align: 'center' }); }
           y += h;
         });
         y += 4;
@@ -180,14 +218,14 @@
       checks(sec) {
         heading(sec.title, sec.sub);
         sec.groups.forEach(g => {
-          if (g.title) { ensure(30); font('Mono', 8); color(C.muted); doc.text(clean(g.title).toUpperCase(), M, y + 8); y += 18; }
+          if (g.title) { ensure(30); font('Mono', 8); color(C.muted); T(clean(g.title).toUpperCase(), M, y + 8); y += 18; }
           g.items.forEach(c => {
             const tl = lines(c.title, CW_ - 22, 'Text', 9.5, 'bold'), bl = c.text ? lines(c.text, CW_ - 22, 'Text', 8.5) : [];
             const h = tl.length * lh(9.5) + bl.length * lh(8.5) + 10;
             ensure(h);
             icon(M, y, c.tone || (c.ok ? 'pass' : 'fail'));
-            font('Text', 9.5, 'bold'); color(C.ink); doc.text(tl, M + 20, y + 8);
-            font('Text', 8.5); color(C.muted); doc.text(bl, M + 20, y + 8 + tl.length * lh(9.5));
+            font('Text', 9.5, 'bold'); color(C.ink); T(tl, M + 20, y + 8);
+            font('Text', 8.5); color(C.muted); T(bl, M + 20, y + 8 + tl.length * lh(9.5));
             y += h;
           });
           y += 6;
@@ -197,7 +235,7 @@
         heading(sec.title, sec.sub);
         const widths = sec.widths || sec.columns.map(() => 1 / sec.columns.length);
         const xs = []; let acc = M; widths.forEach(w => { xs.push(acc); acc += w * CW_; });
-        const head = () => { font('Mono', 7.5); color(C.muted); sec.columns.forEach((c, i) => doc.text(clean(c).toUpperCase(), xs[i] + 2, y + 8)); stroke(C.ink); doc.setLineWidth(1); doc.line(M, y + 13, W - M, y + 13); y += 22; };
+        const head = () => { font('Mono', 7.5); color(C.muted); sec.columns.forEach((c, i) => T(clean(c).toUpperCase(), xs[i] + 2, y + 8)); stroke(C.ink); doc.setLineWidth(1); doc.line(M, y + 13, W - M, y + 13); y += 22; };
         ensure(40); head();
         sec.rows.forEach(r => {
           const cells = r.map((v, i) => { const isObj = v && typeof v === 'object'; return { v: isObj ? v.text : v, tone: isObj ? v.tone : null, sub: isObj ? v.sub : null, bold: isObj ? v.bold : false, w: widths[i] * CW_ - 8 }; });
@@ -206,8 +244,8 @@
           const h = Math.max(...ls.map((l, i) => l.length * lh(9) + ss[i].length * lh(7))) + 10;
           if (y + h > H - BOTTOM) { doc.addPage(); pageHeader(); head(); }
           cells.forEach((c, i) => {
-            font('Text', 9, c.bold ? 'bold' : 'normal'); color(c.tone ? toneColor(c.tone) : C.ink); doc.text(ls[i], xs[i] + 2, y + 8);
-            if (ss[i].length) { font('Mono', 7); color(C.muted); doc.text(ss[i], xs[i] + 2, y + 8 + ls[i].length * lh(9)); }
+            font('Text', 9, c.bold ? 'bold' : 'normal'); color(c.tone ? toneColor(c.tone) : C.ink); T(ls[i], xs[i] + 2, y + 8);
+            if (ss[i].length) { font('Mono', 7); color(C.muted); T(ss[i], xs[i] + 2, y + 8 + ls[i].length * lh(9)); }
           });
           stroke(C.line); doc.setLineWidth(0.5); doc.line(M, y + h - 3, W - M, y + h - 3);
           y += h;
@@ -219,11 +257,11 @@
         let x = M; font('Mono', 8);
         ensure(24);
         sec.items.forEach(ch => {
-          const w = doc.getTextWidth(clean(ch.label)) + 26;
+          const w = TW(clean(ch.label)) + 26;
           if (x + w > W - M) { x = M; y += 22; ensure(24); }
           stroke(C.line); fill(C.white); doc.setLineWidth(0.8); doc.roundedRect(x, y, w, 17, 8.5, 8.5, 'FD');
           fill(toneColor(ch.tone)); doc.circle(x + 9, y + 8.5, 3, 'F');
-          font('Mono', 8); color(C.ink); doc.text(clean(ch.label), x + 16, y + 11.5);
+          font('Mono', 8); color(C.ink); T(clean(ch.label), x + 16, y + 11.5);
           x += w + 6;
         });
         y += 30;
@@ -233,8 +271,8 @@
         sec.items.forEach(([k, v]) => {
           const vl = lines(v, CW_ - 120, 'Text', 9.5);
           const h = vl.length * lh(9.5) + 8; ensure(h);
-          font('Mono', 7.5); color(C.muted); doc.text(clean(k).toUpperCase(), M, y + 8);
-          font('Text', 9.5); color(C.ink); doc.text(vl, M + 120, y + 8);
+          font('Mono', 7.5); color(C.muted); T(clean(k).toUpperCase(), M, y + 8);
+          font('Text', 9.5); color(C.ink); T(vl, M + 120, y + 8);
           y += h;
         });
         y += 6;
@@ -248,14 +286,14 @@
           const room = Math.max(1, Math.floor((H - BOTTOM - y - 24) / lh(8)));
           const chunk = ls.slice(i, i + room), h = chunk.length * lh(8) + 24;
           fill(C.ink); doc.roundedRect(M, y, CW_, h, 8, 8, 'F');
-          font('Mono', 8); color([246, 233, 223]); doc.text(chunk, M + 14, y + 16);
+          font('Mono', 8); color([246, 233, 223]); T(chunk, M + 14, y + 16);
           y += h + 8; i += chunk.length;
           if (i < ls.length) { doc.addPage(); pageHeader(); }
         }
       },
       notes(sec) {
         heading(sec.title, sec.sub);
-        sec.items.forEach(t => { const l = lines(t, CW_, 'Text', 9); ensure(l.length * lh(9) + 6); font('Text', 9); color(C.muted); doc.text(l, M, y + 8); y += l.length * lh(9) + 6; });
+        sec.items.forEach(t => { const l = lines(t, CW_, 'Text', 9); ensure(l.length * lh(9) + 6); font('Text', 9); color(C.muted); T(l, M, y + 8); y += l.length * lh(9) + 6; });
         y += 4;
       }
     };
@@ -267,10 +305,10 @@
       doc.setPage(p);
       stroke(C.line); doc.setLineWidth(0.6); doc.line(M, H - 38, W - M, H - 38);
       font('Mono', 7.5); color(C.muted);
-      doc.text('citewise  ·  seo.falsewinger.com', M, H - 24);
-      doc.text('Page ' + p + ' of ' + total, W - M, H - 24, { align: 'right' });
+      T('citewise  ·  seo.falsewinger.com', M, H - 24);
+      T('Page ' + p + ' of ' + total, W - M, H - 24, { align: 'right' });
       if (p === total) {
-        font('Text', 7); doc.text(clean('Scores are diagnostics from the HTML a page serves and its public files. They do not measure rankings, citations or indexing.'), M, H - 46);
+        font('Text', 7); T(clean('Scores are diagnostics from the HTML a page serves and its public files. They do not measure rankings, citations or indexing.'), M, H - 46);
       }
     }
     return doc;

@@ -1,3 +1,4 @@
+-- report_json is kept for older databases and is written empty: history shows URL, score, grade and date only.
 -- Kit API D1 schema. The Worker also creates these tables on first use.
 CREATE TABLE IF NOT EXISTS ai_audit_history (
   id TEXT PRIMARY KEY,

@@ -115,7 +115,7 @@
       <div class="how">
         <a class="card" href="/optimize/"><span class="n">[1]</span><h3>Page check</h3><p>Titles, indexing, headings, schema, images and links on one live page or a draft, with a search preview.</p><span class="go">Check a page <span class="arrow" aria-hidden="true">→</span></span></a>
         <a class="card" href="/audit/"><span class="n">[2]</span><h3>AI search</h3><p>Seventeen AI crawler probes, readable HTML, discovery files and the answer and citation signals AI search looks for.</p><span class="go">Run AI search <span class="arrow" aria-hidden="true">→</span></span></a>
-        <a class="card" href="/audit/site/"><span class="n">[3]</span><h3>Site crawl</h3><p>Up to 30 pages from your sitemap, scored together and page by page.</p><span class="go">Crawl a site <span class="arrow" aria-hidden="true">→</span></span></a>
+        <a class="card" href="/audit/site/"><span class="n">[3]</span><h3>Site crawl</h3><p>Up to 20 pages from your sitemap, scored together and page by page.</p><span class="go">Crawl a site <span class="arrow" aria-hidden="true">→</span></span></a>
         <a class="card" href="/audit/prepublish/"><span class="n">[4]</span><h3>Draft check</h3><p>Paste an article before it goes live: headline, structure, sources, entities and ready-made JSON-LD.</p><span class="go">Check a draft <span class="arrow" aria-hidden="true">→</span></span></a>
         <a class="card" href="/agents/"><span class="n">[5]</span><h3>Agents</h3><p>Can an AI agent find the site, read the offer, sign in, act and pay? Graded A+ to F.</p><span class="go">Grade for agents <span class="arrow" aria-hidden="true">→</span></span></a>
       </div>
@@ -171,18 +171,14 @@ function tile(area, value, extra = '') {
 function renderTiles(r) {
   $('tiles').innerHTML = AREAS.map(a => {
     if (a.id === 'agents') return tile(a, r.agent?.score, r.agent ? 'Grade ' + r.agent.grade + ' · ' + r.agent.grade_label : r.errors.agent);
+    if (a.id === 'geo') return tile(a, citations(r), r.ai || r.page ? null : r.errors.ai);
     return tile(a, r.page?.scores?.[a.id], r.page ? null : r.errors.page);
   }).join('');
 }
-// Search uses the same checks as the Page check SEO gauge (on-page + technical), so both show one number.
-function searchScore(page) {
-  if (!page) return undefined;
-  const c = [...(page.checks?.seo || []), ...(page.checks?.technical || [])];
-  return c.length ? Math.round(c.filter(x => x.ok).length / c.length * 100) : page.scores?.seo;
-}
-function normalise(r) { if (r.page && r.page.scores) r.page.scores = { ...r.page.scores, seo: searchScore(r.page) }; return r; }
+// Citations comes from the AI search check's GEO category: author and publisher schema, dates, sources and transparency links.
+const citations = r => r.ai?.categories?.find(c => c.id === 'geo')?.score ?? r.page?.scores?.geo;
 function overallOf(r) {
-  const vals = [r.page?.scores?.seo, r.page?.scores?.aeo, r.page?.scores?.geo, r.agent?.score].filter(v => typeof v === 'number');
+  const vals = [r.page?.scores?.seo, r.page?.scores?.aeo, citations(r), r.agent?.score].filter(v => typeof v === 'number');
   return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
 }
 function render(r) {
@@ -238,7 +234,6 @@ async function run(raw) {
   ]);
   const r = { url, at: new Date().toISOString(), errors: {} };
   if (page.status === 'fulfilled') r.page = page.value; else r.errors.page = page.reason.message;
-  normalise(r);
   if (ai.status === 'fulfilled') r.ai = ai.value; else r.errors.ai = ai.reason.message;
   if (agent.status === 'fulfilled') r.agent = agent.value; else r.errors.agent = agent.reason.message;
   render(r);
@@ -246,7 +241,7 @@ async function run(raw) {
   if (failed.length === 3) CW.status('#status', failed[0], 'error');
   else CW.status('#status', failed.length ? 'Done, but one check did not finish: ' + failed[0] : 'Done. Full reports are one click away on each score.');
   if (failed.length < 3) {
-    saveSite({ url, at: r.at, overall: overallOf(r), seo: r.page?.scores?.seo, aeo: r.page?.scores?.aeo, geo: r.page?.scores?.geo, agents: r.agent?.score });
+    saveSite({ url, at: r.at, overall: overallOf(r), seo: r.page?.scores?.seo, aeo: r.page?.scores?.aeo, geo: citations(r), agents: r.agent?.score });
     renderSites();
     try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
   }
@@ -261,7 +256,7 @@ $('export').addEventListener('click', () => {
   CW.pdf.download({
     kind: 'Overview report', title: 'Search, answers, citations and agents', subject: r.url, date: r.at,
     score: { value: o ?? '–', verdict: verdict(o), note: 'The average of the four scores below.' },
-    tiles: [tileOf('Search', r.page?.scores?.seo, 'Titles, indexing, structure'), tileOf('Answers', r.page?.scores?.aeo, 'Questions, direct answers'), tileOf('Citations', r.page?.scores?.geo, 'Author, dates, sources'), tileOf('Agents', r.agent?.score, r.agent ? 'Grade ' + r.agent.grade + ' · ' + r.agent.grade_label : 'Not available')],
+    tiles: [tileOf('Search', r.page?.scores?.seo, 'Titles, indexing, structure'), tileOf('Answers', r.page?.scores?.aeo, 'Questions, direct answers'), tileOf('Citations', citations(r), 'Author, dates, sources'), tileOf('Agents', r.agent?.score, r.agent ? 'Grade ' + r.agent.grade + ' · ' + r.agent.grade_label : 'Not available')],
     sections: [
       { type: 'fixes', title: 'Fix these first', sub: r.fixTotal ? 'Top ' + (r.top || []).length + ' of ' + r.fixTotal + ' issues' : '', items: (r.top || []).map(f => ({ title: f.name, text: f.text, tag: f.tag })), empty: 'Nothing failed.' },
       crawlers.length && { type: 'chips', title: 'AI crawlers', sub: crawlers.filter(c => c.status === 'pass').length + ' of ' + crawlers.length + ' can read this page', items: crawlers.map(c => ({ label: c.name, tone: c.status === 'pass' ? 'pass' : 'fail' })) },

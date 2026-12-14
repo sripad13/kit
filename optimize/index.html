@@ -373,7 +373,7 @@ if(startUrl){$('#pageUrl').value=startUrl;analysePublicUrl(startUrl)}
 
 /* ---------- More tools ---------- */
 const out=(id,html)=>{const node=$('#'+id);if(node)node.innerHTML=html};
-const safeDate=v=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v||'')?v:'';
+const safeDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
 function briefMarkdown(){
  const topic=$('#briefTopic').value.trim(),type=$('#briefType').value,intent=$('#briefIntent').value,ctx=$('#briefContext').value.trim();
  if(!topic)throw new Error('Enter a topic or primary keyword.');
@@ -430,7 +430,7 @@ $('#generateSchema').addEventListener('click',()=>{
 });
 $('#copySchema').addEventListener('click',()=>{if(window.__cwSchema)navigator.clipboard.writeText(window.__cwSchema)});
 async function inspectSource(raw){
- const target=publicUrl(raw),data=await fetchDiscovery(target.href,'/');
+ const target=publicUrl(raw),data=await fetchDiscovery(target.href);
  return {target,data};
 }
 $('#inspectSchema').addEventListener('click',async()=>{
@@ -441,14 +441,14 @@ $('#inspectSchema').addEventListener('click',async()=>{
   out('schemaOutput','<h3>JSON-LD inspection</h3>'+reports+'<p class="hint">This checks JSON syntax and basic graph/entity presence. Property-level validation and rich-result eligibility need a dedicated schema validator.</p>');
  }catch(e){out('schemaOutput','<span class="result-warn">'+esc(e.message)+'</span>')}
 });
-async function fetchDiscovery(base,path){
- const u=new URL(path,base);const res=await fetch(CW.apiBase()+'/api/seo/public-resource',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href})});
- if(!res.ok)throw new Error('Resource fetch failed ('+res.status+').');return res.json();
+async function fetchDiscovery(pageUrl){
+ const res=await fetch(CW.apiBase()+'/api/seo/public-resource',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:pageUrl})});
+ const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'The page could not be fetched ('+res.status+').');return data;
 }
 $('#runHreflang').addEventListener('click',async()=>{
  try{
   const target=publicUrl($('#hreflangUrl').value);
-  const resource=await fetchDiscovery(target.href,'/');
+  const resource=await fetchDiscovery(target.href);
   const source=resource.body||'';
   const tags=source.match(/<link\b[^>]*>/gi)||[];
   function attr(tag,name){

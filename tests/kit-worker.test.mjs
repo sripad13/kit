@@ -2,7 +2,7 @@
 // No network access: guards are checked before any fetch, and the agent audit runs against a mocked fetch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import kit, { auditAgentReadiness, agentGrade, isSafePublicTarget } from "../worker/kit-worker.js";
+import kit, { auditAgentReadiness, agentGrade, isSafePublicTarget, robotsDecision, parseRobots, auditSeoPublicUrl, auditSiteUrl } from "../worker/kit-worker.js";
 
 const ORIGIN = "https://seo.falsewinger.com";
 const call = (path, { method = "GET", body, headers = {}, env = {} } = {}) =>
@@ -124,8 +124,65 @@ test("agent audit: a JS shell that blocks agents scores low and lists fixes", as
   assert.ok(report.fixes.every(f => f.fix));
 });
 
-test("agent audit refuses redirects instead of following them", async () => {
-  globalThis.fetch = async () => new Response(null, { status: 301, headers: { location: "http://127.0.0.1/" } });
-  const report = await auditAgentReadiness("https://redirect.test/");
-  assert.match(report.error, /redirect/i);
+test("redirects are followed, but never to a private address", async () => {
+  const page = `<html lang="en"><head><title>Final page title here ok</title></head><body><main><h1>Hi</h1><p>${"word ".repeat(200)}</p></main></body></html>`;
+  globalThis.fetch = async input => {
+    const u = new URL(typeof input === "string" ? input : input.url);
+    if (u.hostname === "apex.test") return new Response(null, { status: 301, headers: { location: "https://www.apex.test" + u.pathname } });
+    if (u.hostname === "evil.test") return new Response(null, { status: 302, headers: { location: "http://127.0.0.1/admin" } });
+    if (u.pathname === "/") return new Response(page, { headers: { "content-type": "text/html" } });
+    return new Response("nf", { status: 404 });
+  };
+  const agent = await auditAgentReadiness("https://apex.test/");
+  assert.equal(agent.error, undefined);
+  assert.equal(agent.url, "https://www.apex.test/");
+  const ai = await auditSiteUrl("https://apex.test/", { skipCrawlerProbes: true });
+  assert.equal(ai.error, undefined);
+  assert.equal(ai.hostname, "www.apex.test");
+  const seo = await auditSeoPublicUrl("https://apex.test/");
+  assert.equal(seo.url, "https://www.apex.test/");
+  for (const run of [auditAgentReadiness, auditSiteUrl, auditSeoPublicUrl]) {
+    const bad = await run("https://evil.test/");
+    assert.match(bad.error, /Private|local/i);
+  }
+});
+
+test("robots.txt: a bot's own group wins over *, and the longest rule wins", () => {
+  const groups = parseRobots("User-agent: *\nDisallow: /\n\nUser-agent: GPTBot\nDisallow: /private\nAllow: /private/press\n");
+  assert.equal(robotsDecision(groups, "ClaudeBot", "/blog").allowed, false);
+  assert.equal(robotsDecision(groups, "GPTBot", "/blog").allowed, true);
+  assert.equal(robotsDecision(groups, "GPTBot", "/private/x").allowed, false);
+  assert.equal(robotsDecision(groups, "GPTBot", "/private/press/a").allowed, true);
+  assert.equal(robotsDecision(parseRobots(""), "GPTBot", "/").allowed, true);
+});
+
+test("page check counts a missing viewport once, and Search = on-page + technical", async () => {
+  const html = v => `<html><head><title>A long enough page title for search ok</title>${v ? '<meta name="viewport" content="width=device-width">' : ""}</head><body><h1>T</h1><p>${"text ".repeat(50)}</p></body></html>`;
+  let withViewport = true;
+  globalThis.fetch = async input => { const u = new URL(typeof input === "string" ? input : input.url); return u.pathname === "/" ? new Response(html(withViewport), { headers: { "content-type": "text/html" } }) : new Response("nf", { status: 404 }); };
+  const a = await auditSeoPublicUrl("https://v.test/");
+  withViewport = false;
+  const b = await auditSeoPublicUrl("https://v.test/");
+  const all = r => [...r.checks.seo, ...r.checks.technical];
+  assert.equal(all(a).filter(c => !c.ok).length + 1, all(b).filter(c => !c.ok).length);
+  assert.equal(all(b).filter(c => /viewport/i.test(c.name)).length, 1);
+  assert.equal(b.scores.seo, Math.round(all(b).filter(c => c.ok).length / all(b).length * 100));
+});
+
+test("a repeat check of the same URL is served from cache and does not count against the limit", async () => {
+  const store = new Map();
+  globalThis.caches = { default: { match: async k => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r); } } };
+  let fetches = 0;
+  globalThis.fetch = async input => { fetches++; const u = new URL(typeof input === "string" ? input : input.url); return u.pathname === "/" ? new Response("<html><head><title>Cached page</title></head><body><h1>x</h1></body></html>", { headers: { "content-type": "text/html" } }) : new Response("nf", { status: 404 }); };
+  const headers = { "CF-Connecting-IP": "198.51.100.7" };
+  const first = await (await call("/api/seo/url-audit", { method: "POST", body: { url: "https://cache.test/" }, headers })).json();
+  const used = fetches;
+  for (let i = 0; i < 8; i++) {
+    const res = await call("/api/seo/url-audit", { method: "POST", body: { url: "https://cache.test/" }, headers });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).cached, true);
+  }
+  assert.equal(fetches, used, "no new fetches for cached checks");
+  assert.equal(first.cached, undefined);
+  delete globalThis.caches;
 });

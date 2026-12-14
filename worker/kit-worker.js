@@ -4,8 +4,6 @@
 
 const DEFAULT_ORIGINS = [
   "https://seo.falsewinger.com",
-  "https://studio.falsewinger.com",
-  "https://sripad13.github.io",
   "http://localhost:8788",
   "http://127.0.0.1:8788"
 ];
@@ -13,9 +11,9 @@ function allowedOrigins(env) {
   const extra = String(env?.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
   return new Set([...DEFAULT_ORIGINS, ...extra]);
 }
-function cors(origin, env, self = "") {
+function cors(origin, env) {
   return {
-    "Access-Control-Allow-Origin": allowedOrigins(env).has(origin) || origin === self ? origin : "null",
+    "Access-Control-Allow-Origin": allowedOrigins(env).has(origin) ? origin : "null",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, CF-Access-Jwt-Assertion",
     "Vary": "Origin"
@@ -46,7 +44,7 @@ function decodeHtml(value){return String(value||"").replace(/&amp;/g,"&").replac
 const AUDIT_RATE_LIMITS=new Map();
 async function allowAuditRequest(request,env,limit=5,bucket="audit"){
  const ip=bucket+":"+(request.headers.get("CF-Connecting-IP")||"unknown"),now=Date.now(),windowMs=60*60*1000;
- if(env.DB && typeof env.DB.prepare === "function"){
+ if(env.DB && typeof env.DB.prepare === "function")try{
   await ensureKitSchema(env.DB);
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ip));
   const key=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -55,7 +53,7 @@ async function allowAuditRequest(request,env,limit=5,bucket="audit"){
   // shortcut: rows from past windows are pruned on about 1 in 50 requests rather than on a schedule.
   if(Math.random()<0.02)await env.DB.prepare("DELETE FROM ai_audit_rate_limits WHERE window_start < ?").bind(windowStart).run();
   return Number(row?.request_count||0)<=limit;
- }
+ }catch{ /* D1 unavailable: fall through to the per-isolate counter below */ }
  if(AUDIT_RATE_LIMITS.size>5000){for(const [key,value] of AUDIT_RATE_LIMITS)if(now-value.windowStart>=windowMs)AUDIT_RATE_LIMITS.delete(key);}
  const existing=AUDIT_RATE_LIMITS.get(ip);
  if(!existing||now-existing.windowStart>=windowMs){AUDIT_RATE_LIMITS.set(ip,{windowStart:now,count:1});return true;}
@@ -101,6 +99,20 @@ async function publicFetch(url,headers={},timeout=7000){
  const safe=isSafePublicTarget(url.href||String(url));if(safe.error)throw new Error(safe.error);
  return fetch(safe.url.href,{redirect:"manual",headers,signal:AbortSignal.timeout(timeout)});
 }
+// Follows up to 5 redirects by hand, checking every hop is a public address. Returns the final response and URL.
+async function fetchFollow(url,headers={},timeout=10000){
+ let target=url instanceof URL?url:new URL(String(url));
+ for(let hop=0;;hop++){
+  const response=await publicFetch(target,headers,timeout);
+  if(response.status<300||response.status>=400)return {response,url:target};
+  const location=response.headers.get("location");
+  if(response.body)await response.body.cancel().catch(()=>{});
+  if(!location)throw new Error("The website returned a redirect without a destination.");
+  if(hop>=5)throw new Error("The page redirects too many times.");
+  const next=isSafePublicTarget(new URL(location,target).href);if(next.error)throw new Error(next.error);
+  target=next.url;
+ }
+}
 function parseRobots(text){
  const groups=[];let agents=[],rules=[];
  const flush=()=>{if(agents.length)groups.push({agents:[...agents],rules:[...rules]});agents=[];rules=[];};
@@ -136,9 +148,11 @@ async function mapLimit(items,limit,fn){
 }
 async function auditSiteUrl(raw,options={}){
  const safe=isSafePublicTarget(raw);if(safe.error)return {error:safe.error};
- const target=safe.url,started=Date.now(),origin=target.origin;
- const pageResponse=await publicFetch(target,{"User-Agent":"Citewise-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},10000);
- if(pageResponse.status>=300&&pageResponse.status<400){const location=pageResponse.headers.get("location");return {error:"The page redirects. Audit the final destination URL directly"+(location?" ("+new URL(location,target).origin+")":".")};}
+ const started=Date.now();
+ let pageResponse,target;
+ try{({response:pageResponse,url:target}=await fetchFollow(safe.url,{"User-Agent":"Citewise-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},10000));}
+ catch(error){return {error:error.message||"The page could not be fetched."};}
+ const origin=target.origin;
  if(!pageResponse.ok)return {error:"Website returned HTTP "+pageResponse.status+"."};
  const contentType=pageResponse.headers.get("content-type")||"";
  if(!/text\/html|application\/xhtml\+xml/i.test(contentType))return {error:"The URL did not return an HTML page ("+contentType+")."};
@@ -223,7 +237,7 @@ async function auditSiteUrl(raw,options={}){
  add("geo","Entity and organisation context",entitySignals,"Publisher/site identity signals "+(entitySignals?"detected":"not detected")+" via site name, publisher schema or sameAs references.",{entity_signals:entitySignals});
  const categories=Object.entries(AUDIT_WEIGHTS).map(([key,weight])=>{const rows=checks.filter(c=>c.category===key),passed=rows.filter(c=>c.status==="pass").length;return {id:key,label:({crawler:"AI crawler access",html:"Readable HTML content",structured:"Structured data",files:"AI crawl files and sitemap",metadata:"SEO metadata",trust:"Trust and accessibility",aeo:"Answer Engine Optimisation (AEO)",geo:"Generative Engine Optimisation (GEO)"})[key],weight,passed,total:rows.length,score:rows.length?Math.round(passed/rows.length*100):0};});
  const score=Math.round(categories.reduce((sum,c)=>sum+c.weight*c.score/100,0));
- return {url:target.href,hostname:target.hostname,status:pageResponse.status,response_time_ms:responseTime,content_type:contentType,content_bytes:new TextEncoder().encode(html).length,title,meta_description:description,canonical,word_count:wordCount,script_count:scripts,robots_meta:robotsMeta,score,max_score:100,checks_count:checks.length,passed_count:checks.filter(c=>c.status==="pass").length,warning_count:checks.filter(c=>c.status!=="pass").length,categories,checks,crawlers:crawlerResults,robots:{available:robotsAvailable,status:robotsResponse?.status||null,excerpt:robotsText.slice(0,2000)},files:{sitemap_available:!!sitemapResponse?.ok,llms_available:!!llmsResponse?.ok},audited_at:new Date().toISOString(),limitations:["Crawler checks use representative User-Agent headers and the site's published robots.txt rules; they do not prove that a provider has indexed or will cite the page.","The audit reads the HTML the page serves to Citewise. It does not execute JavaScript or verify browser-rendered content.","A robots.txt allow rule is not a guarantee of crawl access, indexing or AI-search visibility."]};
+ return {url:target.href,hostname:target.hostname,status:pageResponse.status,response_time_ms:responseTime,content_type:contentType,content_bytes:new TextEncoder().encode(html).length,title,meta_description:description,canonical,word_count:wordCount,script_count:scripts,robots_meta:robotsMeta,score,max_score:100,checks_count:checks.length,passed_count:checks.filter(c=>c.status==="pass").length,warning_count:checks.filter(c=>c.status!=="pass").length,categories,checks,crawlers:crawlerResults,robots:{available:robotsAvailable,status:robotsResponse?.status||null,excerpt:robotsText.slice(0,2000)},files:{sitemap_available:!!effectiveSitemapResponse?.ok,llms_available:!!llmsResponse?.ok},audited_at:new Date().toISOString(),limitations:["Crawler checks use representative User-Agent headers and the site's published robots.txt rules; they do not prove that a provider has indexed or will cite the page.","The audit reads the HTML the page serves to Citewise. It does not execute JavaScript or verify browser-rendered content.","A robots.txt allow rule is not a guarantee of crawl access, indexing or AI-search visibility."]};
 }
 
 async function discoverAuditPages(raw,maxPages){
@@ -263,7 +277,7 @@ async function auditWholeSite(raw,maxPages=20){
  const target=safe.url;
  const rootReport=await auditSiteUrl(target.href);
  if(rootReport.error)return rootReport;
- const discovery=await discoverAuditPages(target.href,maxPages);
+ const discovery=await discoverAuditPages(rootReport.url,maxPages);
  const urls=discovery.urls.filter(url=>url!==rootReport.url).slice(0,Math.max(0,maxPages-1));
  const scanned=await mapLimit(urls,3,async url=>{try{const report=await auditSiteUrl(url,{skipCrawlerProbes:true,skipSiteFiles:true});return report.error?{...report,url}:report;}catch(error){return {url,error:error.message||"Page audit failed"};}});
  const pageReports=[rootReport,...scanned.filter(report=>report&&!report.error)];
@@ -307,13 +321,13 @@ function auditPrepublishDraft(input){
  add("structure","Paragraph readability",paragraphWords.length>0&&averageParagraph<=100&&Math.max(...paragraphWords)<=180,"Average paragraph: "+averageParagraph+" words; longest: "+(Math.max(0,...paragraphWords))+". Keep paragraphs concise and scannable.",1);
  add("aeo","Direct, self-contained opening",leadWords>=25&&leadWords<=100,"Opening paragraph: "+leadWords+" words; aim for a clear 25–100-word summary that answers the main news point.",2);
  add("aeo","Question-led subheadings",questionHeadings>0,questionHeadings+" question-led headings detected. Add a natural reader-question heading where useful.",1);
- add("aeo","FAQ or explanatory answers",/\bFAQ\b/i.test(raw)||/<details\b/i.test(raw)||/<summary\b/i.test(raw)||/\b(who|what|when|where|why|how)\b/i.test(headings.join(" ")), "FAQ or explanatory question structure "+( /\bFAQ\b/i.test(raw)||/<details\b/i.test(raw)||/<summary\b/i.test(raw)?"detected":"not clearly detected")+". Only add FAQs when they answer genuine reader questions.",1);
- add("aeo","Clear subject and key entities",entities.length>0&&entityCoverage.length===entities.length,entities.length?entityCoverage.length+" of "+entities.length+" supplied key entities appear in the draft.":"No key entities supplied; add the main clubs, players, competition or event.",2);
+ const faqFound=/\bFAQ\b/i.test(raw)||/<details\b/i.test(raw)||/<summary\b/i.test(raw)||/\b(who|what|when|where|why|how)\b/i.test(headings.join(" "));
+ add("aeo","FAQ or explanatory answers",faqFound,"FAQ or explanatory question structure "+(faqFound?"detected":"not detected")+". Only add FAQs when they answer genuine reader questions.",1);
+ add("aeo","Clear subject and key entities",entities.length>0&&entityCoverage.length===entities.length,entities.length?entityCoverage.length+" of "+entities.length+" supplied key entities appear in the draft.":"No key entities supplied; add the main people, organisations and events.",2);
  add("geo","Named author",!!author,author?"Author supplied: "+author+".":"Add a named author or an explicit byline.",1);
  add("geo","Publisher identity",!!publisher,publisher?"Publisher supplied: "+publisher+".":"Identify the publishing organisation.",1);
  add("geo","Source references",citations.length>0,citations.length+" source URL(s) supplied or detected. Link to primary sources and original reporting where possible.",2);
  add("geo","Publication date",hasDate,"Publication date "+(hasDate?"supplied.":"not supplied; populate datePublished when publishing.") ,1);
- add("geo","Entity consistency",entities.length>0&&entityCoverage.length===entities.length,entities.length?entityCoverage.length+"/"+entities.length+" key entities appear in the copy.":"Supply key entities to verify that the article consistently names its subjects.",1);
  const categoryWeights={metadata:15,structure:15,aeo:35,geo:35};
  const categories=Object.entries(categoryWeights).map(([id,weight])=>{const rows=checks.filter(c=>c.category===id),passed=rows.filter(c=>c.status==="pass").length;return{id,label:({metadata:"Metadata",structure:"Content structure",aeo:"Answer Engine Optimisation (AEO)",geo:"Generative Engine Optimisation (GEO)"})[id],weight,passed,total:rows.length,score:Math.round(passed/rows.length*100)};});
  const score=Math.round(categories.reduce((sum,c)=>sum+c.weight*c.score/100,0));
@@ -323,20 +337,11 @@ function auditPrepublishDraft(input){
  return {score,max_score:100,title,word_count:words.length,paragraph_count:paragraphWords.length,heading_count:headings.length,question_heading_count:questionHeadings,citation_count:citations.length,citations,entities,entity_coverage:entityCoverage,categories,checks,checks_count:checks.length,passed_count:checks.filter(c=>c.status==="pass").length,warning_count:checks.filter(c=>c.status!=="pass").length,suggested_jsonld:schema,audited_at:new Date().toISOString(),limitations:["This is a deterministic editorial and markup checklist, not an AI-generated fact check or legal review.","The checker cannot verify whether a source supports a claim; editors must open and validate every citation.","FAQ, Speakable and structured-data enhancements should only be published when they accurately represent visible page content and current search-engine policies."]};
 }
 
-async function auditSeoPublicUrl(raw,options={}) {
+async function auditSeoPublicUrl(raw) {
   const safe=isSafePublicTarget(raw);if(safe.error)return {error:safe.error};
-  let target=safe.url,response;
-  for(let hop=0;hop<=5;hop++){
-    response=await publicFetch(target,{"User-Agent":"Citewise-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},12000);
-    if(response.status>=300&&response.status<400){
-      const location=response.headers.get("location");
-      if(!location)return {error:"The website returned a redirect without a destination."};
-      if(hop===5)return {error:"The page exceeded the redirect limit."};
-      const next=isSafePublicTarget(new URL(location,target).href);if(next.error)return {error:next.error};
-      target=next.url;continue;
-    }
-    break;
-  }
+  let target,response;
+  try{({response,url:target}=await fetchFollow(safe.url,{"User-Agent":"Citewise-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},12000));}
+  catch(error){return {error:error.message||"The page could not be fetched."};}
   if(!response?.ok)return {error:"The website returned HTTP "+(response?.status||"unknown")+"."};
   const type=response.headers.get("content-type")||"";
   if(!/text\/html|application\/xhtml\+xml/i.test(type))return {error:"The URL did not return an HTML page."};
@@ -364,7 +369,7 @@ async function auditSeoPublicUrl(raw,options={}) {
   const questions=(text.match(/\?/g)||[]).length,faq=/frequently asked questions|\bfaqs?\b/i.test(text)||uniqueSchemas.some(x=>["FAQPage","QAPage"].includes(x));
   const answerParagraph=paragraphs.some(p=>{const n=p.split(/\s+/).length;return n>=20&&n<=90;});
   const originUrl=new URL(target.origin);
-  const [robotsResponse,sitemapResponse,llmsResponse]=options.skipSiteFiles?[null,null,null]:await Promise.all([
+  const [robotsResponse,sitemapResponse,llmsResponse]=await Promise.all([
     publicFetch(new URL("/robots.txt",originUrl),{"User-Agent":"Citewise-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null),
     publicFetch(new URL("/sitemap.xml",originUrl),{"User-Agent":"Citewise-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null),
     publicFetch(new URL("/llms.txt",originUrl),{"User-Agent":"Citewise-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null)
@@ -416,9 +421,6 @@ async function auditSeoPublicUrl(raw,options={}) {
       {ok:h1===1,name:"Single H1 heading",detail:h1+" H1 headings found."},
       {ok:headings.length>=2,name:"Heading hierarchy",detail:headings.length+" headings detected."},
       {ok:!!canonical,name:"Canonical URL",detail:canonical?"Canonical URL is declared.":"No canonical link found."},
-      {ok:!robots.includes("noindex"),name:"Indexability directive",detail:robots.includes("noindex")?"A noindex directive was detected.":"No noindex directive detected."},
-      {ok:/name\s*=\s*["']viewport["']/i.test(html),name:"Mobile viewport",detail:/name\s*=\s*["']viewport["']/i.test(html)?"Viewport metadata is present.":"Add a responsive viewport meta tag."},
-      {ok:images.every(tag=>/\balt\s*=/i.test(tag)),name:"Image alt attributes",detail:images.filter(tag=>!/\balt\s*=/i.test(tag)).length+" of "+images.length+" images have missing alt text."},
       {ok:linksCount>0,name:"Links",detail:linksCount+" links detected in the HTML."},
       {ok:wordCount>=300,name:"Main content depth",detail:wordCount+" visible words extracted; context matters more than a fixed length."},
       {ok:!!ogTitle&&!!ogDescription&&!!ogImage,name:"Open Graph metadata",detail:"og:title: "+(ogTitle?"present":"missing")+". og:description: "+(ogDescription?"present":"missing")+". og:image: "+(ogImage?"present":"missing")+". This improves social sharing previews."},
@@ -433,12 +435,9 @@ async function auditSeoPublicUrl(raw,options={}) {
       {ok:uniqueSchemas.some(x=>["Article","NewsArticle","BlogPosting","FAQPage","QAPage","HowTo"].includes(x)),name:"Relevant structured data",detail:uniqueSchemas.length?uniqueSchemas.join(", "):"No JSON-LD schema types detected."}
     ],
     geo:[
-      {ok:/\b[A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){0,2}\b/.test(text),name:"Named entities",detail:"Use explicit names for people, organisations and places."},
       {ok:/\b(according to|said|told|reported by|confirmed by|announced by|source:|via )\b/i.test(text),name:"Source attribution",detail:"Attribute reporting, quotes and claims to identifiable sources."},
-      {ok:/\b\d+(?:[.,]\d+)?\s*(?:%|percent|million|billion|thousand|years?|days?)?\b/i.test(text),name:"Evidence and specifics",detail:"Include verifiable figures and concrete details where relevant."},
       {ok:/\b(?:20\d{2}|yesterday|today|on monday|on tuesday|on wednesday|on thursday|on friday|on saturday|on sunday)\b/i.test(text),name:"Temporal context",detail:"Make publication and event timing explicit."},
       {ok:headings.length>=2,name:"Information hierarchy",detail:headings.length+" headings detected."},
-      {ok:/\b(after|before|since|because|following|while|during|compared with|in the context of)\b/i.test(text),name:"Context and relationships",detail:"Explain why the event happened and how it connects to the wider topic."},
       {ok:uniqueSchemas.length>0,name:"Machine-readable entities",detail:uniqueSchemas.length?"Schema types: "+uniqueSchemas.join(", "):"No JSON-LD structured data detected."},
       {ok:!!title&&!!description,name:"Clear page framing",detail:title&&description?"Title and description are both present.":"Title or description is missing."}
     ],
@@ -503,7 +502,7 @@ async function auditSeoPublicUrl(raw,options={}) {
   const score=items=>Math.round(items.filter(x=>x.ok).length/Math.max(1,items.length)*100);
   const categoryScores=Object.fromEntries(Object.entries(checks).map(([key,items])=>[key,score(items)]));
   const priorityFixes=Object.entries(checks).flatMap(([category,items])=>items.filter(item=>!item.ok).map(item=>({category,name:item.name,detail:item.detail,priority:["technical","structured"].includes(category)?"high":["images","links","trust"].includes(category)?"medium":"normal"}))).sort((a,b)=>({high:0,medium:1,normal:2}[a.priority]-{high:0,medium:1,normal:2}[b.priority]));
-  return {url:target.href,status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score(checks.seo),aeo:score(checks.aeo),geo:score(checks.geo)},categoryScores,priorityFixes,checks};
+  return {url:target.href,status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo)},categoryScores,priorityFixes,checks};
 }
 
 
@@ -583,11 +582,16 @@ async function agentProbe(url, accept, timeout = 5000) {
 
 async function auditAgentReadiness(raw) {
   const safe = isSafePublicTarget(raw); if (safe.error) return { error: safe.error };
-  const target = safe.url, origin = target.origin, started = Date.now();
-
-  const page = await agentProbe(target, "text/html,application/xhtml+xml", 10000);
-  if (page.status >= 300 && page.status < 400) return { error: "The URL redirects. Enter the final address (redirects are not followed, to keep scans safe)." };
-  if (!page.status) return { error: "The page could not be fetched: " + (page.error || "no response") + "." };
+  const started = Date.now();
+  let target, page;
+  try {
+    const { response, url } = await fetchFollow(safe.url, { "User-Agent": AGENT_UA, "Accept": "text/html,application/xhtml+xml" }, 10000);
+    const type = response.headers.get("content-type") || "";
+    const body = response.ok && /^(text\/|application\/xhtml)/.test(type) ? await readResponseText(response, 400000).catch(() => "") : "";
+    if (!body && response.body) await response.body.cancel().catch(() => {});
+    target = url; page = { status: response.status, type, body, ok: response.ok };
+  } catch (error) { return { error: "The page could not be fetched: " + (error.message || "no response") + "." }; }
+  const origin = target.origin;
 
   const paths = {
     robots: ["/robots.txt", "text/plain"],
@@ -678,8 +682,9 @@ async function auditAgentReadiness(raw) {
   add("access", "product-schema", "Product/SoftwareApplication/Service described in JSON-LD", ["product", "softwareapplication", "webapplication", "service", "mobileapplication"].some(t => types.has(t)),
     "Schema types: " + ([...types].join(", ") || "none") + ".", "Describe the offering with Product, SoftwareApplication or Service JSON-LD.");
   const pricingLink = findLink(links, /\b(pricing|plans|price)\b/);
-  add("access", "pricing", "Pricing is discoverable", !!pricingLink || r.pricing.ok || !!pricedOffer,
-    pricingLink ? "Linked: " + (pricingLink.label || pricingLink.href) + "." : r.pricing.ok ? "/pricing responds." : pricedOffer ? "Price in JSON-LD." : "No pricing link or page.",
+  const pricingPage = r.pricing.ok && /\bpric(e|es|ing)\b|\/\s*(mo|month|year|yr)\b/i.test(stripTags(r.pricing.body));
+  add("access", "pricing", "Pricing is discoverable", !!pricingLink || pricingPage || !!pricedOffer,
+    pricingLink ? "Linked: " + (pricingLink.label || pricingLink.href) + "." : pricingPage ? "/pricing shows prices." : pricedOffer ? "Price in JSON-LD." : "No pricing link or page.",
     "Link a pricing page from the homepage and state prices in text, not only in images or after sign-up.");
   const docsLink = findLink(links, /\b(docs|documentation|developers?|api reference|help center|help centre)\b/);
   add("access", "docs", "Docs or help are linked", !!docsLink || mentions(llms, /docs|documentation|api/i),
@@ -744,107 +749,113 @@ async function auditAgentReadiness(raw) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Request handling
+// ---------------------------------------------------------------------------
+const CACHE_SECONDS = 900; // a repeat check of the same URL within 15 minutes is served from cache and not counted
+const MAX_SITE_PAGES = 20; // keeps a site crawl under 50 outbound requests (Workers Free limit); raise on Workers Paid
+const sitePages = body => { const n = Math.floor(Number(body?.max_pages || MAX_SITE_PAGES)); return Math.min(MAX_SITE_PAGES, Math.max(1, Number.isFinite(n) ? n : MAX_SITE_PAGES)); };
+const URL_AUDITS = {
+  "/api/seo/url-audit": { bucket: "seo-url", limit: 5, name: "Page check", run: url => auditSeoPublicUrl(url) },
+  "/api/ai-audit": { bucket: "audit", limit: 5, name: "AI search check", history: "ai", run: url => auditSiteUrl(url) },
+  "/api/agent-audit": { bucket: "agent", limit: 5, name: "Agents check", history: "agent", run: url => auditAgentReadiness(url) },
+  "/api/ai-audit/site": { bucket: "site", limit: 5, name: "Site crawl", run: (url, body) => auditWholeSite(url, sitePages(body)), key: body => String(sitePages(body)) }
+};
+
+// History keeps only what the history lists show (no full report), never fails the check, and drops rows older than 90 days.
+async function saveHistory(env, kind, r) {
+  if (!kind || !env.DB || typeof env.DB.prepare !== "function") return false;
+  try {
+    await ensureKitSchema(env.DB);
+    const at = r.audited_at || new Date().toISOString();
+    if (kind === "agent") await env.DB.prepare("INSERT INTO agent_audit_history (id,url,score,grade,report_json,audited_at) VALUES (?,?,?,?,'',?)").bind(crypto.randomUUID(), r.url, r.score, r.grade, at).run();
+    else await env.DB.prepare("INSERT INTO ai_audit_history (id,url,score,report_json,audited_at) VALUES (?,?,?,'',?)").bind(crypto.randomUUID(), r.url, r.score, at).run();
+    // shortcut: old rows are pruned on about 1 in 100 saves rather than on a schedule.
+    if (Math.random() < 0.01) {
+      const cutoff = new Date(Date.now() - 90 * 864e5).toISOString();
+      await env.DB.batch([env.DB.prepare("DELETE FROM ai_audit_history WHERE audited_at < ?").bind(cutoff), env.DB.prepare("DELETE FROM agent_audit_history WHERE audited_at < ?").bind(cutoff)]);
+    }
+    return true;
+  } catch { return false; }
+}
+
+async function runUrlAudit(request, env, ctx, path, cfg) {
+  const body = await request.json().catch(() => null);
+  const raw = String(body?.url || "");
+  if (!raw || raw.length > 2048) return [400, { error: "Provide a valid URL (maximum 2,048 characters)." }];
+  const safe = isSafePublicTarget(raw);
+  if (safe.error) return [400, { error: safe.error }];
+  const cache = typeof caches !== "undefined" && caches.default ? caches.default : null;
+  const cacheKey = new Request("https://cache.citewise.internal" + path + "?url=" + encodeURIComponent(safe.url.href) + "&k=" + (cfg.key ? cfg.key(body) : ""));
+  if (cache) {
+    const hit = await cache.match(cacheKey).catch(() => null);
+    if (hit) return [200, { ...(await hit.json()), cached: true }];
+  }
+  if (!await allowAuditRequest(request, env, cfg.limit, cfg.bucket)) return [429, { error: cfg.name + " limit reached: " + cfg.limit + " new checks per hour. Checks of the same URL within 15 minutes do not count." }];
+  const result = await cfg.run(safe.url.href, body);
+  if (result.error) return [400, { error: result.error }];
+  result.history_saved = await saveHistory(env, cfg.history, result);
+  if (cache) {
+    const put = cache.put(cacheKey, new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + CACHE_SECONDS } })).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(put); else await put;
+  }
+  return [200, result];
+}
+
+async function historyRows(env, table, url) {
+  if (!env.DB || typeof env.DB.prepare !== "function") return { history_available: false, history: [] };
+  try {
+    await ensureKitSchema(env.DB);
+    const cols = table === "agent_audit_history" ? "id,url,score,grade,audited_at" : "id,url,score,audited_at";
+    const rows = await env.DB.prepare("SELECT " + cols + " FROM " + table + " WHERE url=? ORDER BY audited_at DESC LIMIT 20").bind(url || "").all();
+    return { history_available: true, history: rows.results || [] };
+  } catch { return { history_available: false, history: [] }; }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const url = new URL(request.url);
     const allowed = allowedOrigins(env);
-    allowed.add(url.origin); // pages served by this Worker call the API on the same origin
+    const reply = (data, status = 200) => json(data, status, origin, env);
     if (request.method === "OPTIONS") {
       if (!allowed.has(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: cors(origin, env) });
     }
-    if (!allowed.has(origin) && origin !== "") return json({ error: "Origin not allowed." }, 403, origin, env);
+    if (!allowed.has(origin) && origin !== "") return reply({ error: "Origin not allowed." }, 403);
     try {
       if (request.method === "GET" && url.pathname === "/api/health") {
-        return json({ ok: true, service: "citewise-api", database: env.DB && typeof env.DB.prepare === "function" ? "connected" : "not configured" }, 200, origin, env);
+        return reply({ ok: true, service: "citewise-api", database: env.DB && typeof env.DB.prepare === "function" ? "connected" : "not configured" });
       }
-      if (request.method === "POST" && url.pathname === "/api/agent-audit") {
-        if (!await allowAuditRequest(request, env, 5, "agent")) return json({ error: "Agent-readiness audit rate limit reached. Maximum 5 scans per hour per IP." }, 429, origin, env);
-        const body = await request.json().catch(() => ({}));
-        if (!body || typeof body.url !== "string" || !body.url || body.url.length > 2048) return json({ error: "Provide a valid URL (maximum 2,048 characters)." }, 400, origin, env);
-        const result = await auditAgentReadiness(body.url);
-        if (result.error) return json({ error: result.error }, 400, origin, env);
-        let historySaved = false;
-        if (env.DB && typeof env.DB.prepare === "function") {
-          const serialized = JSON.stringify(result);
-          if (serialized.length <= 250000) {
-            await ensureKitSchema(env.DB);
-            await env.DB.prepare("INSERT INTO agent_audit_history (id,url,score,grade,report_json,audited_at) VALUES (?,?,?,?,?,?)").bind(crypto.randomUUID(), result.url, result.score, result.grade, serialized, result.audited_at).run();
-            historySaved = true;
-          }
-        }
-        return json({ ...result, history_saved: historySaved }, 200, origin, env);
+      if (request.method === "POST" && URL_AUDITS[url.pathname]) {
+        const [status, data] = await runUrlAudit(request, env, ctx, url.pathname, URL_AUDITS[url.pathname]);
+        return reply(data, status);
       }
-      if (request.method === "GET" && url.pathname === "/api/agent-audit/history") {
-        if (!env.DB || typeof env.DB.prepare !== "function") return json({ history_available: false, history: [] }, 200, origin, env);
-        await ensureKitSchema(env.DB);
-        const rows = await env.DB.prepare("SELECT id,url,score,grade,audited_at FROM agent_audit_history WHERE url=? ORDER BY audited_at DESC LIMIT 20").bind(url.searchParams.get("url") || "").all();
-        return json({ history_available: true, history: rows.results || [] }, 200, origin, env);
+      if (request.method === "GET" && url.pathname === "/api/ai-audit/history") return reply(await historyRows(env, "ai_audit_history", url.searchParams.get("url")));
+      if (request.method === "GET" && url.pathname === "/api/agent-audit/history") return reply(await historyRows(env, "agent_audit_history", url.searchParams.get("url")));
+      if (request.method === "POST" && url.pathname === "/api/ai-audit/prepublish") {
+        const body = await request.json().catch(() => null);
+        if (!body || !String(body.title || "").trim() || String(body.content || "").trim().length < 80) return reply({ error: "Enter a headline and at least 80 characters of article copy." }, 400);
+        if (!await allowAuditRequest(request, env, 20, "prepublish")) return reply({ error: "Draft check limit reached: 20 checks per hour." }, 429);
+        return reply(auditPrepublishDraft(body));
       }
-      if(request.method==="POST"&&url.pathname==="/api/seo/public-resource"){
-        if(!await allowAuditRequest(request,env,20,"seo-resource"))return json({error:"Public-resource rate limit reached."},429,origin,env);
-        const body=await request.json(),raw=String(body?.url||"");
-        if(!raw||raw.length>2048)return json({error:"Provide a valid public URL."},400,origin,env);
-        const safe=isSafePublicTarget(raw);if(safe.error)return json({error:safe.error},400,origin,env);
-        const target=safe.url;
-        const response=await publicFetch(target,{"User-Agent":"Citewise-Audit/1.0","Accept":"text/plain,text/markdown,application/json,application/xml,text/html;q=0.8,*/*;q=0.2"},8000);
-        if(!response)return json({error:"The public resource could not be fetched."},502,origin,env);
-        const type=response.headers.get("content-type")||"";
-        if(!/^(text\/|application\/(json|xml|xhtml\+xml))/.test(type))return json({error:"Unsupported resource content type."},415,origin,env);
-        const text=await readResponseText(response,250000);
-        return json({url:target.href,status:response.status,content_type:type,body:text},200,origin,env);
+      if (request.method === "POST" && url.pathname === "/api/seo/public-resource") {
+        const body = await request.json().catch(() => null), raw = String(body?.url || "");
+        if (!raw || raw.length > 2048) return reply({ error: "Provide a valid public URL." }, 400);
+        const safe = isSafePublicTarget(raw); if (safe.error) return reply({ error: safe.error }, 400);
+        if (!await allowAuditRequest(request, env, 20, "seo-resource")) return reply({ error: "Page tools limit reached: 20 fetches per hour." }, 429);
+        let response, final;
+        try { ({ response, url: final } = await fetchFollow(safe.url, { "User-Agent": "Citewise-Audit/1.0", "Accept": "text/plain,text/markdown,application/json,application/xml,text/html;q=0.8,*/*;q=0.2" }, 8000)); }
+        catch (error) { return reply({ error: error.message || "The page could not be fetched." }, 502); }
+        const type = response.headers.get("content-type") || "";
+        if (!/^(text\/|application\/(json|xml|xhtml\+xml))/.test(type)) return reply({ error: "Unsupported resource content type." }, 415);
+        return reply({ url: final.href, status: response.status, content_type: type, body: await readResponseText(response, 250000) });
       }
-if(request.method==="POST"&&url.pathname==="/api/seo/url-audit"){
-        if(!await allowAuditRequest(request,env,5,"seo-url"))return json({error:"URL analysis rate limit reached. Maximum 5 scans per hour per IP."},429,origin,env);
-        const body=await request.json();
-        if(!body||typeof body.url!=="string"||body.url.length>2048)return json({error:"Provide a valid URL (maximum 2,048 characters)."},400,origin,env);
-        const result=await auditSeoPublicUrl(body.url);
-        if(result.error)return json({error:result.error},400,origin,env);
-        return json(result,200,origin,env);
-      }
-      if ((request.method === "GET" && url.pathname === "/api/seo/audit") || (request.method === "POST" && url.pathname === "/api/ai-audit")) {
-        if(!await allowAuditRequest(request,env,5,"audit"))return json({error:"Audit rate limit reached. Try again later (maximum 5 scans per hour per IP)."},429,origin,env);
-        const raw=request.method==="GET"?(url.searchParams.get("url")||""):String((await request.json()).url||"");
-        const result=await auditSiteUrl(raw);
-        if(result.error)return json({error:result.error},400,origin,env);
-        let historySaved=false;
-        if(env.DB&&typeof env.DB.prepare==="function"){
-          const serialized=JSON.stringify(result);
-          if(serialized.length<=250000){
-            await ensureKitSchema(env.DB);
-            await env.DB.prepare("INSERT INTO ai_audit_history (id,url,score,report_json,audited_at) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),result.url,result.score,serialized,result.audited_at||new Date().toISOString()).run();
-            historySaved=true;
-          }
-        }
-        return json({...result,history_saved:historySaved},200,origin,env);
-      }
-      if(request.method==="POST"&&url.pathname==="/api/ai-audit/site"){
-        if(!await allowAuditRequest(request,env,5,"site"))return json({error:"Site audit rate limit reached. Maximum 5 site scans per hour per IP."},429,origin,env);
-        const body=await request.json(),raw=String(body.url||""),requested=Number(body.max_pages||20);
-        const maxPages=Math.min(30,Math.max(1,Number.isFinite(requested)?Math.floor(requested):20));
-        const result=await auditWholeSite(raw,maxPages);
-        if(result.error)return json({error:result.error},400,origin,env);
-        return json(result,200,origin,env);
-      }
-      if(request.method==="POST"&&url.pathname==="/api/ai-audit/prepublish"){
-        if(!await allowAuditRequest(request,env,20,"prepublish"))return json({error:"Pre-publish check rate limit reached. Maximum 20 checks per hour per IP."},429,origin,env);
-        const body=await request.json();
-        if(!String(body.title||"").trim()||String(body.content||"").trim().length<80)return json({error:"Enter a headline and at least 80 characters of article copy."},400,origin,env);
-        const result=auditPrepublishDraft(body);
-        return json(result,200,origin,env);
-      }
-      if (url.pathname === "/api/ai-audit/history" && request.method === "GET") {
-        if(!env.DB || typeof env.DB.prepare !== "function")return json({history_available:false,history:[]},200,origin,env);
-        await ensureKitSchema(env.DB);
-        const rows=await env.DB.prepare("SELECT id,url,score,audited_at FROM ai_audit_history WHERE url=? ORDER BY audited_at DESC LIMIT 20").bind(url.searchParams.get("url")||"").all();
-        return json({history_available:true,history:rows.results||[]},200,origin,env);
-      }
-      return json({ error: "Not found." }, 404, origin, env);
+      return reply({ error: "Not found." }, 404);
     } catch (error) {
-      return json({ error: error.message || "Request failed." }, 500, origin, env);
+      return reply({ error: error.message || "Request failed." }, 500);
     }
   }
 };
 
-export { auditAgentReadiness, agentGrade, isSafePublicTarget, robotsDecision, parseRobots, auditPrepublishDraft };
+export { auditAgentReadiness, agentGrade, isSafePublicTarget, robotsDecision, parseRobots, auditPrepublishDraft, auditSeoPublicUrl, auditSiteUrl, fetchFollow };
