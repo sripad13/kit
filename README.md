@@ -1,29 +1,32 @@
-# Kit — SEO, AEO, GEO and agent readiness
+# Citewise
 
-Kit brings together the search and AI-visibility tooling that used to be split across
-[TheSportzine-Studio](https://github.com/sripad13/TheSportzine-Studio) (Optimize + Audit) and
-[seo](https://github.com/sripad13/seo) (Kliqbaits). It adds an agent-readiness audit modelled on
-[Ora](https://ora.ai/).
+Check how search engines, answer engines, AI citations and AI agents read a site. Live at **https://seo.falsewinger.com**.
 
-| Route | Tool | Covers | From |
-|---|---|---|---|
-| `/optimize/` | Optimize | On-page and technical SEO, structured data, E-E-A-T, snippet preview, AEO/GEO draft scoring, Content Brief, E-E-A-T Review, Schema Lab, hreflang | Studio |
-| `/audit/` | AI search audit | 35 weighted checks: 17 AI/search crawler probes, readable HTML, JSON-LD, discovery files, AEO and GEO signals, history | Studio |
-| `/audit/site/` | Site audit | Sitemap-based sample of up to 30 pages, aggregate and page scores | Studio |
-| `/audit/prepublish/` | Pre-publish check | Article draft: headline, structure, Q&A, entities, sources, suggested NewsArticle JSON-LD | Studio |
-| `/agents/` | Agent readiness | Discovery, Access, Usability, Payments; A+ to F | New (Ora-style) |
-| `/intelligence/` | Kliqbaits | Website-intelligence product prototype on demo data | seo repo |
+| Route | Tool | What it does |
+|---|---|---|
+| `/` | Overview | One URL → Search, Answers, Citations and Agents scores, top fixes, AI crawler access, and a list of your checked sites (kept in the browser) |
+| `/optimize/` | Page check | One live page or a draft: on-page and technical SEO, content, schema, answer and citation signals, search preview; plus Content brief, Trust review, Schema and Language versions tools |
+| `/audit/` | AI search | 35 weighted checks incl. 17 AI crawler probes, readable HTML, discovery files, AEO and GEO; history |
+| `/audit/site/` | Site crawl | Up to 30 sitemap pages scored together and page by page |
+| `/audit/prepublish/` | Draft check | Article draft checklist and suggested NewsArticle JSON-LD; nothing stored |
+| `/agents/` | Agents | Discovery 20 / Access 30 / Usability 40 / Payments 10, graded A+ to F |
+
+`/intelligence/` redirects to the overview.
 
 ## Layout
 
 ```
-index.html, optimize/, audit/, agents/, intelligence/   the site (GitHub Pages, https://seo.falsewinger.com)
-assets/kit/   shared header, theme and settings (adapted from Studio's studio.js/css)
-brand/        logo files (Studio's, until Kit has its own)
-worker/       Kit API Worker (kit-worker.js, wrangler.toml, schema.sql), https://seo-api.falsewinger.com
+index.html, optimize/, audit/, agents/   the site (GitHub Pages, CNAME seo.falsewinger.com)
+assets/cw/    citewise.css (design system) and citewise.js (header, footer, API settings, helpers)
+brand/        Citewise mark and logo
+worker/       API Worker (kit-worker.js, wrangler.toml, schema.sql) at https://seo-api.falsewinger.com
 tests/        node --test, no network needed
-docs/         Kliqbaits architecture, data model and roadmap; Studio migration notes
+docs/         earlier architecture, data-model and roadmap notes
 ```
+
+## Design
+
+Signal vermilion `#FF4B1F` on warm paper `#FBF8F3`, ink `#16120F`. Type: Bricolage Grotesque (display), Instrument Sans (text), JetBrains Mono (data). Every page uses the same header, hero band, cards, score, check and fix components from `assets/cw/citewise.css`.
 
 ## Running locally
 
@@ -33,52 +36,29 @@ npx wrangler dev --config worker/wrangler.toml    # API on http://localhost:8787
 python3 -m http.server 8788                       # site on http://localhost:8788
 ```
 
-Set the API URL to `http://localhost:8787` under Settings (⚙). `localhost:8788` is already an allowed origin.
+Point the site at the local API with **API settings** in the footer. `localhost:8788` is an allowed origin.
 
 ## Deploying
 
-- **Site:** GitHub Pages publishes the repo root to **https://seo.falsewinger.com** (see `CNAME`) on every push to `main`.
-- **API:** `.github/workflows/deploy.yml` deploys the `kit-api` Worker to **https://seo-api.falsewinger.com** whenever `worker/` changes, or when it is run by hand from the Actions tab. It runs the tests, finds or creates the `kit-audits` D1 database, applies `worker/schema.sql`, deploys, and checks `/api/health`.
-
-The API deploy needs two repository secrets, the same ones TheSportzine-Studio uses: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables → Actions). The token needs Workers Scripts edit, custom-domain/route edit on `falsewinger.com`, and D1 edit. Without D1 permission, the API still deploys, but audit history stays in the browser.
-
-Allowed browser origins are `seo.falsewinger.com`, `studio.falsewinger.com`, `sripad13.github.io` and localhost. Add more with `ALLOWED_ORIGINS` in `worker/wrangler.toml`.
+- **Site:** GitHub Pages publishes the repo root on every push to `main`.
+- **API:** `.github/workflows/deploy.yml` deploys the Worker when `worker/` or `tests/` change (or by hand from Actions): tests, finds or creates the `kit-audits` D1 database, applies `worker/schema.sql`, deploys, checks `/api/health`. Needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.
 
 ## API
 
-| Endpoint | Purpose | Limit (per IP per hour) |
+| Endpoint | Purpose | Limit per IP per hour |
 |---|---|---|
-| `POST /api/seo/url-audit` `{url}` | Optimize single-page SEO checks | 5 |
-| `POST /api/seo/public-resource` `{url}` | Bounded public text/HTML/JSON/XML fetch for Schema Lab and hreflang | 20 |
-| `POST /api/ai-audit` `{url}` · `GET /api/seo/audit?url=` | AI search visibility audit | 5 |
-| `GET /api/ai-audit/history?url=` | Saved AI audits (D1) | – |
-| `POST /api/ai-audit/site` `{url,max_pages}` | Site audit, max 30 pages | 5 |
-| `POST /api/ai-audit/prepublish` `{title,content,…}` | Draft check, not stored | 20 |
-| `POST /api/agent-audit` `{url}` | Agent-readiness audit | 5 |
-| `GET /api/agent-audit/history?url=` | Saved agent audits (D1) | – |
+| `POST /api/seo/url-audit` `{url}` | Page check | 5 |
+| `POST /api/seo/public-resource` `{url}` | Bounded public fetch for the page tools | 20 |
+| `POST /api/ai-audit` `{url}` | AI search check | 5 |
+| `GET /api/ai-audit/history?url=` | Saved AI search checks | – |
+| `POST /api/ai-audit/site` `{url,max_pages}` | Site crawl, max 30 pages | 5 |
+| `POST /api/ai-audit/prepublish` `{title,content,…}` | Draft check | 20 |
+| `POST /api/agent-audit` `{url}` | Agent readiness | 5 |
+| `GET /api/agent-audit/history?url=` | Saved agent checks | – |
 | `GET /api/health` | Status | – |
 
-All fetches reject private, local and IP-literal hosts and non-standard ports, and they do not follow redirects (to reduce SSRF risk). Responses are size-capped and time-limited.
+The overview calls the page, AI search and agent endpoints together, so one overview run uses one of each limit.
 
-## Agent readiness (Ora-style)
+Fetches reject private, local and IP-literal hosts and non-standard ports, and do not follow redirects. Scores are heuristics on server-delivered HTML; they do not measure rankings, citations, indexing or facts.
 
-Ora publishes its layer weights and grade bands ([methodology](https://ora.ai/methodology)), and Kit uses the same ones:
-
-| Layer | Points | Question |
-|---|---|---|
-| Discovery | 20 | Can an agent find and recommend the site? robots.txt and agent user agents, sitemap, llms.txt and its structure, title/description, Organization entity and sameAs |
-| Access | 30 | Can it read what the product is and costs? Server-rendered text, not a JS shell, Markdown (Accept negotiation / alternate / llms-full.txt), lang, H1, canonical, Product/SoftwareApplication schema, pricing, docs, FAQ |
-| Usability | 40 | Can it sign in, act and hand off? OpenAPI, MCP (`/.well-known/mcp.json`), WebMCP tools, OAuth discovery, sign-up/sign-in links, labelled fields, named links, no CAPTCHA, contact path, security.txt |
-| Payments | 10 | Can it pay? Offer price data, purchase link, x402 / agentic-commerce signal |
-
-Grades: A+ 95–100, A 86–94, B 70–85, C 48–69, D 28–47, F 0–27. Each layer scores the share of its checks that pass. Fixes are ranked by the points each one would add.
-
-Ora does not publish its individual checks (it lists 16 / 42 / 62 / 6 per layer), so Kit's 32 checks are its own, and Kit scores will not match Ora's. Kit also does not run a live agent. For that, use Ora's Journey or `npx ax audit yourdomain.com`.
-
-## Limits
-
-Every score is a heuristic on server-delivered HTML. None of them measures rankings, AI citations, provider indexing or fact accuracy. JavaScript is not executed. Optimize's advanced tools adapt workflows from the MIT-licensed [Claude SEO](https://github.com/AgriciDaniel/claude-seo) project (Copyright (c) 2026 agricidaniel), and the attribution carries over from Studio.
-
-## Studio
-
-The original pages and the `newsroom-api` endpoints are still live in TheSportzine-Studio. Nothing was removed there. Once Kit is deployed, Studio's Optimize and Audit routes can redirect to Kit.
+See `NOTICE` for third-party licence terms.

@@ -1,70 +1,115 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c0d11"><meta name="description" content="Audit an entire public website for AI search visibility, AEO and GEO readiness."><title>Full-site AI Audit · Kit</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=League+Gothic&display=swap" rel="stylesheet">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site crawl · Citewise</title>
+<meta name="description" content="Crawl up to 30 pages from a sitemap and score them together for AI search, answers and citations.">
+<meta name="theme-color" content="#FF4B1F">
+<meta property="og:title" content="Site crawl · Citewise">
+<meta property="og:description" content="Up to 30 sitemap pages, scored together and one by one.">
+<link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
+<script src="/assets/cw/citewise.js?v=20261214-2"></script>
 <style>
-:root{color-scheme:dark;--bg:#0c0d11;--panel:#171920;--line:#2b2e38;--muted:#9699a5;--yellow:#ffeb00;--white:#f8f8fa;--green:#8bd49a;--amber:#e7b75e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:14px Inter,Arial,sans-serif}.shell{max-width:1440px;margin:auto;padding:24px 28px}.brand{font-weight:850;letter-spacing:-.8px;font-size:19px}a{color:#c7c9d1;text-decoration:none;font-size:12px}.brandline{margin-top:8px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #3b3e49;background:#20232b;color:#fff;border-radius:8px;padding:10px 13px;cursor:pointer}.btn.primary{background:var(--yellow);border-color:var(--yellow);color:#111;font-weight:800}.btn:disabled{opacity:.5;cursor:not-allowed}.eyebrow{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted)}h1{font-size:34px;letter-spacing:-1.5px;margin:8px 0}.sub{color:var(--muted);font-size:12px;line-height:1.6;max-width:760px}.form{display:flex;gap:10px;flex-wrap:wrap;padding:13px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:22px}.form input,.form select{flex:1;min-width:220px;background:#101218;border:1px solid #383b46;color:#fff;border-radius:8px;padding:13px}.form select{flex:0 0 150px;min-width:130px}.status{font-size:12px;color:#c6cad4;min-height:24px;margin:12px 2px}.progress{height:4px;background:#272b34;border-radius:9px;overflow:hidden;display:none;margin:10px 0 20px}.progress.on{display:block}.progress i{display:block;width:35%;height:100%;background:var(--yellow);animation:load 1s infinite alternate}@keyframes load{to{transform:translateX(200%)}}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.stat,.panel,.cat,.page{background:var(--panel);border:1px solid var(--line);border-radius:11px}.stat{padding:14px}.stat strong{display:block;font-size:26px;letter-spacing:-1px}.stat span{font-size:10px;color:var(--muted)}.panel{margin-top:14px;overflow:hidden}.head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}.head h2{font-size:15px;margin:0}.cats{padding:13px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.cat{padding:12px;background:#11141a}.catline{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:650}.bar{height:5px;background:#2b3039;border-radius:8px;margin:9px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}small,.muted{font-size:10px;color:var(--muted)}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;padding:11px 14px;border-bottom:1px solid #292d36;font-size:11px}th{color:var(--muted);font-weight:600}td a{font-size:11px;color:#d8dbe4;overflow-wrap:anywhere}.pill{font-size:9px;text-transform:uppercase;border:1px solid #395b45;color:var(--green);padding:4px 7px;border-radius:20px}.pill.warn{border-color:#6b5630;color:var(--amber)}.notes{padding:12px 16px;color:var(--muted);font-size:11px;line-height:1.6}.empty{padding:22px;color:var(--muted);font-size:12px}@media(max-width:900px){.cats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.shell{padding:16px}.actions{flex-direction:column}.form{flex-direction:column}.form input,.form select,.form button{width:100%;min-width:0}.grid{grid-template-columns:repeat(2,1fr)}.cats{grid-template-columns:1fr}h1{font-size:29px}}
+.cats2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
+@media (max-width:980px){.cats2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.cats2{grid-template-columns:1fr}}
+.pscore{font:700 15px/1 var(--mono)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.steps .card h3{font:800 21px/1.1 var(--display);letter-spacing:-.03em;margin:8px 0 6px}
+.steps .card p{margin:0;color:var(--muted);font-size:14.5px}
+.steps .n{font:700 13px/1 var(--mono);color:var(--brand-deep)}
+@media (max-width:860px){.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <section class="cw-hero compact" aria-labelledby="t">
+    <div class="cw-wrap" data-enter>
+      <span class="cw-eyebrow">Site crawl</span>
+      <h1 class="cw-title" id="t">Score a whole site, not one page.</h1>
+      <p class="cw-lede">Citewise reads your sitemap, picks up to 30 pages that robots.txt allows, and scores them together for AI search, answers and citations.</p>
+      <form class="cw-form" id="form" novalidate>
+        <label class="sr-only" for="url">Site address</label>
+        <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com" required>
+        <label class="sr-only" for="limit">Pages to crawl</label>
+        <select class="cw-input" id="limit"><option value="10">10 pages</option><option value="20" selected>20 pages</option><option value="30">30 pages</option></select>
+        <button class="btn btn-ink" id="run" type="submit">Crawl site <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+      <div class="cw-meta"><span>Up to 30 pages</span><span>Up to 5 sitemap files</span><span>Same site only</span></div>
+      <div class="cw-status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
 
-/* Responsive safety: keep report content readable on narrow screens. */
-html{width:100%;max-width:100%;overflow-x:hidden}
-body{width:100%;max-width:100%;overflow-x:hidden}
-.shell{width:100%;max-width:100%;min-width:0}
-.panel,.grid>*,.layout>*,main,aside{min-width:0;max-width:100%}
-p,small,b,strong,span,td,th{overflow-wrap:anywhere}
-@media(max-width:560px){
-  .shell{padding:14px 12px}
-  .actions,.top-actions{flex-direction:row;flex-wrap:wrap;align-items:center;max-width:100%}
-  .actions .btn,.top-actions .btn{max-width:100%;white-space:normal}
-  .grid{min-width:0}
-  .scorewrap{flex-wrap:wrap;align-items:center;gap:12px}
-  .scorecopy{flex:1 1 150px;min-width:0}
-  .scorecopy h2{overflow-wrap:anywhere}
-  .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .metric{min-width:0;padding:9px 7px}
-  .metric strong{font-size:clamp(16px,5vw,20px);overflow-wrap:anywhere}
-  .metric span{display:block;line-height:1.35;overflow-wrap:anywhere}
-  .categories,.cats{grid-template-columns:minmax(0,1fr);min-width:0}
-  .category,.cat{min-width:0}
-  .cat-top,.catline{min-width:0;align-items:flex-start}
-  .cat-top b,.catline span{min-width:0;flex:1;overflow-wrap:anywhere}
-  .cat-top strong,.catline b{flex:0 0 auto;white-space:nowrap}
-  .check{grid-template-columns:9px minmax(0,1fr);gap:8px}
-  .check>.pill{grid-column:2;justify-self:start;margin-top:3px}
-  .check p{overflow-wrap:anywhere;word-break:normal}
-  .panelhead,.head{min-width:0;flex-wrap:wrap;align-items:flex-start}
-  .panelhead .sub,.head .muted{max-width:100%;overflow-wrap:anywhere}
-  .tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .crawler-table,table{min-width:620px}
-  .form input,.form select,.scanbar input{min-width:0;max-width:100%}
-  pre{max-width:calc(100% - 24px);overflow-x:auto;overflow-wrap:anywhere}
-}
-@media(max-width:360px){
-  .score{width:82px;height:82px;flex-basis:82px}
-  .scoreinner strong{font-size:25px}
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .metric:last-child{grid-column:1/-1}
-  h1{font-size:26px}
-}
-</style><link rel="icon" href="/brand/studio-mark-light.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/kit/kit.css?v=20261214-01"><script src="/assets/kit/kit.js?v=20261214-01"></script>
-</head><body>
-<div id="studio-page-controls" hidden><div class="actions"><a class="btn" href="/audit/prepublish/">Pre-publish checker ↗</a><button class="btn" id="export" disabled>↓ Export JSON</button></div></div><div class="shell">
+  <section class="cw-section" id="welcome" aria-labelledby="howTitle">
+    <div class="cw-wrap">
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="howTitle">How the crawl works</h2><p>It follows your sitemap, not every link, so it stays quick and predictable.</p></div></div>
+      <div class="steps">
+        <div class="card"><span class="n">[1]</span><h3>Read the sitemap</h3><p>sitemap.xml, sitemap indexes and the sitemaps named in robots.txt, up to five files.</p></div>
+        <div class="card"><span class="n">[2]</span><h3>Pick allowed pages</h3><p>Only same-site URLs that robots.txt lets crawlers fetch, up to your page limit.</p></div>
+        <div class="card"><span class="n">[3]</span><h3>Score and rank</h3><p>The homepage gets the crawler probes; every page gets content, metadata, schema, answer and citation checks.</p></div>
+      </div>
+    </div>
+  </section>
 
-<div class="eyebrow">Site-wide diagnostics · Sitemap discovery</div><h1>Full-site AI Search Audit</h1><p class="sub">Scan a sample of your sitemap URLs and aggregate AEO, GEO, structured-data, content and crawler-readiness signals. The scan stays on the submitted hostname and respects its robots.txt rules when selecting sitemap pages.</p>
-<form class="form" id="form"><input id="url" type="url" required placeholder="https://example.com" aria-label="Public website URL"><select id="limit" aria-label="Maximum pages"><option value="10">10 pages</option><option value="20" selected>20 pages</option><option value="30">30 pages</option></select><button class="btn primary" id="run" type="submit">Run full-site audit ↗</button></form>
-<div class="muted" style="margin:9px 2px">Sitemap-based · Up to 30 pages · Five sitemap files maximum · No arbitrary link crawling</div><div class="status" id="status" role="status" aria-live="polite">Enter the site's homepage or a public page URL.</div><div class="progress" id="progress"><i></i></div>
-<div id="report" class="hidden"><div class="grid"><div class="stat"><strong id="score">—</strong><span>Overall visibility score / 100</span></div><div class="stat"><strong id="crawled">—</strong><span>Pages audited</span></div><div class="stat"><strong id="discovered">—</strong><span>Pages discovered</span></div><div class="stat"><strong id="warnings">—</strong><span>Checks needing attention</span></div></div>
-<section class="panel"><div class="head"><h2>Site-wide category scores</h2><span class="muted" id="date"></span></div><div class="cats" id="categories"></div></section>
-<section class="panel"><div class="head"><h2>Audited pages</h2><span class="muted" id="pageMeta"></span></div><div class="tablewrap"><table><thead><tr><th>Page</th><th>Words</th><th>Page score*</th><th>Warnings</th><th>HTTP</th></tr></thead><tbody id="pages"></tbody></table></div><div class="notes">*Page score reflects content, structure, metadata, AEO and GEO checks. Crawler access and discovery-file checks are evaluated once at the site level.</div></section>
-<section class="panel"><div class="head"><h2>AI crawler access</h2><span class="muted">Site origin probes</span></div><div class="tablewrap"><table><thead><tr><th>Crawler</th><th>robots.txt</th><th>HTTP</th><th>Result</th></tr></thead><tbody id="crawlers"></tbody></table></div></section>
-<section class="panel"><div class="head"><h2>Skipped pages and limitations</h2></div><div id="skipped" class="notes"></div></section></div>
-</div><script>
-const $=id=>document.getElementById(id),API=window.StudioSettings.apiBase();let current=null;
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function req(path,body){const res=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'Audit request failed ('+res.status+')');return data}
-function render(r){current=r;$('report').classList.remove('hidden');$('export').disabled=false;$('score').textContent=r.score;$('crawled').textContent=r.pages_crawled;$('discovered').textContent=r.pages_discovered;$('warnings').textContent=r.warning_count;$('date').textContent=new Date(r.audited_at).toLocaleString();$('pageMeta').textContent=r.pages.length+' page reports · capped at '+r.page_limit;
-$('categories').innerHTML=r.categories.map(c=>'<div class="cat"><div class="catline"><span>'+esc(c.label)+'</span><b>'+c.score+'/100</b></div><div class="bar"><i style="width:'+c.score+'%"></i></div><small>'+c.passed+'/'+c.total+' checks · '+c.weight+'% weight</small></div>').join('');
-$('pages').innerHTML=r.pages.map(p=>'<tr><td><a href="'+esc(p.url)+'" target="_blank" rel="noopener">'+esc(p.title||p.url)+'</a><div class="muted">'+esc(p.url)+'</div></td><td>'+esc(p.word_count)+'</td><td><b>'+esc(p.score)+'/100</b></td><td>'+esc(p.warning_count)+'</td><td>'+esc(p.status)+'</td></tr>').join('');
-$('crawlers').innerHTML=r.crawler_summary.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+(!c.robots_allowed?'Blocked':'Allowed / no matching block')+'</td><td>'+esc(c.http_status??'—')+'</td><td><span class="pill '+(c.status==='pass'?'':'warn')+'">'+esc(c.status)+'</span></td></tr>').join('');
-const skipped=r.skipped_pages||[];$('skipped').innerHTML=(skipped.length?skipped.map(x=>'<div style="padding:5px 0"><b>'+esc(x.url)+'</b> — '+esc(x.reason)+'</div>').join(''):'No pages were skipped.')+'<hr style="border:0;border-top:1px solid #2b2e38;margin:12px 0">'+r.limitations.map(x=>'<p>'+esc(x)+'</p>').join('')}
-$('form').onsubmit=async e=>{e.preventDefault();$('run').disabled=true;$('progress').classList.add('on');$('report').classList.add('hidden');$('status').textContent='Discovering sitemap URLs and auditing pages. Larger sites may take a little longer…';try{const r=await req('/api/ai-audit/site',{url:$('url').value.trim(),max_pages:Number($('limit').value)});render(r);$('status').textContent='Full-site audit complete · '+r.pages_crawled+' pages audited.'}catch(err){$('status').textContent=err.message}finally{$('run').disabled=false;$('progress').classList.remove('on')}};
-$('export').onclick=()=>{if(!current)return;const blob=new Blob([JSON.stringify(current,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=(current.hostname||'website')+'-full-site-ai-audit.json';a.click();URL.revokeObjectURL(u)};
-const query=new URLSearchParams(location.search).get('url');if(query){$('url').value=query;$('form').requestSubmit()}
-</script></body></html>
+  <section class="cw-section" id="report" hidden aria-labelledby="sTitle">
+    <div class="cw-wrap cw-stack">
+      <div class="card">
+        <div class="card-head"><span class="mono small muted" id="date"></span><button class="btn btn-sm" id="export" type="button" disabled>Download report</button></div>
+        <div class="score-hero"><div class="score-num" id="score">–</div><div><h2 class="score-verdict" id="sTitle">–</h2><p class="muted" id="sSummary" style="margin:0"></p></div></div>
+      </div>
+      <div class="grid-4 stats" id="stats"></div>
+      <div class="card"><div class="card-head"><h2>Across the site</h2></div><div class="cats2 meter-list" id="categories"></div></div>
+      <div class="card"><div class="card-head"><h2>Pages, weakest first</h2><span class="sub" id="pageMeta"></span></div>
+        <div class="tablewrap"><table class="cw-table"><thead><tr><th>Page</th><th>Score</th><th>Issues</th><th class="hide-sm">Words</th><th class="hide-sm">HTTP</th></tr></thead><tbody id="pages"></tbody></table></div>
+        <p class="muted small" style="margin:14px 0 0">Page scores cover content, structure, metadata, answers and citations. Crawler access and site files are checked once, on the homepage.</p></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h2>AI crawlers</h2><span class="sub">Checked on the homepage</span></div><div class="chips" id="crawlers"></div></div>
+        <div class="card"><div class="card-head"><h2>Skipped and limits</h2></div><div class="small" id="skipped"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let current = null;
+function render(r) {
+  current = r;
+  $('welcome').hidden = true; $('report').hidden = false; $('export').disabled = false;
+  $('date').textContent = (r.hostname || '') + ' · ' + new Date(r.audited_at).toLocaleString();
+  $('score').innerHTML = r.score + '<small>/100</small>'; $('score').style.color = 'var(--' + CW.tone(r.score) + ')';
+  $('sTitle').textContent = r.score >= 85 ? 'Strong across the site' : r.score >= 65 ? 'Solid, with weak spots' : 'Gaps across many pages';
+  $('sSummary').textContent = r.pages_crawled + ' pages scored from ' + r.pages_discovered + ' found in the sitemap.';
+  $('stats').innerHTML = [['Pages scored', r.pages_crawled], ['Found in sitemap', r.pages_discovered], ['Checks to review', r.warning_count], ['Skipped', (r.skipped_pages || []).length]]
+    .map(([l, v]) => '<div class="tile"><span class="tile-label">' + l + '</span><span class="tile-value" style="font-size:clamp(34px,4vw,46px)">' + CW.esc(v) + '</span></div>').join('');
+  $('categories').innerHTML = r.categories.map(c => '<div class="meter tone-' + CW.tone(c.score) + '"><div class="meter-top"><b>' + CW.esc(c.label) + '</b><strong>' + c.score + '</strong></div><div class="bar"><i style="width:' + c.score + '%"></i></div><small>' + c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% weight</small></div>').join('');
+  const pages = [...r.pages].sort((a, b) => a.score - b.score);
+  $('pageMeta').textContent = pages.length + ' pages · limit ' + r.page_limit;
+  $('pages').innerHTML = pages.map(p => '<tr><td><a href="/audit/?url=' + encodeURIComponent(p.url) + '">' + CW.esc(p.title || p.url) + '</a><div class="muted">' + CW.esc(p.url) + '</div></td><td><span class="pscore" style="color:var(--' + CW.tone(p.score) + ')">' + CW.esc(p.score) + '</span></td><td>' + CW.esc(p.warning_count) + '</td><td class="hide-sm">' + CW.esc(p.word_count) + '</td><td class="mono hide-sm">' + CW.esc(p.status) + '</td></tr>').join('');
+  $('crawlers').innerHTML = (r.crawler_summary || []).map(c => '<span class="chip tone-' + (c.status === 'pass' ? 'pass' : 'fail') + '" title="' + (c.robots_allowed ? 'Allowed by robots.txt' : 'Blocked by robots.txt') + '"><i></i>' + CW.esc(c.name) + '<span class="sr-only">: ' + (c.status === 'pass' ? 'can read' : 'blocked') + '</span></span>').join('') || '<span class="muted small">No crawler results.</span>';
+  const sk = r.skipped_pages || [];
+  $('skipped').innerHTML = (sk.length ? '<div class="checks">' + sk.map(x => '<div class="check tone-warn"><span class="check-icon">!</span><div><b style="word-break:break-all">' + CW.esc(x.url) + '</b><p>' + CW.esc(x.reason) + '</p></div></div>').join('') + '</div>' : '<p>No pages were skipped.</p>')
+    + (r.limitations || []).map(x => '<p class="muted">' + CW.esc(x) + '</p>').join('');
+}
+async function run() {
+  const url = CW.normaliseUrl($('url').value);
+  if (!url) { CW.status('#status', 'Enter a web address, like yoursite.com.', 'error'); return; }
+  $('url').value = url; $('run').disabled = true;
+  CW.status('#status', 'Reading the sitemap and scoring pages. Bigger sites take up to a minute…', 'busy');
+  try {
+    const r = await CW.post('/api/ai-audit/site', { url, max_pages: Number($('limit').value) });
+    render(r);
+    CW.status('#status', 'Done. ' + r.pages_crawled + ' pages scored.');
+    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
+  } catch (e) { CW.status('#status', e.message, 'error'); }
+  finally { $('run').disabled = false; }
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); run(); });
+$('export').addEventListener('click', () => current && CW.download(current, 'citewise-site-' + (current.hostname || 'site') + '.json'));
+const q = new URLSearchParams(location.search).get('url'); if (q) { $('url').value = q; run(); }
+</script>
+</body>
+</html>

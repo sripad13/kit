@@ -3,124 +3,165 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0c0d11">
-<meta name="description" content="Audit how AI crawlers access and interpret any public website.">
-<title>AI Search Visibility Audit · Kit</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=League+Gothic&display=swap" rel="stylesheet">
+<title>AI search · Citewise</title>
+<meta name="description" content="Check whether AI crawlers can read a page and whether it carries the answer and citation signals AI search uses.">
+<meta name="theme-color" content="#FF4B1F">
+<meta property="og:title" content="AI search check · Citewise">
+<meta property="og:description" content="17 AI crawler probes plus answer and citation signals, scored out of 100.">
+<link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
+<script src="/assets/cw/citewise.js?v=20261214-2"></script>
 <style>
-:root{color-scheme:dark;--bg:#0c0d11;--panel:#171920;--panel2:#1d2028;--line:#2b2e38;--muted:#9699a5;--yellow:#ffeb00;--white:#f8f8fa;--green:#8bd49a;--red:#ff8d8d;--blue:#8dbdff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:14px Inter,Arial,sans-serif}button,input{font:inherit}button{cursor:pointer}.shell{max-width:1480px;margin:auto;padding:22px 28px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}.brand{font-weight:850;letter-spacing:-.8px;font-size:19px}.backlink{color:#c7c9d1;text-decoration:none;font-size:12px}.top-actions{display:flex;gap:8px;align-items:center}.btn{border:1px solid #3b3e49;background:#20232b;color:#fff;border-radius:8px;padding:10px 13px}.btn:hover{border-color:#777}.btn.primary{background:var(--yellow);border-color:var(--yellow);color:#111;font-weight:800}.btn:disabled{opacity:.45;cursor:not-allowed}.eyebrow{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted)}h1{font-size:34px;letter-spacing:-1.5px;margin:8px 0}h2{font-size:16px;margin:0}.sub{color:var(--muted);font-size:12px;line-height:1.6}.intro{max-width:760px;margin-bottom:24px}.scanbar{display:flex;gap:9px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.scanbar input{flex:1;min-width:0;background:#101218;border:1px solid #383b46;color:#fff;border-radius:8px;padding:13px}.scanbar button{min-width:145px}.hint{font-size:11px;color:var(--muted);margin:9px 2px 0}.status{min-height:22px;margin:12px 2px;color:#c6cad4;font-size:12px}.progress{height:4px;background:#272b34;border-radius:9px;overflow:hidden;display:none;margin:10px 0 20px}.progress.active{display:block}.progress i{display:block;width:35%;height:100%;background:var(--yellow);animation:loading 1.1s ease-in-out infinite alternate}@keyframes loading{from{transform:translateX(-15%)}to{transform:translateX(210%)}}.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:15px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0}.panelhead{padding:15px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}.scorewrap{padding:22px;display:flex;align-items:center;gap:24px;border-bottom:1px solid var(--line)}.score{width:126px;height:126px;flex:0 0 126px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--green) calc(var(--score)*1%),#30343d 0);position:relative}.score:before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--panel)}.scoreinner{position:relative;text-align:center}.scoreinner strong{display:block;font-size:36px;letter-spacing:-2px}.scoreinner span{font-size:10px;color:var(--muted)}.scorecopy{min-width:0}.scorecopy h2{font-size:21px;letter-spacing:-.6px;margin-bottom:6px}.scorecopy p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:14px}.metric{padding:12px;background:#11141a;border:1px solid #292e38;border-radius:9px}.metric strong{display:block;font-size:22px;letter-spacing:-.8px}.metric span{font-size:10px;color:var(--muted)}.categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 14px 14px}.category{padding:13px;background:#11141a;border:1px solid #292e38;border-radius:9px}.cat-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.cat-top b{font-size:12px}.cat-top strong{font-size:14px}.bar{height:5px;background:#2b3039;border-radius:8px;margin:10px 0 7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);border-radius:8px}.category small{font-size:10px;color:var(--muted)}.section{margin-top:15px}.checks{padding:0 15px}.check{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid #292d36}.check:last-child{border-bottom:0}.checkdot{width:8px;height:8px;border-radius:50%;margin-top:4px;background:var(--green)}.check.warn .checkdot{background:#e7b75e}.check b{font-size:12px}.check p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.5}.pill{font-size:9px;letter-spacing:.5px;text-transform:uppercase;padding:4px 7px;border-radius:30px;border:1px solid #395b45;color:var(--green);white-space:nowrap}.pill.warn{border-color:#6b5630;color:#e7b75e}.tablewrap{overflow:auto}.crawler-table{width:100%;border-collapse:collapse;min-width:650px}.crawler-table th,.crawler-table td{text-align:left;padding:10px 14px;border-bottom:1px solid #292d36;font-size:11px}.crawler-table th{color:var(--muted);font-weight:600}.crawler-table td:last-child,.crawler-table th:last-child{text-align:right}.side{padding:15px}.side h2{margin-bottom:10px}.sideblock{padding:13px 0;border-top:1px solid var(--line)}.sideblock:first-of-type{border-top:0}.sideblock b{font-size:12px}.sideblock p{font-size:11px;color:var(--muted);line-height:1.55;margin:5px 0 0}.history-item{padding:10px 0;border-top:1px solid var(--line);font-size:11px}.history-item:first-child{border-top:0}.history-item b{display:block}.history-item span{display:block;color:var(--muted);margin-top:4px}.history-item button{margin-top:6px;padding:5px 8px;font-size:10px}.empty{padding:32px 18px;text-align:center;color:var(--muted);font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap}.muted{color:var(--muted)}.hidden{display:none!important}.footnote{font-size:10px;line-height:1.6;color:#858b98;padding:14px 16px;border-top:1px solid var(--line)}.toast{color:#b8e8c5}
-@media(max-width:900px){.grid{grid-template-columns:1fr}.side{order:2}.scorewrap{gap:18px}}@media(max-width:560px){.shell{padding:16px}.topbar{align-items:flex-start}.top-actions{flex-direction:column;align-items:stretch}.scanbar{flex-direction:column}.scanbar button{width:100%}.scorewrap{align-items:flex-start;padding:16px;gap:15px}.score{width:96px;height:96px;flex-basis:96px}.scoreinner strong{font-size:28px}.scorecopy h2{font-size:18px}.metrics{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px}.metric{padding:9px}.metric strong{font-size:18px}.categories{grid-template-columns:1fr;padding:0 10px 10px}h1{font-size:29px}}
-
-/* Responsive safety: keep report content readable on narrow screens. */
-html{width:100%;max-width:100%;overflow-x:hidden}
-body{width:100%;max-width:100%;overflow-x:hidden}
-.shell{width:100%;max-width:100%;min-width:0}
-.panel,.grid>*,.layout>*,main,aside{min-width:0;max-width:100%}
-p,small,b,strong,span,td,th{overflow-wrap:anywhere}
-@media(max-width:560px){
-  .shell{padding:14px 12px}
-  .actions,.top-actions{flex-direction:row;flex-wrap:wrap;align-items:center;max-width:100%}
-  .actions .btn,.top-actions .btn{max-width:100%;white-space:normal}
-  .grid{min-width:0}
-  .scorewrap{flex-wrap:wrap;align-items:center;gap:12px}
-  .scorecopy{flex:1 1 150px;min-width:0}
-  .scorecopy h2{overflow-wrap:anywhere}
-  .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .metric{min-width:0;padding:9px 7px}
-  .metric strong{font-size:clamp(16px,5vw,20px);overflow-wrap:anywhere}
-  .metric span{display:block;line-height:1.35;overflow-wrap:anywhere}
-  .categories,.cats{grid-template-columns:minmax(0,1fr);min-width:0}
-  .category,.cat{min-width:0}
-  .cat-top,.catline{min-width:0;align-items:flex-start}
-  .cat-top b,.catline span{min-width:0;flex:1;overflow-wrap:anywhere}
-  .cat-top strong,.catline b{flex:0 0 auto;white-space:nowrap}
-  .check{grid-template-columns:9px minmax(0,1fr);gap:8px}
-  .check>.pill{grid-column:2;justify-self:start;margin-top:3px}
-  .check p{overflow-wrap:anywhere;word-break:normal}
-  .panelhead,.head{min-width:0;flex-wrap:wrap;align-items:flex-start}
-  .panelhead .sub,.head .muted{max-width:100%;overflow-wrap:anywhere}
-  .tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .crawler-table,table{min-width:620px}
-  .form input,.form select,.scanbar input{min-width:0;max-width:100%}
-  pre{max-width:calc(100% - 24px);overflow-x:auto;overflow-wrap:anywhere}
-}
-@media(max-width:360px){
-  .score{width:82px;height:82px;flex-basis:82px}
-  .scoreinner strong{font-size:25px}
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .metric:last-child{grid-column:1/-1}
-  h1{font-size:26px}
-}
+.facts{display:grid;gap:0}
+.facts div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14.5px}
+.facts div:first-child{border-top:0;padding-top:0}
+.facts b{font:600 12px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.facts span{word-break:break-word}
+.hist{display:grid;gap:8px}
+.hist button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;text-align:left;transition:border-color .2s var(--ease),transform .2s var(--ease)}
+.hist button:hover{border-color:var(--ink);transform:translateY(-1px)}
+.hist .num{font:700 14px/1.4 var(--mono)}
+.cats2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
+@media (max-width:760px){.cats2{grid-template-columns:1fr}}
+.pre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pre .card h3{font:800 21px/1.1 var(--display);letter-spacing:-.03em;margin:8px 0 6px}
+.pre .card p{margin:0;color:var(--muted);font-size:14.5px}
+.pre .w{font:700 13px/1 var(--mono);color:var(--brand-deep)}
+@media (max-width:980px){.pre{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.pre{grid-template-columns:1fr}}
 </style>
-<link rel="icon" href="/brand/studio-mark-light.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/kit/kit.css?v=20261214-01"><script src="/assets/kit/kit.js?v=20261214-01"></script>
 </head>
 <body>
-<div id="studio-page-controls" hidden><div class="top-actions"><button class="btn" id="historyRefresh">↻ Refresh history</button><button class="btn" id="exportBtn" disabled>↓ Export report</button></div></div>
-<div class="shell">
+<main>
+  <section class="cw-hero compact" aria-labelledby="t">
+    <div class="cw-wrap" data-enter>
+      <span class="cw-eyebrow">AI search</span>
+      <h1 class="cw-title" id="t">Can AI search read and quote this page?</h1>
+      <p class="cw-lede">Citewise sends 17 AI crawler requests, reads the HTML they get back and scores the answer and citation signals AI search relies on.</p>
+      <form class="cw-form" id="scanForm" novalidate>
+        <label class="sr-only" for="siteUrl">Page URL</label>
+        <input class="cw-input" id="siteUrl" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com/article" required>
+        <button class="btn btn-ink" id="scanBtn" type="submit">Run AI search check <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+      <div class="cw-meta"><span>35 weighted checks</span><span>8 categories</span><span>History kept</span></div>
+      <div class="cw-status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
 
-<div class="intro"><div class="eyebrow">Kit · Website diagnostics</div><h1>AI Search Visibility Audit</h1><div class="sub">Measure crawler access, answer-engine readiness (AEO) and generative search visibility signals (GEO) for any public website.</div></div>
-<div class="actions" style="margin:0 0 12px"><a class="btn" href="/audit/site/">◎ Full-site audit</a><a class="btn" href="/audit/prepublish/">✎ Article pre-publish checker</a></div>
-<form class="scanbar" id="scanForm"><input id="siteUrl" type="url" required placeholder="https://example.com" autocomplete="url" aria-label="Public website URL"><button class="btn primary" id="scanBtn" type="submit">Run visibility audit ↗</button></form>
-<div class="hint">Any public website · HTTP/HTTPS · No login or account connection required. Private, local and IP-literal destinations are blocked.</div>
-<div class="status" id="status" role="status" aria-live="polite">Enter a public website URL to begin.</div><div class="progress" id="progress"><i></i></div>
-<div id="report" class="hidden">
- <div class="grid">
-  <main>
-   <section class="panel">
-    <div class="panelhead"><div><h2>Audit overview</h2><div class="sub" id="reportUrl" style="margin-top:4px"></div></div><span class="pill" id="auditDate">Completed</span></div>
-    <div class="scorewrap"><div class="score" id="scoreRing" style="--score:0"><div class="scoreinner"><strong id="scoreValue">—</strong><span>out of 100</span></div></div><div class="scorecopy"><h2 id="scoreTitle">Audit complete</h2><p id="scoreSummary"></p></div></div>
-    <div class="metrics"><div class="metric"><strong id="passedMetric">—</strong><span>Checks passed</span></div><div class="metric"><strong id="warningMetric">—</strong><span>Need attention</span></div><div class="metric"><strong id="timeMetric">—</strong><span>Response time</span></div></div>
-    <div class="categories" id="categories"></div>
-   </section>
-   <section class="panel section"><div class="panelhead"><h2>Prioritised recommendations</h2><span class="sub">Based on failed checks</span></div><div class="checks" id="recommendations"></div></section>
-   <section class="panel section"><div class="panelhead"><h2>Audit checks</h2><span class="sub" id="checkCount"></span></div><div class="checks" id="checks"></div></section>
-   <section class="panel section"><div class="panelhead"><h2>AI crawler access</h2><span class="sub">17 User-Agent probes</span></div><div class="tablewrap"><table class="crawler-table"><thead><tr><th>Crawler</th><th>robots.txt</th><th>HTTP</th><th>Result</th></tr></thead><tbody id="crawlerRows"></tbody></table></div><div class="footnote">The audit sends representative User-Agent headers and checks robots.txt directives. It cannot prove that a provider has indexed, retained or cited a page.</div></section>
-   <section class="panel section"><div class="panelhead"><h2>Audit limitations</h2></div><div class="checks" id="limitations"></div></section>
-  </main>
-  <aside class="panel side">
-   <h2>Report details</h2>
-   <div class="sideblock"><b>Website</b><p id="detailHost">—</p></div>
-   <div class="sideblock"><b>Page title</b><p id="detailTitle">—</p></div>
-   <div class="sideblock"><b>Visible words</b><p id="detailWords">—</p></div>
-   <div class="sideblock"><b>Structured data</b><p id="detailSchema">—</p></div>
-   <div class="sideblock"><b>Discovery files</b><p id="detailFiles">—</p></div>
-   <div class="sideblock"><b>Scan history</b><p class="sub" style="margin-bottom:9px">Recent reports for this URL.</p><div id="history"><div class="empty">No saved scans yet.</div></div></div>
-   <div class="sideblock"><b>Actions</b><div class="actions" style="margin-top:9px"><button class="btn" id="rescanBtn">↻ Re-scan</button><button class="btn" id="copyUrlBtn">Copy URL</button></div></div>
-  </aside>
- </div>
-</div>
-<div class="panel section" id="welcome"><div class="empty"><div style="font-size:25px;margin-bottom:9px">◎</div><b style="display:block;color:#e9eaf0;margin-bottom:6px">Understand how AI bots see your site</b>The audit runs 35 weighted checks across eight categories: crawler access, HTML, structured data, discovery, metadata, trust, AEO and GEO.</div></div>
-</div>
+  <section class="cw-section" id="welcome" aria-labelledby="whatTitle">
+    <div class="cw-wrap">
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="whatTitle">What gets weighed</h2><p>Crawler access carries the most weight: if an AI crawler is blocked, nothing else on the page matters to it.</p></div></div>
+      <div class="pre">
+        <div class="card"><span class="w">25%</span><h3>Crawler access</h3><p>17 AI and search user agents, checked against robots.txt and fetched live.</p></div>
+        <div class="card"><span class="w">18%</span><h3>Readable HTML</h3><p>Main text, headings and structure in the first response, not after JavaScript.</p></div>
+        <div class="card"><span class="w">23%</span><h3>Answers and citations</h3><p>Question headings, short answers, FAQ structure, author, dates, sources and named entities.</p></div>
+        <div class="card"><span class="w">34%</span><h3>Data, files and trust</h3><p>JSON-LD, robots.txt, sitemap, llms.txt, metadata, HTTPS and image alt text.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cw-section" id="report" hidden aria-labelledby="scoreTitle">
+    <div class="cw-wrap cw-stack">
+      <div class="card">
+        <div class="card-head"><span class="mono small muted" id="reportUrl"></span><div class="actions" style="margin:0"><button class="btn btn-sm" id="rescanBtn" type="button">Run again</button><button class="btn btn-sm" id="exportBtn" type="button" disabled>Download report</button></div></div>
+        <div class="score-hero">
+          <div class="score-num" id="scoreValue">–</div>
+          <div><h2 class="score-verdict" id="scoreTitle">–</h2><p class="muted" id="scoreSummary" style="margin:0"></p></div>
+        </div>
+      </div>
+      <div class="grid-4 stats" id="metrics"></div>
+      <div class="card"><div class="card-head"><h2>Category scores</h2><span class="sub" id="checkCount"></span></div><div class="cats2 meter-list" id="categories"></div></div>
+      <div class="split">
+        <div class="cw-stack">
+          <div class="card"><div class="card-head"><h2>Fix these first</h2><span class="sub">From failed checks</span></div><div class="fixes" id="recommendations"></div></div>
+          <div class="card"><div class="card-head"><h2>AI crawlers</h2><span class="sub" id="crawlerSummary"></span></div>
+            <div class="tablewrap"><table class="cw-table"><thead><tr><th>Crawler</th><th>robots.txt</th><th class="hide-sm">HTTP</th><th>Result</th></tr></thead><tbody id="crawlerRows"></tbody></table></div></div>
+          <div class="card"><div class="card-head"><h2>Every check</h2></div><div id="checks"></div></div>
+        </div>
+        <div class="cw-stack">
+          <div class="card"><div class="card-head"><h2>Page</h2></div><div class="facts" id="facts"></div></div>
+          <div class="card"><div class="card-head"><h2>Earlier checks</h2></div><div class="hist" id="history"><div class="muted small">No earlier checks of this URL.</div></div></div>
+          <div class="card"><div class="card-head"><h2>Limits</h2></div><div class="muted small" id="limitations"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
 <script>
-const $=id=>document.getElementById(id);
-const API_KEY='kit_api',DEFAULT_API=window.StudioSettings.DEFAULT_API,LOCAL_HISTORY='kit-ai-audit-history-v1';
-let currentReport=null,currentUrl='';
-const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const apiBase=()=>{try{return(localStorage.getItem(API_KEY)||DEFAULT_API).replace(/\/$/,'')}catch{return DEFAULT_API}};
-async function request(path,options={}){const response=await fetch(apiBase()+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Kit API error ('+response.status+')');return data}
-function localHistory(){try{return JSON.parse(localStorage.getItem(LOCAL_HISTORY)||'[]')}catch{return[]}}
-function saveLocal(report){const all=localHistory();all.unshift({url:report.url,score:report.score,audited_at:report.audited_at,report});const next=all.slice(0,40);localStorage.setItem(LOCAL_HISTORY,JSON.stringify(next))}
-function setStatus(message,isError=false){$('status').textContent=message;$('status').className='status'+(isError?'':' toast')}
-function renderHistory(rows){$('history').innerHTML=rows.length?rows.slice(0,8).map((row,i)=>'<div class="history-item"><b>'+escapeHtml(row.score)+'/100 · '+escapeHtml(new Date(row.audited_at).toLocaleString())+'</b><span>'+escapeHtml(row.url)+'</span><button class="btn" data-history="'+i+'">Re-scan this URL</button></div>').join(''):'<div class="empty" style="padding:15px 0">No saved scans yet.</div>';document.querySelectorAll('[data-history]').forEach(btn=>btn.onclick=()=>{const row=rows[Number(btn.dataset.history)];$('siteUrl').value=row.url;runAudit(row.url)})}
-async function loadHistory(url=currentUrl){if(!url)return;let rows=[];try{const data=await request('/api/ai-audit/history?url='+encodeURIComponent(url));if(data.history_available)rows=(data.history||[]).map(x=>({...x,report:x.report_json?JSON.parse(x.report_json):null}));}catch{}if(!rows.length)rows=localHistory().filter(x=>x.url===url);renderHistory(rows)}
-function renderReport(r){currentReport=r;currentUrl=r.url;$('report').classList.remove('hidden');$('welcome').classList.add('hidden');$('exportBtn').disabled=false;$('reportUrl').textContent=r.url;$('auditDate').textContent=new Date(r.audited_at).toLocaleString();$('scoreRing').style.setProperty('--score',r.score);$('scoreValue').textContent=r.score;$('scoreTitle').textContent=r.score>=85?'Strong crawl readiness':r.score>=65?'Some improvements needed':'Significant crawl gaps detected';$('scoreSummary').textContent=r.passed_count+' of '+r.checks_count+' checks passed. The score is a weighted diagnostic, not a measure of AI citations or search ranking.';$('passedMetric').textContent=r.passed_count;$('warningMetric').textContent=r.warning_count;$('timeMetric').textContent=r.response_time_ms+' ms';$('checkCount').textContent=r.checks_count+' checks · '+r.categories.length+' categories';
-$('categories').innerHTML=r.categories.map(c=>'<div class="category"><div class="cat-top"><b>'+escapeHtml(c.label)+'</b><strong>'+c.score+'/100</strong></div><div class="bar"><i style="width:'+c.score+'%"></i></div><small>'+c.passed+'/'+c.total+' passed · '+c.weight+'% score weight</small></div>').join('');
-$('checks').innerHTML=r.checks.map(c=>'<div class="check '+(c.status==='pass'?'':'warn')+'"><i class="checkdot"></i><div><b>'+escapeHtml(c.label)+'</b><p>'+escapeHtml(c.detail)+'</p></div><span class="pill '+(c.status==='pass'?'':'warn')+'">'+(c.status==='pass'?'Pass':'Review')+'</span></div>').join('');
-const priority={crawler:1,html:2,structured:3,files:4,metadata:5,trust:6};
-const advice=c=>c.category==='aeo'?'Structure content around real user questions. Use descriptive question headings, concise direct answers, clear definitions and valid FAQ markup only where it genuinely fits.':c.category==='geo'?'Strengthen source attribution and entity clarity: identify the author and publisher, expose publication/update dates, cite primary sources and link to About or editorial standards pages.':c.category==='crawler'?'Review robots.txt for this crawler. If you intend to allow it, update the matching User-agent group and re-test.':c.category==='html'?'Serve the article’s main text and semantic structure in the initial HTML response; do not make essential content depend entirely on client-side JavaScript.':c.category==='structured'?'Add valid JSON-LD that accurately describes the page, such as Article, NewsArticle, Organization or BreadcrumbList where appropriate.':c.category==='files'?'Publish a valid robots.txt and XML sitemap. Consider adding llms.txt as an optional human-readable site guide.':c.category==='metadata'?'Add a unique descriptive title, meta description and canonical URL to the page head.':c.label==='Secure delivery and index directives'?'Use HTTPS and remove unintended noindex directives where the page should be discoverable.':'Add meaningful alt text to informative images; use empty alt text for decorative images.';
-const failed=r.checks.filter(c=>c.status!=='pass').sort((a,b)=>(priority[a.category]||9)-(priority[b.category]||9));
-$('recommendations').innerHTML=failed.length?failed.slice(0,12).map((c,i)=>'<div class="check warn"><i class="checkdot"></i><div><b>'+escapeHtml(c.label)+'</b><p>'+escapeHtml(advice(c))+'</p></div><span class="pill warn">'+(i<3?'High':'Next')+'</span></div>').join(''):'<div class="empty">No failed checks. Keep monitoring crawl access and structured data as the site changes.</div>';
-$('crawlerRows').innerHTML=r.crawlers.map(c=>'<tr><td><b>'+escapeHtml(c.name)+'</b><div class="muted">'+escapeHtml(c.user_agent)+'</div></td><td>'+(!c.robots_allowed?'Blocked':escapeHtml(c.robots_rule))+'</td><td>'+escapeHtml(c.http_status??'—')+'</td><td><span class="pill '+(c.status==='pass'?'':'warn')+'">'+(c.status==='pass'?'Accessible':'Review')+'</span></td></tr>').join('');
-$('limitations').innerHTML=r.limitations.map(x=>'<div class="check"><i class="checkdot" style="background:var(--blue)"></i><div><p style="margin:0">'+escapeHtml(x)+'</p></div></div>').join('');
-$('detailHost').textContent=r.hostname;$('detailTitle').textContent=r.title||'No title detected';$('detailWords').textContent=r.word_count.toLocaleString()+' approximate words';$('detailSchema').textContent=(r.checks.find(c=>c.label==='Recognised schema types')?.detail)||'Not detected';$('detailFiles').textContent='robots.txt '+(r.robots.available?'found':'not found')+' · sitemap '+(r.files.sitemap_available?'found':'not found')+' · llms.txt '+(r.files.llms_available?'found':'not found');
-loadHistory(r.url)}
-async function runAudit(raw){const url=String(raw||'').trim();if(!url)return;currentUrl=url;$('scanBtn').disabled=true;$('progress').classList.add('active');$('report').classList.add('hidden');$('welcome').classList.add('hidden');$('exportBtn').disabled=true;$('status').innerHTML=window.StudioWave.markup('Checking page content, crawler access, AEO and GEO');try{const report=await request('/api/ai-audit',{method:'POST',body:JSON.stringify({url})});renderReport(report);const saved=!!report.history_saved;if(!saved){try{saveLocal(report)}catch{}}setStatus(saved?'Audit complete · Report saved to Kit history.':'Audit complete · Report saved in this browser. Configure D1 to sync history across devices.')}catch(error){$('welcome').classList.remove('hidden');setStatus(error.message,true)}finally{$('scanBtn').disabled=false;$('progress').classList.remove('active')}}
-$('scanForm').onsubmit=e=>{e.preventDefault();runAudit($('siteUrl').value)};$('rescanBtn').onclick=()=>runAudit(currentUrl);$('historyRefresh').onclick=()=>loadHistory(currentUrl);$('copyUrlBtn').onclick=()=>{if(currentUrl)navigator.clipboard?.writeText(currentUrl).then(()=>setStatus('URL copied.')).catch(()=>setStatus('Could not copy URL.',true))};
-$('exportBtn').onclick=()=>{if(!currentReport)return;const blob=new Blob([JSON.stringify(currentReport,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(currentReport.hostname||'website')+'-ai-visibility-audit.json';a.click();URL.revokeObjectURL(url)};
-const query=new URLSearchParams(location.search).get('url');if(query){$('siteUrl').value=query;runAudit(query)}
+const $ = id => document.getElementById(id);
+const LOCAL = 'cw-ai-history-v1';
+let current = null, currentUrl = '';
+const ADVICE = {
+  aeo: 'Use question headings readers actually ask, answer each in two or three sentences, and add FAQ markup only where the page really is a FAQ.',
+  geo: 'Name the author and publisher, show publish and update dates, link primary sources and link to your About or editorial standards page.',
+  crawler: 'Check the matching User-agent group in robots.txt. If you want this crawler to read the page, allow it and run the check again.',
+  html: 'Serve the main text and headings in the first HTML response so they do not depend on JavaScript.',
+  structured: 'Add JSON-LD that matches the page, such as Article, NewsArticle, Organization or BreadcrumbList.',
+  files: 'Publish robots.txt and an XML sitemap. An llms.txt guide to the site is optional but helps.',
+  metadata: 'Give the page a unique title, a meta description and a canonical URL.',
+  trust: 'Serve over HTTPS, remove unintended noindex tags and give informative images alt text.'
+};
+const localHistory = () => { try { return JSON.parse(CW.store.get(LOCAL, '[]')); } catch { return []; } };
+function saveLocal(r) { const all = localHistory(); all.unshift({ url: r.url, score: r.score, audited_at: r.audited_at }); CW.store.set(LOCAL, JSON.stringify(all.slice(0, 40))); }
+async function loadHistory(url) {
+  let rows = [];
+  try { const d = await CW.get('/api/ai-audit/history?url=' + encodeURIComponent(url)); if (d.history_available) rows = d.history || []; } catch {}
+  if (!rows.length) rows = localHistory().filter(x => x.url === url);
+  rows = rows.slice(0, 8);
+  $('history').innerHTML = rows.length > 1 ? rows.map(r => '<button type="button" data-url="' + CW.esc(r.url) + '"><span>' + CW.esc(new Date(r.audited_at).toLocaleString()) + '</span><span class="num" style="color:var(--' + CW.tone(r.score) + ')">' + r.score + '</span></button>').join('') : '<div class="muted small">This is the first check of this URL. Run it again after changes to compare.</div>';
+  document.querySelectorAll('#history [data-url]').forEach(b => b.onclick = () => run(b.dataset.url));
+}
+function render(r) {
+  current = r; currentUrl = r.url;
+  $('welcome').hidden = true; $('report').hidden = false; $('exportBtn').disabled = false;
+  $('reportUrl').textContent = r.url + ' · ' + new Date(r.audited_at).toLocaleString();
+  $('scoreValue').innerHTML = r.score + '<small>/100</small>';
+  $('scoreValue').style.color = 'var(--' + CW.tone(r.score) + ')';
+  $('scoreTitle').textContent = r.score >= 85 ? 'AI search can read and quote this page' : r.score >= 65 ? 'Readable, with gaps to close' : 'AI search will struggle with this page';
+  $('scoreSummary').textContent = r.passed_count + ' of ' + r.checks_count + ' checks pass. A weighted diagnostic, not a count of real citations.';
+  const crawlers = r.crawlers || [], ok = crawlers.filter(c => c.status === 'pass').length;
+  $('metrics').innerHTML = [['Checks passed', r.passed_count + '<small>/' + r.checks_count + '</small>', ''], ['Crawlers allowed', ok + '<small>/' + crawlers.length + '</small>', ''], ['Words in HTML', Number(r.word_count || 0).toLocaleString(), ''], ['Response time', r.response_time_ms + '<small>ms</small>', '']]
+    .map(([l, v]) => '<div class="tile"><span class="tile-label">' + l + '</span><span class="tile-value" style="font-size:clamp(34px,4vw,46px)">' + v + '</span></div>').join('');
+  $('checkCount').textContent = r.checks_count + ' checks · ' + r.categories.length + ' categories';
+  $('categories').innerHTML = r.categories.map(c => '<div class="meter tone-' + CW.tone(c.score) + '"><div class="meter-top"><b>' + CW.esc(c.label) + '</b><strong>' + c.score + '</strong></div><div class="bar"><i style="width:' + c.score + '%"></i></div><small>' + c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% of the score</small></div>').join('');
+  const order = { crawler: 1, html: 2, structured: 3, files: 4, metadata: 5, geo: 6, aeo: 7, trust: 8 };
+  const TITLES = { crawler: 'Let blocked AI crawlers in', html: 'Put the content in the HTML', structured: 'Add JSON-LD that matches the page', files: 'Publish robots.txt and a sitemap', metadata: 'Complete the page metadata', geo: 'Make the page easy to cite', aeo: 'Answer questions directly', trust: 'Fix trust and accessibility basics' };
+  const groups = {};
+  r.checks.filter(c => c.status !== 'pass').forEach(c => (groups[c.category] = groups[c.category] || []).push(c.label));
+  const recs = Object.keys(groups).sort((a, b) => (order[a] || 9) - (order[b] || 9));
+  $('recommendations').innerHTML = recs.length ? recs.map(cat => '<div class="fixrow"><div><b>' + CW.esc(TITLES[cat] || cat) + '</b><p>' + CW.esc(ADVICE[cat] || '') + '</p><p class="small"><strong>Failing:</strong> ' + CW.esc(groups[cat].join(', ')) + '</p></div><span class="tag">' + groups[cat].length + ' ' + (groups[cat].length === 1 ? 'check' : 'checks') + '</span></div>').join('') : '<div class="empty">Nothing failed. Check again after big changes.</div>';
+  $('crawlerSummary').textContent = ok + ' of ' + crawlers.length + ' can read this page';
+  $('crawlerRows').innerHTML = crawlers.map(c => '<tr><td><b>' + CW.esc(c.name) + '</b></td><td>' + (!c.robots_allowed ? 'Blocked' : CW.esc(c.robots_rule)) + '</td><td class="mono hide-sm">' + CW.esc(c.http_status ?? '–') + '</td><td><span class="pill tone-' + (c.status === 'pass' ? 'pass' : 'fail') + '">' + (c.status === 'pass' ? 'Can read' : 'Blocked') + '</span></td></tr>').join('');
+  const cats = [...new Set(r.checks.map(c => c.category))];
+  const labels = Object.fromEntries(r.categories.map(c => [c.id, c.label]));
+  $('checks').innerHTML = cats.map(cat => { const items = r.checks.filter(c => c.category === cat), pass = items.filter(c => c.status === 'pass').length;
+    return '<details class="fold"><summary>' + CW.esc(labels[cat] || cat) + ' · ' + pass + '/' + items.length + '</summary><div class="checks">' + items.map(c => '<div class="check tone-' + (c.status === 'pass' ? 'pass' : 'fail') + '"><span class="check-icon" aria-label="' + (c.status === 'pass' ? 'Pass' : 'Needs work') + '">' + (c.status === 'pass' ? '✓' : '✕') + '</span><div><b>' + CW.esc(c.label) + '</b><p>' + CW.esc(c.detail) + '</p></div></div>').join('') + '</div></details>'; }).join('');
+  const schema = r.checks.find(c => c.label === 'Recognised schema types')?.detail || 'None found';
+  $('facts').innerHTML = [['Site', r.hostname], ['Title', r.title || 'No title found'], ['Words', Number(r.word_count || 0).toLocaleString()], ['Schema', schema], ['robots.txt', r.robots?.available ? 'Found' : 'Missing'], ['Sitemap', r.files?.sitemap_available ? 'Found' : 'Missing'], ['llms.txt', r.files?.llms_available ? 'Found' : 'Missing']]
+    .map(([k, v]) => '<div><b>' + k + '</b><span>' + CW.esc(v) + '</span></div>').join('');
+  $('limitations').innerHTML = (r.limitations || []).map(x => '<p>' + CW.esc(x) + '</p>').join('');
+  loadHistory(r.url);
+}
+async function run(raw) {
+  const url = CW.normaliseUrl(raw);
+  if (!url) { CW.status('#status', 'Enter a web address, like yoursite.com/article.', 'error'); return; }
+  $('siteUrl').value = url; currentUrl = url; $('scanBtn').disabled = $('rescanBtn').disabled = true;
+  CW.status('#status', 'Sending 17 crawler requests and reading the page…', 'busy');
+  try {
+    const r = await CW.post('/api/ai-audit', { url });
+    render(r);
+    if (!r.history_saved) saveLocal(r);
+    CW.status('#status', 'Done. Scored ' + r.score + '/100.');
+    try { history.replaceState(null, '', '?url=' + encodeURIComponent(r.url)); } catch {}
+  } catch (e) { CW.status('#status', e.message, 'error'); }
+  finally { $('scanBtn').disabled = $('rescanBtn').disabled = false; }
+}
+$('scanForm').addEventListener('submit', e => { e.preventDefault(); run($('siteUrl').value); });
+$('rescanBtn').addEventListener('click', () => currentUrl && run(currentUrl));
+$('exportBtn').addEventListener('click', () => current && CW.download(current, 'citewise-ai-search-' + (current.hostname || 'site') + '.json'));
+const q = new URLSearchParams(location.search).get('url'); if (q) { $('siteUrl').value = q; run(q); }
 </script>
 </body>
 </html>

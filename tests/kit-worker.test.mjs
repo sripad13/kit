@@ -15,7 +15,7 @@ const call = (path, { method = "GET", body, headers = {}, env = {} } = {}) =>
 test("health responds", async () => {
   const res = await call("/api/health");
   assert.equal(res.status, 200);
-  assert.equal((await res.json()).service, "kit-api");
+  assert.equal((await res.json()).service, "citewise-api");
 });
 
 test("unknown origins are refused", async () => {

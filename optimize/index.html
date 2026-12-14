@@ -1,225 +1,204 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#F5F6F2"><title>Optimize — Kit</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="icon" href="/brand/studio-mark-light.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/kit/kit.css?v=20261214-01"><script src="/assets/kit/kit.js?v=20261214-01"></script>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Page check · Citewise</title>
+<meta name="description" content="Check one live page or a draft for search: titles, indexing, structure, schema, images, links, answers and citations.">
+<meta name="theme-color" content="#FF4B1F">
+<meta property="og:title" content="Page check · Citewise">
+<meta property="og:description" content="Four scores for one page or draft, with a search preview and every fix spelled out.">
+<link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
+<script src="/assets/cw/citewise.js?v=20261214-2"></script>
 <style>
-:root{--psi-fail:#ff4e42;--psi-avg:#ffa400;--psi-pass:#0cce6b;--psi-fail-ink:#c7221f;--psi-avg-ink:#c33300;--psi-pass-ink:#018642}
-html[data-studio-theme=dark]{--psi-fail-ink:#ff8b84;--psi-avg-ink:#ffc46a;--psi-pass-ink:#4fe08f}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;font:14px/1.5 Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit}
-.psi{width:min(960px,calc(100% - 32px));margin:0 auto;padding:40px 0 72px}
-
-/* Search */
-.psi-hero{text-align:center}
-.psi-hero h1{margin:0;font:600 30px/1.15 Inter,Arial,sans-serif;letter-spacing:-.02em}
-.psi-hero>p{margin:8px 0 22px;color:var(--muted)}
-.psi-mode{display:inline-flex;gap:2px;padding:3px;margin-bottom:16px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
-.psi-mode button{border:0;background:transparent;color:var(--muted);font:600 13px Inter,Arial,sans-serif;padding:7px 16px;border-radius:999px;cursor:pointer}
-.psi-mode button[aria-pressed=true]{background:var(--text);color:var(--bg)}
-.psi-search{display:flex;gap:8px;max-width:680px;margin:0 auto}
-.psi-search input{flex:1;min-width:0;height:48px;padding:0 18px;border:1px solid var(--line);border-radius:999px;font:15px Inter,Arial,sans-serif;outline:none}
-.psi-search input:focus{border-color:var(--text)!important}
-.psi-go{height:48px;padding:0 26px;border:0;border-radius:999px;background:#B7D957;color:#0B0B0D;font:650 14px Inter,Arial,sans-serif;cursor:pointer}
-.psi-go:disabled{opacity:.6;cursor:default}
-.psi-draft{max-width:760px;margin:0 auto;text-align:left;display:grid;gap:12px}
-.psi-draft .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.psi-draft label{display:block;margin-bottom:5px;font-size:12px;font-weight:600}
-.psi-draft input,.psi-draft textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:14px Inter,Arial,sans-serif;outline:none}
-.psi-draft textarea{min-height:260px;resize:vertical;line-height:1.6;border-radius:0 0 10px 10px}
-.psi-toolbar{display:flex;gap:4px;flex-wrap:wrap;padding:6px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--panel2)}
-.psi-toolbar button{border:0;background:transparent;color:var(--text);font:600 12px Inter,Arial,sans-serif;padding:5px 9px;border-radius:6px;cursor:pointer}
-.psi-toolbar button:hover{background:var(--panel)}
-.psi-draft-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.psi-link{border:0;background:none;padding:0;color:var(--muted);font:13px Inter,Arial,sans-serif;text-decoration:underline;cursor:pointer}
-.psi-status{min-height:24px;margin:18px 0 0;text-align:center;color:var(--muted);font-size:13px}
-.psi-status.error{color:var(--psi-fail-ink)}
-
+.cw-hero .seg{margin-top:24px}
+/* Draft editor */
+.editor-toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1.5px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;background:var(--sunk)}
+.editor-toolbar button{min-height:36px;padding:0 12px;border:1.5px solid transparent;border-radius:8px;background:var(--surface);font:600 13px/1 var(--mono);cursor:pointer}
+.editor-toolbar button:hover{border-color:var(--ink)}
+#body{border-radius:0 0 12px 12px;min-height:280px}
 /* Report */
-.psi-report{margin-top:28px;padding:28px 0 0;border-top:1px solid var(--line)}
-.psi-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:12px;text-align:center}
-.psi-meta a{color:var(--text);font-weight:600;overflow-wrap:anywhere}
-.psi-gauges{display:flex;justify-content:center;flex-wrap:wrap;gap:16px 40px;margin:28px 0 14px}
-.psi-gauge{display:flex;flex-direction:column;align-items:center;gap:8px;width:116px;text-decoration:none}
-.psi-gauge .ring{position:relative;width:96px;height:96px}
+.psi-meta{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font:500 13.5px/1.4 var(--mono);color:var(--muted);margin-bottom:22px}
+.psi-meta a{color:var(--ink);font-weight:600;word-break:break-all}
+.psi-gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.psi-gauge{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 14px;border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);text-decoration:none;transition:transform .22s var(--ease),border-color .22s var(--ease)}
+a.psi-gauge:hover{transform:translateY(-2px);border-color:var(--ink)}
+.psi-gauge .ring{position:relative;width:104px;height:104px;display:block}
 .psi-gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
-.psi-gauge circle{fill:none;stroke-width:8}
-.psi-gauge .base{fill:var(--psi-tint);stroke:var(--psi-tint)}
-.psi-gauge .arc{stroke:var(--psi-color);stroke-linecap:round;transition:stroke-dasharray .8s ease}
-.psi-gauge .num{position:absolute;inset:0;display:grid;place-items:center;font:600 30px/1 Inter,Arial,sans-serif;color:var(--psi-ink)}
-.psi-gauge .label{font-size:14px;font-weight:500;text-align:center;line-height:1.3}
-.psi-gauge.big{width:auto}
-.psi-gauge.big .ring{width:120px;height:120px}
-.psi-gauge.big .num{font-size:38px}
-.psi-fail{--psi-color:var(--psi-fail);--psi-ink:var(--psi-fail-ink);--psi-tint:rgba(255,78,66,.1)}
-.psi-avg{--psi-color:var(--psi-avg);--psi-ink:var(--psi-avg-ink);--psi-tint:rgba(255,164,0,.1)}
-.psi-pass{--psi-color:var(--psi-pass);--psi-ink:var(--psi-pass-ink);--psi-tint:rgba(12,206,107,.1)}
-.psi-legend{display:flex;justify-content:center;gap:18px;color:var(--muted);font-size:12px}
-.psi-legend span{display:inline-flex;align-items:center;gap:6px}
-
-.psi-overview{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin:36px 0 8px}
-.psi-box{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--panel)}
-.psi-box h3{margin:0 0 14px;font-size:13px;font-weight:600;color:var(--muted)}
-.psi-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
-.psi-metrics div{border-top:1px solid var(--line);padding-top:10px}
-.psi-metrics span{display:block;font-size:12px;color:var(--muted)}
-.psi-metrics b{display:block;margin-top:2px;font-size:22px;font-weight:600;overflow-wrap:anywhere}
-.psi-serp small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-.psi-serp strong{display:block;margin:4px 0;color:#1a0dab;font-size:18px;font-weight:500;line-height:1.3}
-html[data-studio-theme=dark] .psi-serp strong{color:#8ab4f8}
-.psi-serp p{margin:0;font-size:13px;color:var(--muted)}
-.psi-serp em{display:block;margin-top:10px;font-style:normal;font-size:12px;color:var(--muted)}
-
-.psi-category{padding:40px 0 0;scroll-margin-top:90px}
-.psi-category-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin-bottom:22px}
-.psi-category-head h2{margin:6px 0 0;font-size:22px;font-weight:600}
-.psi-category-head p{margin:0;color:var(--muted);font-size:13px;max-width:52ch}
-.psi-group{margin:18px 0 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.psi-audit{border-bottom:1px solid var(--line)}
-.psi-audit summary{display:flex;align-items:center;gap:12px;padding:13px 4px;cursor:pointer;list-style:none}
-.psi-audit summary::-webkit-details-marker{display:none}
-.psi-audit summary::after{content:"";width:8px;height:8px;margin-left:auto;flex:0 0 auto;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
-.psi-audit[open] summary::after{transform:rotate(225deg) translate(-2px,0)}
-.psi-audit summary:hover{background:var(--panel2)}
-.psi-audit .name{font-weight:500}
-.psi-audit .tag{font-size:12px;color:var(--muted);white-space:nowrap}
-.psi-audit .body{padding:0 4px 16px 32px;color:var(--muted);font-size:13px}
-.psi-audit .body p{margin:0 0 6px}
-.psi-audit .body b{color:var(--text)}
-.psi-icon{flex:0 0 auto;width:12px;height:12px}
-.psi-icon.fail{background:var(--psi-fail);clip-path:polygon(50% 0,100% 100%,0 100%)}
-.psi-icon.avg{background:var(--psi-avg)}
-.psi-icon.pass{background:var(--psi-pass);border-radius:50%}
-.psi-passed{margin-top:10px}
-.psi-passed>summary{padding:12px 4px;cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
-.psi-empty{padding:12px 4px;color:var(--muted)}
-
+.psi-gauge circle{fill:none;stroke-width:9}
+.psi-gauge .base{stroke:var(--sunk)}
+.psi-gauge .arc{stroke:var(--tone);stroke-linecap:round;transition:stroke-dasharray .8s var(--ease)}
+.psi-gauge .num{position:absolute;inset:0;display:grid;place-items:center;font:800 34px/1 var(--display);letter-spacing:-.04em;color:var(--tone)}
+.psi-gauge .label{font-weight:700;text-align:center}
+.psi-gauge.big{padding:0;border:0;box-shadow:none;background:none;flex:0 0 auto}
+.psi-gauge.big .ring{width:84px;height:84px}.psi-gauge.big .num{font-size:28px}
+.psi-pass{--tone:var(--pass)}.psi-avg{--tone:var(--warn)}.psi-fail{--tone:var(--fail)}
+.psi-legend{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:16px 0 8px;font:500 12.5px/1 var(--mono);color:var(--muted)}
+.psi-legend span{display:inline-flex;align-items:center;gap:7px}
+.psi-icon{display:inline-block;width:12px;height:12px;flex:0 0 12px}
+.psi-icon.pass{background:var(--pass);border-radius:50%}
+.psi-icon.avg{background:var(--warn);border-radius:2px}
+.psi-icon.fail{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid var(--fail);flex-basis:14px}
+.psi-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:24px 0}
+.psi-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:24px;box-shadow:var(--shadow);min-width:0}
+.psi-box h3{font:800 22px/1.1 var(--display);letter-spacing:-.03em;margin:0 0 16px}
+.psi-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.psi-metrics div{display:grid;gap:3px;padding:11px 0;border-top:1px solid var(--line)}
+.psi-metrics span{font:600 11.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.psi-metrics b{font-weight:700;word-break:break-word}
+.psi-serp{display:flex;flex-direction:column;gap:4px}
+.psi-serp small{font-size:13px;color:var(--ink-2)}
+.psi-serp strong{font-size:20px;line-height:1.3;color:#1A0DAB;font-weight:500}
+.psi-serp p{margin:2px 0 6px;color:#474747;font-size:14.5px}
+.psi-serp em{font:500 12.5px/1.4 var(--mono);font-style:normal;color:var(--muted);margin-top:auto}
+.psi-category{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:24px;box-shadow:var(--shadow);margin-top:20px;scroll-margin-top:90px}
+.psi-category-head{display:grid;grid-template-columns:auto 1fr;gap:4px 20px;align-items:center;margin-bottom:12px}
+.psi-category-head h2{font:800 28px/1.05 var(--display);letter-spacing:-.03em;margin:0;align-self:end}
+.psi-category-head p{margin:0;color:var(--muted);grid-column:2;align-self:start}
+.psi-category-head .psi-gauge{grid-row:1/3}
+.psi-group{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:18px 0 8px}
+.psi-empty{padding:16px 0;color:var(--muted)}
+.psi-audit{border-top:1px solid var(--line)}
+.psi-audit > summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer;font-weight:600}
+.psi-audit > summary::-webkit-details-marker{display:none}
+.psi-audit > summary::after{content:"+";margin-left:auto;font:600 20px/1 var(--mono);transition:transform .2s var(--ease)}
+.psi-audit[open] > summary::after{transform:rotate(45deg)}
+.psi-audit > summary:hover .name{color:var(--brand-deep)}
+.psi-audit .tag{font:600 11px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:5px 8px;border-radius:999px;background:var(--sunk);color:var(--ink-2)}
+.psi-audit .body{padding:0 0 16px 24px;color:var(--ink-2);font-size:14.5px}
+.psi-audit .body p{margin:0 0 8px}
+.psi-passed{margin-top:8px;border-top:1px solid var(--line)}
+.psi-passed > summary{list-style:none;min-height:52px;display:flex;align-items:center;cursor:pointer;font:600 13px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--pass)}
+.psi-passed > summary::-webkit-details-marker{display:none}
+@media (max-width:760px){.psi-overview{grid-template-columns:1fr}.psi-metrics{grid-template-columns:1fr}.psi-category-head{grid-template-columns:1fr}.psi-category-head .psi-gauge{grid-row:auto}.psi-category-head p{grid-column:1}}
 /* More tools */
-.psi-tools{margin-top:64px;padding-top:28px;border-top:1px solid var(--line)}
-.psi-tools>h2{margin:0 0 12px;font-size:18px;font-weight:600}
-.psi-tool{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:10px}
-.psi-tool>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px 18px;cursor:pointer;list-style:none}
-.psi-tool>summary::-webkit-details-marker{display:none}
-.psi-tool>summary span{color:var(--muted);font-size:13px}
-.psi-tool-body{padding:0 18px 18px}
-.psi-tools .attrib{margin:14px 2px 0;font-size:12px;color:var(--muted)}
-.sub{font-size:13px;color:var(--muted);margin:0 0 14px}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.field{display:flex;flex-direction:column;gap:5px}
-.field.full{grid-column:1/-1}
-.field label{font-size:12px;font-weight:600}
-.field input,.field textarea,.field select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:13px Inter,Arial,sans-serif}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.btn{border:1px solid var(--line);border-radius:8px;padding:9px 14px;font:600 13px Inter,Arial,sans-serif;cursor:pointer}
-.hint{font-size:12px;color:var(--muted)}
-.advanced-output{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
-.advanced-output h3{font-size:14px;margin:14px 0 6px}.advanced-output h4{font-size:13px;margin:12px 0 4px}
-.advanced-output ul{padding-left:18px}.advanced-output li{margin:4px 0}
-.advanced-output pre{white-space:pre-wrap;word-break:break-word;background:var(--panel);padding:12px;border-radius:8px;font-size:12px;overflow:auto}
-.result-pass{color:var(--psi-pass-ink)}.result-warn{color:var(--psi-avg-ink)}.result-fail{color:var(--psi-fail-ink)}
-.finding{padding:9px 0;border-bottom:1px solid var(--line)}.finding:last-child{border-bottom:0}
-.finding strong{display:block;margin-bottom:3px}.finding small{display:block;color:var(--muted)}
-
-@media (max-width:720px){
- .psi{padding-top:24px}
- .psi-hero h1{font-size:24px}
- .psi-search{flex-direction:column}
- .psi-go{width:100%}
- .psi-gauges{gap:18px 10px}
- .psi-gauge{width:calc(50% - 10px)}
- .psi-overview,.psi-draft .row,.fields{grid-template-columns:1fr}
- .field.full{grid-column:auto}
- .psi-audit .tag{display:none}
-}
-@media (prefers-reduced-motion:reduce){.psi-gauge .arc{transition:none}}
+.tools{display:grid;gap:14px}
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--shadow)}
+.tool > summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:22px 24px;cursor:pointer}
+.tool > summary::-webkit-details-marker{display:none}
+.tool > summary .n{font:700 13px/1 var(--mono);color:var(--brand-deep);grid-row:1/3}
+.tool > summary b{font:800 24px/1.05 var(--display);letter-spacing:-.03em}
+.tool > summary span.d{color:var(--muted);grid-column:2;font-size:14.5px}
+.tool > summary::after{content:"+";grid-row:1/3;grid-column:3;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);font:600 20px/1 var(--mono);transition:transform .2s var(--ease),background .2s var(--ease),color .2s var(--ease)}
+.tool > summary:hover::after{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tool[open] > summary::after{transform:rotate(45deg)}
+.tool-body{padding:0 24px 24px}
+.tool-body > p.sub{margin:0 0 18px;font-size:15px}
+.advanced-output{margin-top:18px;padding:18px;border-radius:var(--r);background:var(--sunk);font-size:14.5px;overflow-x:auto}
+.advanced-output.empty{color:var(--muted);text-align:left;padding:18px}
+.advanced-output h3{font:800 20px/1.1 var(--display);letter-spacing:-.02em;margin:0 0 10px}
+.advanced-output h4{margin:14px 0 6px}
+.advanced-output pre{white-space:pre-wrap;font:13px/1.6 var(--mono);background:var(--ink);color:#F6E9DF;padding:16px;border-radius:12px;overflow:auto}
+.advanced-output ul{padding-left:20px}
+.finding{padding:10px 0;border-top:1px solid var(--line)}
+.finding:first-of-type{border-top:0}
+.result-pass{color:var(--pass);font-weight:700}.result-warn{color:var(--warn);font-weight:700}.result-fail{color:var(--fail);font-weight:700}
+.hint{color:var(--muted);font-size:13.5px}
 </style>
-</head><body>
-<main class="psi">
- <section class="psi-hero">
-  <h1>Optimize</h1>
-  <p>See how a page or a draft does on search and AI answers.</p>
-  <div class="psi-mode" role="group" aria-label="What to check">
-   <button type="button" data-mode="url" aria-pressed="true">Live page</button>
-   <button type="button" data-mode="draft" aria-pressed="false">Draft</button>
-  </div>
-  <form class="psi-search" id="urlForm" novalidate>
-   <input id="pageUrl" type="url" inputmode="url" autocomplete="url" placeholder="Enter a web page URL" aria-label="Web page URL">
-   <button class="psi-go" id="analyseUrl" type="submit">Analyze</button>
-  </form>
-  <form class="psi-draft" id="draftForm" hidden novalidate>
-   <div><label for="articleTitle">SEO title</label><input id="articleTitle" maxlength="120" placeholder="e.g. Chelsea transfer news: latest updates and reports"></div>
-   <div><label for="meta">Meta description</label><input id="meta" maxlength="320" placeholder="Summarise the article for search results"></div>
-   <div class="row">
-    <div><label for="keyword">Primary keyword</label><input id="keyword" placeholder="Chelsea transfer news"></div>
-    <div><label for="slug">URL slug</label><input id="slug" placeholder="chelsea-transfer-news-latest"></div>
-   </div>
-   <div><label for="secondary">Related topics (comma separated)</label><input id="secondary" placeholder="Premier League, January window"></div>
-   <div><label for="body">Article</label>
-    <div class="psi-toolbar" role="toolbar" aria-label="Formatting"><button type="button" data-format="h2">H2</button><button type="button" data-format="h3">H3</button><button type="button" data-format="bullet">• List</button><button type="button" data-format="quote">Quote</button><button type="button" data-format="faq">FAQ</button></div>
-    <textarea id="body" placeholder="Paste or write the article. Use ## for headings."></textarea>
-   </div>
-   <div class="psi-draft-actions"><button class="psi-link" id="clearDraft" type="button">Clear draft</button><button class="psi-go" type="submit">Check draft</button></div>
-  </form>
-  <div class="psi-status" id="status" role="status"></div>
- </section>
+</head>
+<body>
+<main>
+  <section class="cw-hero compact" aria-labelledby="t">
+    <div class="cw-wrap" data-enter>
+      <span class="cw-eyebrow">Page check</span>
+      <h1 class="cw-title" id="t">How does this page read to search?</h1>
+      <p class="cw-lede">Check a live page or a draft for titles, indexing, structure, schema, images and links, plus the answer and citation signals AI search looks for.</p>
+      <div class="seg" role="group" aria-label="What to check"><button type="button" data-mode="url" aria-pressed="true">Live page</button><button type="button" data-mode="draft" aria-pressed="false">Draft</button></div>
+      <form class="cw-form" id="urlForm" novalidate>
+        <label class="sr-only" for="pageUrl">Page URL</label>
+        <input class="cw-input" id="pageUrl" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com/page">
+        <button class="btn btn-ink" id="analyseUrl" type="submit">Check page <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+      <div class="cw-status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
 
- <section class="psi-report" id="report" hidden aria-live="polite"></section>
+  <section class="cw-section" aria-label="Draft and report">
+    <div class="cw-wrap">
+      <form class="card" id="draftForm" hidden novalidate>
+        <div class="card-head"><h2>Your draft</h2><span class="sub">Saved in this browser as you type</span></div>
+        <div class="fields">
+          <div class="field full"><label for="articleTitle">SEO title</label><input id="articleTitle" maxlength="120" placeholder="The title as it should appear in search"></div>
+          <div class="field full"><label for="meta">Meta description</label><input id="meta" maxlength="320" placeholder="One or two sentences for the search result"></div>
+          <div class="field"><label for="keyword">Main keyword</label><input id="keyword" placeholder="The phrase people search for"></div>
+          <div class="field"><label for="slug">URL slug</label><input id="slug" placeholder="short-words-with-hyphens"></div>
+          <div class="field full"><label for="secondary">Related topics <span class="opt">(comma separated)</span></label><input id="secondary" placeholder="Topics and names the article also covers"></div>
+          <div class="field full"><label for="body">Article</label>
+            <div class="editor-toolbar" role="toolbar" aria-label="Formatting"><button type="button" data-format="h2">H2</button><button type="button" data-format="h3">H3</button><button type="button" data-format="bullet">List</button><button type="button" data-format="quote">Quote</button><button type="button" data-format="faq">FAQ</button></div>
+            <textarea id="body" placeholder="Write or paste the article. Start headings with ##."></textarea>
+          </div>
+        </div>
+        <div class="actions"><button class="btn btn-ink" type="submit">Check draft <span class="arrow" aria-hidden="true">→</span></button><button class="btn" id="clearDraft" type="button">Clear draft</button></div>
+      </form>
+      <div id="report" hidden aria-live="polite"></div>
+    </div>
+  </section>
 
- <section class="psi-tools" aria-labelledby="toolsTitle">
-  <h2 id="toolsTitle">More tools</h2>
- <details class="psi-tool" id="brief"><summary><b>Content brief</b><span>Outline a story around reader intent and sourcing</span></summary>
-  <div class="psi-tool-body"><p class="sub">Build an editorial brief around search intent, reader needs, information gain, sourcing and internal links. This tool does not fabricate live SERP data or search volumes.</p>
-   <div class="fields">
-    <div class="field full"><label for="briefTopic">Topic or target keyword</label><input id="briefTopic" placeholder="e.g. Arsenal injury news and predicted line-up"></div>
-    <div class="field"><label for="briefType">Article format</label><select id="briefType"><option value="news">Breaking / news report</option><option value="analysis">Analysis / explainer</option><option value="feature">Feature / profile</option><option value="guide">Evergreen guide</option><option value="opinion">Opinion / column</option></select></div>
-    <div class="field"><label for="briefIntent">Search intent</label><select id="briefIntent"><option>Auto-detect</option><option>Informational</option><option>Commercial</option><option>Navigational</option></select></div>
-    <div class="field full"><label for="briefContext">Known facts, sources, quotes or angle</label><textarea id="briefContext" rows="4" placeholder="Paste confirmed details, source links, quotes, data, or the editorial angle."></textarea></div>
-   </div>
-   <div class="actions"><button class="btn primary" id="generateBrief">Generate brief</button><button class="btn" id="copyBrief">Copy brief</button></div><div id="briefOutput" class="advanced-output empty">Your structured editorial brief will appear here.</div>
-  </div>
- </details>
- <details class="psi-tool" id="eeat"><summary><b>E-E-A-T review</b><span>Check experience, expertise and trust signals</span></summary>
-  <div class="psi-tool-body"><p class="sub">Assess evidence of first-hand experience, expertise, authoritativeness and trust. This is an editorial checklist, not a Google ranking score.</p>
-   <div class="fields">
-    <div class="field full"><label for="eeatUrl">Public article URL (optional)</label><input id="eeatUrl" type="url" placeholder="https://example.com/article/"></div>
-    <div class="field"><label for="eeatAuthor">Author / byline</label><input id="eeatAuthor" placeholder="Author name"></div>
-    <div class="field"><label for="eeatBio">Author credentials / experience</label><input id="eeatBio" placeholder="Relevant expertise and track record"></div>
-    <div class="field full"><label for="eeatEvidence">First-hand evidence, reporting or original data</label><textarea id="eeatEvidence" rows="3" placeholder="Interviews, original reporting, firsthand observations, data, photographs..."></textarea></div>
-    <div class="field full"><label for="eeatSources">Sources and corroboration</label><textarea id="eeatSources" rows="3" placeholder="Named primary sources, documents, links, official statements, independent corroboration..."></textarea></div>
-    <div class="field full"><label for="eeatTrust">Transparency and corrections</label><textarea id="eeatTrust" rows="3" placeholder="Publication/update date, corrections policy, contact/about information, disclosures..."></textarea></div>
-   </div>
-   <div class="actions"><button class="btn primary" id="runEeat">Run editorial review</button></div><div id="eeatOutput" class="advanced-output empty">Complete the fields to assess editorial trust signals.</div>
-  </div>
- </details>
- <details class="psi-tool" id="schema"><summary><b>Schema lab</b><span>Inspect or generate JSON-LD</span></summary>
-  <div class="psi-tool-body"><p class="sub">Inspect JSON-LD on a public URL, validate common structural issues, and generate Article / NewsArticle markup from supplied facts.</p>
-   <div class="fields">
-    <div class="field full"><label for="schemaUrl">Public URL to inspect (optional)</label><input id="schemaUrl" type="url" placeholder="https://example.com/article/"></div>
-    <div class="field"><label for="schemaType">Generate type</label><select id="schemaType"><option>NewsArticle</option><option>Article</option><option>BlogPosting</option><option>Person</option><option>Organization</option><option>WebSite</option><option>BreadcrumbList</option></select></div>
-    <div class="field"><label for="schemaHeadline">Headline / name</label><input id="schemaHeadline" placeholder="Article headline or entity name"></div>
-    <div class="field"><label for="schemaAuthor">Author</label><input id="schemaAuthor" placeholder="Author name"></div>
-    <div class="field"><label for="schemaPublisher">Publisher</label><input id="schemaPublisher" placeholder="Publisher / organisation"></div>
-    <div class="field"><label for="schemaDate">Published date</label><input id="schemaDate" type="date"></div>
-    <div class="field"><label for="schemaImage">Image URL</label><input id="schemaImage" type="url" placeholder="https://example.com/image.jpg"></div>
-   </div>
-   <div class="actions"><button class="btn primary" id="inspectSchema">Inspect URL schema</button><button class="btn" id="generateSchema">Generate JSON-LD</button><button class="btn" id="copySchema">Copy JSON-LD</button></div><div id="schemaOutput" class="advanced-output empty">Generated JSON-LD and validation findings will appear here.</div>
-  </div>
- </details>
- <details class="psi-tool" id="hreflang"><summary><b>Hreflang</b><span>Validate language and region alternates</span></summary>
-  <div class="psi-tool-body"><p class="sub">Validate language and region tags, self-references, x-default, duplicate locales and canonical alignment from the HTML source of a public URL.</p>
-   <div class="field"><label for="hreflangUrl">Public URL</label><input id="hreflangUrl" type="url" placeholder="https://example.com/en/article/"></div>
-   <div class="actions"><button class="btn primary" id="runHreflang">Validate hreflang</button></div><div id="hreflangOutput" class="advanced-output empty">Enter a public URL to validate its language alternates.</div>
-  </div>
- </details>
-  <p class="attrib">Content brief, E-E-A-T, Schema and Hreflang tools are adapted from the open-source <a href="https://github.com/AgriciDaniel/claude-seo" target="_blank" rel="noopener noreferrer">Claude SEO project</a>. Selected workflows adapted for Kit. See repository documentation for licence and attribution.</p>
- </section>
+  <section class="cw-section" aria-labelledby="toolsTitle">
+    <div class="cw-wrap">
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="toolsTitle">More page tools</h2><p>Plan an article, review trust signals, write schema and check language versions.</p></div></div>
+      <div class="tools">
+        <details class="tool" id="brief"><summary><span class="n">[1]</span><b>Content brief</b><span class="d">Outline an article around reader intent, sources and internal links</span></summary>
+          <div class="tool-body"><p class="sub">Builds a brief around search intent, what readers need, what is new, sourcing and internal links. It does not invent search volumes or ranking data.</p>
+            <div class="fields">
+              <div class="field full"><label for="briefTopic">Topic or keyword</label><input id="briefTopic" placeholder="What the article is about"></div>
+              <div class="field"><label for="briefType">Format</label><select id="briefType"><option value="news">News report</option><option value="analysis">Analysis or explainer</option><option value="feature">Feature or profile</option><option value="guide">Evergreen guide</option><option value="opinion">Opinion</option></select></div>
+              <div class="field"><label for="briefIntent">Search intent</label><select id="briefIntent"><option>Auto-detect</option><option>Informational</option><option>Commercial</option><option>Navigational</option></select></div>
+              <div class="field full"><label for="briefContext">Facts, sources, quotes or angle</label><textarea id="briefContext" rows="4" placeholder="Confirmed details, links, quotes, data or the angle you want."></textarea></div>
+            </div>
+            <div class="actions"><button class="btn btn-ink" id="generateBrief" type="button">Write brief</button><button class="btn" id="copyBrief" type="button">Copy brief</button></div>
+            <div id="briefOutput" class="advanced-output empty">The brief appears here.</div>
+          </div>
+        </details>
+        <details class="tool" id="eeat"><summary><span class="n">[2]</span><b>Trust review</b><span class="d">Experience, expertise, authority and trust signals</span></summary>
+          <div class="tool-body"><p class="sub">An editorial checklist for first-hand experience, expertise, authority and trust. It is not a ranking score.</p>
+            <div class="fields">
+              <div class="field full"><label for="eeatUrl">Article URL <span class="opt">(optional)</span></label><input id="eeatUrl" type="url" placeholder="https://yoursite.com/article"></div>
+              <div class="field"><label for="eeatAuthor">Author</label><input id="eeatAuthor" placeholder="Byline name"></div>
+              <div class="field"><label for="eeatBio">Author experience</label><input id="eeatBio" placeholder="Relevant expertise and track record"></div>
+              <div class="field full"><label for="eeatEvidence">First-hand evidence</label><textarea id="eeatEvidence" rows="3" placeholder="Interviews, original reporting, observations, data, photographs"></textarea></div>
+              <div class="field full"><label for="eeatSources">Sources</label><textarea id="eeatSources" rows="3" placeholder="Named primary sources, documents, official statements, corroboration"></textarea></div>
+              <div class="field full"><label for="eeatTrust">Transparency</label><textarea id="eeatTrust" rows="3" placeholder="Dates, corrections policy, contact and about pages, disclosures"></textarea></div>
+            </div>
+            <div class="actions"><button class="btn btn-ink" id="runEeat" type="button">Review trust signals</button></div>
+            <div id="eeatOutput" class="advanced-output empty">Fill in the fields to see which trust signals are missing.</div>
+          </div>
+        </details>
+        <details class="tool" id="schema"><summary><span class="n">[3]</span><b>Schema</b><span class="d">Inspect a page's JSON-LD or write new markup</span></summary>
+          <div class="tool-body"><p class="sub">Inspect the JSON-LD on a public page and catch common structural problems, or write Article, NewsArticle and other markup from your details.</p>
+            <div class="fields">
+              <div class="field full"><label for="schemaUrl">URL to inspect <span class="opt">(optional)</span></label><input id="schemaUrl" type="url" placeholder="https://yoursite.com/article"></div>
+              <div class="field"><label for="schemaType">Type to write</label><select id="schemaType"><option>NewsArticle</option><option>Article</option><option>BlogPosting</option><option>Person</option><option>Organization</option><option>WebSite</option><option>BreadcrumbList</option></select></div>
+              <div class="field"><label for="schemaHeadline">Headline or name</label><input id="schemaHeadline" placeholder="Headline or entity name"></div>
+              <div class="field"><label for="schemaAuthor">Author</label><input id="schemaAuthor" placeholder="Author name"></div>
+              <div class="field"><label for="schemaPublisher">Publisher</label><input id="schemaPublisher" placeholder="Organisation name"></div>
+              <div class="field"><label for="schemaDate">Published</label><input id="schemaDate" type="date"></div>
+              <div class="field"><label for="schemaImage">Image URL</label><input id="schemaImage" type="url" placeholder="https://yoursite.com/image.jpg"></div>
+            </div>
+            <div class="actions"><button class="btn btn-ink" id="inspectSchema" type="button">Inspect URL</button><button class="btn" id="generateSchema" type="button">Write JSON-LD</button><button class="btn" id="copySchema" type="button">Copy JSON-LD</button></div>
+            <div id="schemaOutput" class="advanced-output empty">Findings and JSON-LD appear here.</div>
+          </div>
+        </details>
+        <details class="tool" id="hreflang"><summary><span class="n">[4]</span><b>Language versions</b><span class="d">Validate hreflang tags on a page</span></summary>
+          <div class="tool-body"><p class="sub">Checks language and region codes, self-references, x-default, duplicates and canonical alignment in a page's HTML.</p>
+            <div class="field"><label for="hreflangUrl">Page URL</label><input id="hreflangUrl" type="url" placeholder="https://yoursite.com/en/article"></div>
+            <div class="actions"><button class="btn btn-ink" id="runHreflang" type="button">Check hreflang</button></div>
+            <div id="hreflangOutput" class="advanced-output empty">Enter a page URL to check its language versions.</div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
 </main>
 <script>
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const escHtml=esc;
-const DRAFT_KEY='tsz-seo-draft-v1', FIELDS=['articleTitle','meta','slug','keyword','secondary','body'];
+let START_HASH=location.hash;
+const DRAFT_KEY='cw-draft-v1', FIELDS=['articleTitle','meta','slug','keyword','secondary','body'];
 let mode='url';
 
 /* ---------- Shared report rendering ---------- */
@@ -251,7 +230,7 @@ function renderReport({meta,groups,metrics,serp}){
   +groups.map(categorySection).join('');
  report.hidden=false;
 }
-function setStatus(html,isError){const s=$('#status');s.className='psi-status'+(isError?' error':'');s.innerHTML=html}
+function setStatus(html,isError){const s=$('#status');s.className='cw-status'+(isError?' error':'');s.innerHTML=html}
 
 /* ---------- Live page ---------- */
 const CATEGORY_LABELS={seo:'On-page',technical:'Technical',structured:'Structured data',content:'Content',images:'Images',links:'Links',trust:'Trust',discovery:'Discovery',aeo:'AEO',geo:'GEO'};
@@ -266,10 +245,10 @@ async function analysePublicUrl(raw){
  let target;try{target=new URL(raw.trim())}catch{setStatus('Enter a full URL, including https://.',true);return}
  if(!['http:','https:'].includes(target.protocol)||target.username||target.password){setStatus('Only public http or https pages can be checked.',true);return}
  const button=$('#analyseUrl');button.disabled=true;$('#report').hidden=true;
- setStatus(window.StudioWave.markup('Analyzing page')+'<div>Fetching the page and running the checks…</div>');
+ setStatus(CW.loader('Checking the page')+'<span>Fetching the page and running the checks…</span>');
  try{
-  const response=await fetch(window.StudioSettings.apiBase()+'/api/seo/url-audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:target.href})});
-  const data=await response.json().catch(()=>{throw new Error('The Kit API returned an unexpected response (HTTP '+response.status+').')});
+  const response=await fetch(CW.apiBase()+'/api/seo/url-audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:target.href})});
+  const data=await response.json().catch(()=>{throw new Error('The Citewise API returned an unexpected response (HTTP '+response.status+').')});
   if(!response.ok)throw new Error(data.error||'Could not analyze this page.');
   const groups=URL_GROUPS.map(g=>{
    const checks=g.keys.flatMap(key=>(data.checks?.[key]||[]).map(c=>({...c,tag:CATEGORY_LABELS[key],severity:HIGH.has(key)?'high':'normal'})));
@@ -284,11 +263,11 @@ async function analysePublicUrl(raw){
    serp:{url:path,title:data.title||'No title found',description:data.metaDescription||'No meta description found',note:(data.title||'').length+' title characters · '+(data.metaDescription||'').length+' description characters'}
   });
   setStatus('');
-  history.replaceState(null,'','?url='+encodeURIComponent(target.href));
+  history.replaceState(null,'','?url='+encodeURIComponent(target.href)+(START_HASH||''));if(START_HASH){document.querySelector(START_HASH)?.scrollIntoView({behavior:'smooth',block:'start'});START_HASH='';}
  }catch(error){setStatus(esc(error.message),true)}
  finally{button.disabled=false}
 }
-$('#urlForm').addEventListener('submit',e=>{e.preventDefault();analysePublicUrl($('#pageUrl').value)});
+$('#urlForm').addEventListener('submit',e=>{e.preventDefault();analysePublicUrl(CW.normaliseUrl($('#pageUrl').value)||$('#pageUrl').value)});
 
 /* ---------- Draft ---------- */
 function draftState(){
@@ -321,7 +300,7 @@ function draftChecks(d){
  add(aeo,/\b(in short|the answer is|yes,|no,|confirmed|means that)\b/i.test(d.plain)||d.paragraphs.some(p=>p.split(/\s+/).length<=45),'Direct, concise answer','Looks for a short answer near the top.','Open with a self-contained answer of 20–45 words.');
  add(aeo,d.paragraphs.some(p=>{const n=p.split(/\s+/).length;return n>=20&&n<=90}),'Extractable paragraphs','Paragraphs of 20–90 words are easy to quote.','Make at least one paragraph answer one point on its own.');
  add(aeo,!!d.kwl&&d.body.toLowerCase().includes(d.kwl),'Topic stated in the body',d.kw?'Checks for “'+d.kw+'”.':'No primary keyword set.','Mention the main topic plainly in the article.');
- add(geo,/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3}\b/.test(d.body),'Named people, clubs or places','AI answers rely on explicit names.','Name the people, teams and competitions involved.');
+ add(geo,/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3}\b/.test(d.body),'Named people, organisations or places','AI answers rely on explicit names.','Name the people, organisations and places involved.');
  add(geo,has(/\b(according to|said|told|reported by|confirmed by|announced by|data from|source:|via )\b/i),'Sources and attribution','Looks for attribution language.','Attribute claims and quotes to a named source.','high');
  add(geo,has(/\b\d+(?:[.,]\d+)?\b/),'Specific facts and figures','Looks for numbers, scores or dates.','Add a verifiable figure, score or statistic.');
  add(geo,has(/\b(?:20\d{2}|yesterday|today|on (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/i),'Time context','Looks for a date or clear time reference.','Say when the event happened.');
@@ -390,17 +369,17 @@ function briefMarkdown(){
  '### Reader need',
  type==='news'?'Readers need a fast, accurate account of what happened, who is involved, what is confirmed and what happens next.':type==='analysis'?'Readers need context, evidence-led explanation and a clear understanding of the implications.':type==='feature'?'Readers need a distinctive narrative, original reporting and meaningful detail about the subject.':type==='guide'?'Readers need a useful, complete explanation that answers practical questions and stays current.':'Readers need a clearly argued perspective supported by facts and fair treatment of opposing evidence.',
  '### Recommended structure',
- type==='news'?'1. **H2 standfirst:** State the central development and its main consequence.\n2. **What happened:** Confirmed facts, timing and location.\n3. **Key details:** People, teams, organisations, figures and direct quotes.\n4. **Background:** Relevant recent events and context.\n5. **What happens next:** Confirmed next steps, fixtures, decisions or expected updates.':type==='analysis'?'1. **H2 opening:** State the central finding or argument.\n2. **Context:** Explain the conditions behind the issue.\n3. **Evidence:** Use primary sources, statistics and examples.\n4. **Analysis:** Explain causes, consequences and alternatives.\n5. **What it means:** Practical implications and likely next developments.':type==='feature'?'1. **H2 opening:** Establish the subject and central narrative.\n2. **Background:** Explain the journey and relevant context.\n3. **First-hand reporting:** Interviews, observations and original material.\n4. **Turning points:** Specific events and evidence.\n5. **Wider significance:** Why the story matters now.':type==='guide'?'1. **H2 direct answer:** Define the topic and who the guide serves.\n2. **Core concepts:** Explain the essentials in logical order.\n3. **Practical steps:** Give actionable detail and examples.\n4. **Common questions:** Answer genuine reader questions.\n5. **Further reading:** Link to authoritative and related resources.':'1. **H2 thesis:** State the position clearly.\n2. **Context and evidence:** Establish verifiable facts.\n3. **Main argument:** Develop the strongest supporting points.\n4. **Counterargument:** Address credible alternative views.\n5. **Conclusion:** Explain the implications without overstating certainty.',
+ type==='news'?'1. **H2 standfirst:** State the central development and its main consequence.\n2. **What happened:** Confirmed facts, timing and location.\n3. **Key details:** People, teams, organisations, figures and direct quotes.\n4. **Background:** Relevant recent events and context.\n5. **What happens next:** Confirmed next steps, dates, decisions or expected updates.':type==='analysis'?'1. **H2 opening:** State the central finding or argument.\n2. **Context:** Explain the conditions behind the issue.\n3. **Evidence:** Use primary sources, statistics and examples.\n4. **Analysis:** Explain causes, consequences and alternatives.\n5. **What it means:** Practical implications and likely next developments.':type==='feature'?'1. **H2 opening:** Establish the subject and central narrative.\n2. **Background:** Explain the journey and relevant context.\n3. **First-hand reporting:** Interviews, observations and original material.\n4. **Turning points:** Specific events and evidence.\n5. **Wider significance:** Why the story matters now.':type==='guide'?'1. **H2 direct answer:** Define the topic and who the guide serves.\n2. **Core concepts:** Explain the essentials in logical order.\n3. **Practical steps:** Give actionable detail and examples.\n4. **Common questions:** Answer genuine reader questions.\n5. **Further reading:** Link to authoritative and related resources.':'1. **H2 thesis:** State the position clearly.\n2. **Context and evidence:** Establish verifiable facts.\n3. **Main argument:** Develop the strongest supporting points.\n4. **Counterargument:** Address credible alternative views.\n5. **Conclusion:** Explain the implications without overstating certainty.',
  '### Information gain (must be supplied)',
  '- Add original reporting, first-hand observation, expert comment, proprietary data or a clearly differentiated synthesis.\n- Do not use “more detail” or formatting alone as the unique angle.',
  '### Source and verification plan',
- '- Prioritise primary sources: official statements, governing bodies, clubs, teams, competition organisers, filings and direct interviews.\n- Attribute every quote, statistic and material claim. Record publication dates and event dates separately.\n- Corroborate consequential claims independently; label unconfirmed information clearly.',
+ '- Prioritise primary sources: official statements, official bodies, organisations, event organisers, filings and direct interviews.\n- Attribute every quote, statistic and material claim. Record publication dates and event dates separately.\n- Corroborate consequential claims independently; label unconfirmed information clearly.',
  '### E-E-A-T / publisher signals',
  '- Named byline and relevant author bio.\n- Original reporting or documented first-hand experience.\n- Clear source attribution and links to primary evidence.\n- Publication date and meaningful update date.\n- Corrections/contact/about information where relevant.',
  '### On-page SEO',
  '- Place the primary topic naturally in the SEO title, H1, URL slug, meta description and opening.\n- Use descriptive H2/H3 headings; do not force the exact phrase into every heading.\n- Add descriptive image alt text, not keyword-stuffed alt text.\n- Link to 3–5 relevant existing articles on your site; verify targets before publishing.',
  '### Internal links to identify',
- '- Related background story / previous coverage.\n- Relevant team, player, competition or topic hub.\n- Latest related update or explainer.\n- Official source page, where useful.',
+ '- Related background story / previous coverage.\n- Relevant topic, person, organisation or hub page.\n- Latest related update or explainer.\n- Official source page, where useful.',
  '### Drafting guardrails',
  '- Separate confirmed facts, attributed claims, analysis and speculation.\n- Do not invent quotes, statistics, search volumes, competitor findings or sources.\n- For breaking news, prioritise accuracy and updateability over arbitrary word count.',
  '### Supplied context',
@@ -408,8 +387,8 @@ function briefMarkdown(){
  ];
  return parts.join('\n\n');
 }
-$('#generateBrief').addEventListener('click',()=>{try{const md=briefMarkdown();window.__studioBrief=md;out('briefOutput','<pre>'+esc(md)+'</pre>')}catch(e){out('briefOutput','<span class="result-warn">'+esc(e.message)+'</span>')}});
-$('#copyBrief').addEventListener('click',()=>{if(window.__studioBrief)navigator.clipboard.writeText(window.__studioBrief)});
+$('#generateBrief').addEventListener('click',()=>{try{const md=briefMarkdown();window.__cwBrief=md;out('briefOutput','<pre>'+esc(md)+'</pre>')}catch(e){out('briefOutput','<span class="result-warn">'+esc(e.message)+'</span>')}});
+$('#copyBrief').addEventListener('click',()=>{if(window.__cwBrief)navigator.clipboard.writeText(window.__cwBrief)});
 $('#runEeat').addEventListener('click',()=>{
  const values={author:$('#eeatAuthor').value.trim(),bio:$('#eeatBio').value.trim(),experience:$('#eeatEvidence').value.trim(),sources:$('#eeatSources').value.trim(),trust:$('#eeatTrust').value.trim()};
  const groups=[
@@ -430,10 +409,10 @@ $('#generateSchema').addEventListener('click',()=>{
   if(['NewsArticle','Article','BlogPosting'].includes(type)){
    data.headline=headline;if(author)data.author={'@type':'Person',name:author};if(publisher)data.publisher={'@type':'Organization',name:publisher};if(date)data.datePublished=date;if(url)data.mainEntityOfPage=url;if(imageUrl)data.image=imageUrl;
   }else{data.name=headline;if(url)data.url=url;}
-  const json=JSON.stringify(data,null,2);window.__studioSchema=json;out('schemaOutput','<div class="result-pass">Valid JSON syntax generated. Verify every field against the visible page before publishing.</div><pre>'+esc(json)+'</pre>');
+  const json=JSON.stringify(data,null,2);window.__cwSchema=json;out('schemaOutput','<div class="result-pass">Valid JSON syntax generated. Verify every field against the visible page before publishing.</div><pre>'+esc(json)+'</pre>');
  }catch(e){out('schemaOutput','<span class="result-warn">'+esc(e.message)+'</span>')}
 });
-$('#copySchema').addEventListener('click',()=>{if(window.__studioSchema)navigator.clipboard.writeText(window.__studioSchema)});
+$('#copySchema').addEventListener('click',()=>{if(window.__cwSchema)navigator.clipboard.writeText(window.__cwSchema)});
 async function inspectSource(raw){
  const target=publicUrl(raw),data=await fetchDiscovery(target.href,'/');
  return {target,data};
@@ -442,12 +421,12 @@ $('#inspectSchema').addEventListener('click',async()=>{
  try{
   const {data}=await inspectSource($('#schemaUrl').value),source=data.body||'',blocks=[...source.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)];
   if(!blocks.length){out('schemaOutput','<p>No JSON-LD blocks were detected in the fetched HTML. Microdata and RDFa were not fully inspected.</p>');return}
-  const reports=blocks.map((m,i)=>{try{const parsed=JSON.parse(m[1]),types=[];const walk=v=>{if(!v||typeof v!=="object")return;if(Array.isArray(v))return v.forEach(walk);if(v["@type"])types.push(...(Array.isArray(v["@type"])?v["@type"]:[v["@type"]]));Object.values(v).forEach(walk)};walk(parsed);const issues=[];if(!parsed["@context"]&&!parsed["@graph"])issues.push("Missing document-level @context");if(!types.length)issues.push("No typed entities found");const faq=types.includes("FAQPage");if(faq)issues.push("FAQPage does not currently provide a Google rich result; do not remove existing markup solely for that reason.");return '<div class="finding"><strong class="'+(issues.length?'result-warn':'result-pass')+'">Block '+(i+1)+': '+esc(types.join(', ')||'Untyped JSON-LD')+'</strong><small>'+(issues.length?issues.map(esc).join(' · '):'JSON parses successfully; typed entities detected.')+'</small></div>'}catch(e){return '<div class="finding"><strong class="result-fail">Block '+(i+1)+': invalid JSON</strong><small>'+esc(e.message)+'</small></div>'}}).join('');
-  out('schemaOutput','<h3>JSON-LD inspection</h3>'+reports+'<p class="hint">This checks JSON syntax and basic graph/entity presence. Property-level validation and Google rich-result eligibility require the official validators.</p>');
+  const reports=blocks.map((m,i)=>{try{const parsed=JSON.parse(m[1]),types=[];const walk=v=>{if(!v||typeof v!=="object")return;if(Array.isArray(v))return v.forEach(walk);if(v["@type"])types.push(...(Array.isArray(v["@type"])?v["@type"]:[v["@type"]]));Object.values(v).forEach(walk)};walk(parsed);const issues=[];if(!parsed["@context"]&&!parsed["@graph"])issues.push("Missing document-level @context");if(!types.length)issues.push("No typed entities found");const faq=types.includes("FAQPage");if(faq)issues.push("FAQPage markup rarely earns a rich result now; keep it only where the page really is a FAQ.");return '<div class="finding"><strong class="'+(issues.length?'result-warn':'result-pass')+'">Block '+(i+1)+': '+esc(types.join(', ')||'Untyped JSON-LD')+'</strong><small>'+(issues.length?issues.map(esc).join(' · '):'JSON parses successfully; typed entities detected.')+'</small></div>'}catch(e){return '<div class="finding"><strong class="result-fail">Block '+(i+1)+': invalid JSON</strong><small>'+esc(e.message)+'</small></div>'}}).join('');
+  out('schemaOutput','<h3>JSON-LD inspection</h3>'+reports+'<p class="hint">This checks JSON syntax and basic graph/entity presence. Property-level validation and rich-result eligibility need a dedicated schema validator.</p>');
  }catch(e){out('schemaOutput','<span class="result-warn">'+esc(e.message)+'</span>')}
 });
 async function fetchDiscovery(base,path){
- const u=new URL(path,base);const res=await fetch(window.StudioSettings.apiBase()+'/api/seo/public-resource',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href})});
+ const u=new URL(path,base);const res=await fetch(CW.apiBase()+'/api/seo/public-resource',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href})});
  if(!res.ok)throw new Error('Resource fetch failed ('+res.status+').');return res.json();
 }
 $('#runHreflang').addEventListener('click',async()=>{

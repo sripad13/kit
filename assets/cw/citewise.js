@@ -1,0 +1,112 @@
+/* Citewise shell: header, footer, API settings and shared helpers for every page. */
+(() => {
+  const API_KEY = 'cw_api';
+  const DEFAULT_API = 'https://seo-api.falsewinger.com';
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch {} }
+  };
+
+  const NAV = [
+    ['Overview', '/'],
+    ['Page check', '/optimize/'],
+    ['AI search', '/audit/'],
+    ['Site crawl', '/audit/site/'],
+    ['Draft check', '/audit/prepublish/'],
+    ['Agents', '/agents/']
+  ];
+
+  const CW = window.CW = {
+    DEFAULT_API,
+    apiBase() { return (store.get(API_KEY, '') || store.get('kit_api', '') || DEFAULT_API).trim().replace(/\/$/, ''); },
+    esc: v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    loader(label = 'Working') { return '<span class="cw-loader" role="img" aria-label="' + CW.esc(label) + '"><i></i><i></i><i></i><i></i></span>'; },
+    tone(score) { return score >= 85 ? 'pass' : score >= 50 ? 'warn' : 'fail'; },
+    async post(path, body) {
+      let res;
+      try {
+        res = await fetch(CW.apiBase() + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      } catch {
+        throw new Error('Could not reach the Citewise API. Check your connection, or the API address under “API settings” in the footer.');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'The check failed (HTTP ' + res.status + ').');
+      return data;
+    },
+    async get(path) {
+      const res = await fetch(CW.apiBase() + path);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Request failed (HTTP ' + res.status + ').');
+      return data;
+    },
+    status(el, text, kind) {
+      if (typeof el === 'string') el = document.querySelector(el);
+      if (!el) return;
+      el.className = 'cw-status' + (kind === 'error' ? ' error' : '');
+      el.innerHTML = kind === 'busy' ? CW.loader(text) + '<span>' + CW.esc(text) + '</span>' : CW.esc(text || '');
+    },
+    download(data, name) {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+    normaliseUrl(raw) {
+      let v = String(raw || '').trim();
+      if (!v) return '';
+      if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+      try { const u = new URL(v); return u.href; } catch { return ''; }
+    },
+    host(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } },
+    store
+  };
+
+  function header() {
+    const path = location.pathname;
+    const active = NAV.map(([, u]) => u).filter(u => u === '/' ? path === '/' || path === '/index.html' : path.startsWith(u)).sort((a, b) => b.length - a.length)[0];
+    const el = document.createElement('header');
+    el.className = 'cw-header';
+    el.innerHTML = '<div class="cw-wrap"><a class="cw-brand" href="/" aria-label="Citewise home"><img src="/brand/citewise-mark.svg" alt="" width="34" height="34"><span>citewise</span></a>'
+      + '<button class="cw-menu-btn" type="button" aria-expanded="false" aria-controls="cw-nav">Menu</button>'
+      + '<nav class="cw-nav" id="cw-nav" aria-label="Main">' + NAV.map(([n, u]) => '<a href="' + u + '"' + (u === active ? ' aria-current="page"' : '') + '>' + n + '</a>').join('') + '</nav></div>';
+    const skip = document.createElement('a');
+    skip.className = 'cw-skip'; skip.href = '#main'; skip.textContent = 'Skip to content';
+    document.body.prepend(el); document.body.prepend(skip);
+    const btn = el.querySelector('.cw-menu-btn'), nav = el.querySelector('.cw-nav');
+    btn.addEventListener('click', () => {
+      const open = !nav.classList.contains('open');
+      nav.classList.toggle('open', open); document.body.classList.toggle('cw-menu-open', open);
+      btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Close' : 'Menu';
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) btn.click(); });
+  }
+
+  function footer() {
+    const el = document.createElement('footer');
+    el.className = 'cw-footer';
+    el.innerHTML = '<div class="cw-wrap"><a class="cw-brand" href="/" aria-label="Citewise home"><img src="/brand/citewise-mark.svg" alt="" width="28" height="28"><span>citewise</span></a>'
+      + '<nav aria-label="Footer">' + NAV.slice(1).map(([n, u]) => '<a href="' + u + '">' + n + '</a>').join('') + '<button type="button" class="cw-api-open">API settings</button></nav>'
+      + '<p>Scores are diagnostics from the HTML a page serves and its public files. They do not measure rankings, citations or indexing, and pages that need JavaScript to show content are read as served.</p></div>';
+    document.body.appendChild(el);
+    const dlg = document.createElement('dialog');
+    dlg.className = 'cw-dialog';
+    dlg.innerHTML = '<form method="dialog"><h2>API settings</h2><p>Citewise sends checks to this address. Change it only if you run your own copy of the API.</p>'
+      + '<div class="field"><label for="cwApi">API address</label><input id="cwApi" type="url" autocomplete="off"></div>'
+      + '<div class="actions"><button class="btn btn-ink" value="save">Save address</button><button class="btn" value="reset">Reset to default</button><button class="btn" value="cancel">Cancel</button></div></form>';
+    document.body.appendChild(dlg);
+    const input = dlg.querySelector('#cwApi');
+    el.querySelector('.cw-api-open').addEventListener('click', () => { input.value = CW.apiBase(); dlg.showModal(); });
+    dlg.addEventListener('close', () => {
+      if (dlg.returnValue === 'save' && input.value.trim()) store.set(API_KEY, input.value.trim().replace(/\/$/, ''));
+      if (dlg.returnValue === 'reset') { store.del(API_KEY); store.del('kit_api'); }
+    });
+  }
+
+  function init() {
+    header(); footer();
+    const main = document.querySelector('main');
+    if (main && !main.id) main.id = 'main';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();

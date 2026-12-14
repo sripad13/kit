@@ -1,47 +1,262 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#F5F6F2">
-<meta name="description" content="Kit: SEO, answer-engine (AEO), generative-engine (GEO) and agent-readiness audits in one place.">
-<title>Kit · SEO, AEO, GEO and agent readiness</title>
-<link rel="icon" href="/brand/studio-mark-light.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/kit/kit.css?v=20261214-01"><script src="/assets/kit/kit.js?v=20261214-01"></script>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Citewise · Check how search, AI answers and agents read your site</title>
+<meta name="description" content="Enter one URL. Citewise scores it for search, answer engines, AI citations and AI agents, and lists what to fix first.">
+<meta name="theme-color" content="#FF4B1F">
+<meta property="og:title" content="Citewise · Get your site cited">
+<meta property="og:description" content="One URL, four scores: search, answers, AI citations and agents, with the fixes ranked.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
+<script src="/assets/cw/citewise.js?v=20261214-2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font:15px Inter,Arial,sans-serif;background:var(--bg,#F5F6F2);color:var(--text,#171916)}
-main{max-width:1120px;margin:auto;padding:56px clamp(16px,3vw,32px) 64px}
-.eyebrow{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted,#62665D)}
-h1{font:700 clamp(34px,5vw,54px)/1.05 'Space Grotesk',Inter,Arial,sans-serif;letter-spacing:-2px;margin:10px 0 14px;max-width:820px}
-.lead{color:var(--muted,#62665D);line-height:1.65;max-width:720px;margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:40px}
-.card{display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line,#DDE1D7);border-radius:14px;background:var(--panel,#FFF);color:inherit;text-decoration:none;min-height:170px}
-.card:hover{border-color:var(--yellow,#B7D957)}.card:focus-visible{outline:2px solid var(--yellow,#B7D957);outline-offset:2px}
-.card b{font-size:17px;letter-spacing:-.3px}.card p{margin:0;color:var(--muted,#62665D);line-height:1.55;font-size:13px}
-.card .tags{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap}.card .tags span{font-size:10px;letter-spacing:.8px;text-transform:uppercase;padding:3px 7px;border-radius:99px;background:var(--panel2,#F0F2EC);border:1px solid var(--line,#DDE1D7)}
-.card.new{border-color:var(--yellow,#B7D957)}
-h2{font-size:19px;letter-spacing:-.4px;margin:44px 0 10px}
-.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.flow div{padding:14px;border-top:3px solid var(--yellow,#B7D957);background:var(--panel,#FFF);border-radius:0 0 10px 10px}
-.flow b{display:block;margin-bottom:4px}.flow small{color:var(--muted,#62665D);line-height:1.5}
-footer{margin-top:44px;font-size:12px;color:var(--muted,#62665D);line-height:1.6}footer a{color:inherit}
-@media(max-width:860px){.grid,.flow{grid-template-columns:1fr}}
-</style></head>
-<body><main>
-  <div class="eyebrow">Kit</div>
-  <h1>Get found by search engines, answer engines and AI agents.</h1>
-  <p class="lead">One toolkit for SEO, AEO (answer-engine optimisation), GEO (generative-engine optimisation) and agent readiness: audit a page or a whole site, check a draft before it goes live, and see whether AI agents can use the product.</p>
+.how{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.how a.card{display:flex;flex-direction:column;gap:10px;min-height:230px}
+.how .n{font:700 13px/1 var(--mono);color:var(--brand-deep)}
+.how h3{font:800 23px/1.05 var(--display);letter-spacing:-.03em;margin:0}
+.how p{margin:0;color:var(--muted);font-size:14.5px}
+.how .go{margin-top:auto;font-weight:700;display:flex;align-items:center;gap:8px}
+.how a.card:hover .go .arrow{transform:translateX(4px)}
+.how .arrow{transition:transform .2s var(--ease)}
+@media (max-width:1100px){.how{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.how{grid-template-columns:1fr}.how a.card{min-height:0}}
+.summary-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.summary-card .host{font:600 14px/1.3 var(--mono);color:var(--muted);word-break:break-all}
+@media (max-width:760px){.summary-card{grid-template-columns:1fr}}
+.tile.loading .tile-value{color:var(--line)}
+.files{display:grid;gap:8px;margin-top:18px}
+.files div{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;padding:10px 0;border-top:1px solid var(--line)}
+.sites td:first-child{font-weight:700}
+.sites .num{font:700 15px/1 var(--mono)}
+@media (max-width:640px){
+  .sites thead{display:none}
+  .sites tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 8px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .sites tr:last-child{border-bottom:0}
+  .sites td{border:0;padding:0}
+  .sites td:first-child{grid-column:1/-1}
+  .sites td:nth-child(2){grid-column:1/-1;color:var(--muted)}
+  .sites td[data-l]::before{content:attr(data-l);display:block;font:600 10.5px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .sites td:last-child{grid-column:1/-1;margin-top:6px}
+  .sites td:last-child .btn{width:100%}
+}
+.band{background:var(--ink);color:var(--paper);border-radius:var(--r-l);padding:clamp(26px,4vw,44px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.band h2{font:800 clamp(30px,4vw,48px)/1 var(--display);letter-spacing:-.04em;margin:0}
+.band p{margin:0;color:rgba(251,248,243,.75)}
+.band .q{display:grid;gap:10px}
+.band .q div{display:grid;grid-template-columns:88px 1fr;gap:12px;padding:12px 0;border-top:1px solid rgba(251,248,243,.15);font-size:15px}
+.band .q b{font:600 12.5px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
+@media (max-width:860px){.band{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <section class="cw-hero" aria-labelledby="heroTitle">
+    <div class="cw-wrap" data-enter>
+      <span class="cw-eyebrow">Search · Answers · AI citations · Agents</span>
+      <h1 class="cw-title" id="heroTitle">Get your site cited.</h1>
+      <p class="cw-lede">Enter one URL. Citewise scores it for search engines, answer engines, AI citations and AI agents, then ranks what to fix first.</p>
+      <form class="cw-form" id="form" novalidate>
+        <label class="sr-only" for="url">Website or page URL</label>
+        <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com" required>
+        <button class="btn btn-ink" id="run" type="submit">Check this site <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+      <div class="cw-meta"><span>Four scores from one URL</span><span>No sign-up</span><span>About 30 seconds</span></div>
+      <div class="cw-status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
 
-  <div class="grid">
-    <a class="card" href="/optimize/"><b>Optimize</b><p>Single-URL or draft checks: on-page and technical SEO, structured data, E-E-A-T, snippet preview, briefs, Schema Lab and hreflang.</p><div class="tags"><span>SEO</span><span>AEO</span><span>GEO</span></div></a>
-    <a class="card" href="/audit/"><b>AI search audit</b><p>35 weighted checks: 17 AI crawler probes, readable HTML, JSON-LD, discovery files, answer-engine and generative-engine signals.</p><div class="tags"><span>AEO</span><span>GEO</span><span>Crawlers</span></div></a>
-    <a class="card" href="/audit/site/"><b>Site audit</b><p>Sitemap-based sample of up to 30 pages with category and page-level scores and JSON export.</p><div class="tags"><span>SEO</span><span>AEO</span><span>GEO</span></div></a>
-    <a class="card" href="/audit/prepublish/"><b>Pre-publish check</b><p>Paste an article draft: headline, structure, Q&amp;A, entities, sources and a suggested NewsArticle JSON-LD.</p><div class="tags"><span>AEO</span><span>GEO</span><span>Schema</span></div></a>
-    <a class="card new" href="/agents/"><b>Agent readiness</b><p>Can agents find, read, operate and pay on the site? Discovery, Access, Usability and Payments, graded A+ to F on Ora's published scale.</p><div class="tags"><span>New</span><span>Agents</span><span>MCP</span></div></a>
-    <a class="card" href="/intelligence/"><b>Intelligence</b><p>Kliqbaits website-intelligence prototype: analytics, SEO, AI search, content and monitoring views on demo data.</p><div class="tags"><span>Prototype</span><span>Demo data</span></div></a>
-  </div>
+  <section class="cw-section" id="results" hidden aria-labelledby="resultsTitle">
+    <div class="cw-wrap cw-stack">
+      <div class="card summary-card">
+        <div class="score-hero">
+          <div class="score-num" id="overall">–</div>
+          <div>
+            <h2 class="score-verdict" id="resultsTitle">Checking…</h2>
+            <div class="host" id="host"></div>
+            <div class="muted small" id="when"></div>
+          </div>
+        </div>
+        <div class="actions" style="margin:0">
+          <button class="btn btn-sm" id="rerun" type="button">Run again</button>
+          <button class="btn btn-sm" id="export" type="button" disabled>Download report</button>
+        </div>
+      </div>
+      <div class="grid-4" id="tiles"></div>
+      <div class="split">
+        <div class="card">
+          <div class="card-head"><h2>Fix these first</h2><span class="sub" id="fixCount"></span></div>
+          <div class="fixes" id="fixes"><div class="empty">Waiting for results…</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>AI crawlers</h2><span class="sub" id="crawlerCount"></span></div>
+          <div class="chips" id="crawlers"><span class="muted small">Waiting for results…</span></div>
+          <div class="files" id="files"></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <h2>Where each layer fits</h2>
-  <div class="flow">
-    <div><b>SEO</b><small>Crawlable, indexable pages with clear titles, structure and schema.</small></div>
-    <div><b>AEO</b><small>Question-led sections and short, direct answers that answer engines can lift.</small></div>
-    <div><b>GEO</b><small>Clear authorship, dates, sources and entities that generative engines can trust and cite.</small></div>
-    <div><b>Agents</b><small>Markdown, llms.txt, APIs, MCP and sign-in that agents can actually use.</small></div>
-  </div>
+  <section class="cw-section" id="sitesSection" hidden aria-labelledby="sitesTitle">
+    <div class="cw-wrap">
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="sitesTitle">Your sites</h2><p>Every check you run is kept in this browser, so you can see scores move.</p></div><button class="btn btn-sm" id="clearSites" type="button">Clear list</button></div>
+      <div class="card"><div class="tablewrap"><table class="cw-table sites"><thead><tr><th>Site</th><th>Checked</th><th>Overall</th><th>Search</th><th>Answers</th><th>Citations</th><th>Agents</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="sites"></tbody></table></div></div>
+    </div>
+  </section>
 
-  <footer>All scores are heuristic diagnostics on server-delivered HTML, not ranking, citation or indexing guarantees. Set the API address under Settings (⚙). Optimize, Audit and Pre-publish come from TheSportzine Studio; Intelligence comes from the seo repo; agent readiness follows <a href="https://ora.ai/methodology" target="_blank" rel="noopener">Ora's methodology</a>.</footer>
-</main></body></html>
+  <section class="cw-section" aria-labelledby="toolsTitle">
+    <div class="cw-wrap">
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="toolsTitle">Five checks, one job</h2><p>Each tool goes deeper on one part of being found, read and quoted.</p></div></div>
+      <div class="how">
+        <a class="card" href="/optimize/"><span class="n">[1]</span><h3>Page check</h3><p>Titles, indexing, headings, schema, images and links on one live page or a draft, with a search preview.</p><span class="go">Check a page <span class="arrow" aria-hidden="true">→</span></span></a>
+        <a class="card" href="/audit/"><span class="n">[2]</span><h3>AI search</h3><p>Seventeen AI crawler probes, readable HTML, discovery files and the answer and citation signals AI search looks for.</p><span class="go">Run AI search <span class="arrow" aria-hidden="true">→</span></span></a>
+        <a class="card" href="/audit/site/"><span class="n">[3]</span><h3>Site crawl</h3><p>Up to 30 pages from your sitemap, scored together and page by page.</p><span class="go">Crawl a site <span class="arrow" aria-hidden="true">→</span></span></a>
+        <a class="card" href="/audit/prepublish/"><span class="n">[4]</span><h3>Draft check</h3><p>Paste an article before it goes live: headline, structure, sources, entities and ready-made JSON-LD.</p><span class="go">Check a draft <span class="arrow" aria-hidden="true">→</span></span></a>
+        <a class="card" href="/agents/"><span class="n">[5]</span><h3>Agents</h3><p>Can an AI agent find the site, read the offer, sign in, act and pay? Graded A+ to F.</p><span class="go">Grade for agents <span class="arrow" aria-hidden="true">→</span></span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="cw-section" aria-labelledby="whyTitle">
+    <div class="cw-wrap">
+      <div class="band">
+        <div class="cw-stack"><h2 id="whyTitle">Ranking is one of four ways to be found.</h2><p>People now get answers from search pages, answer boxes, AI chat and agents that act for them. Each reads your site differently.</p></div>
+        <div class="q">
+          <div><b>Search</b><span>Can it crawl, index and show the page well?</span></div>
+          <div><b>Answers</b><span>Does the page answer a question in a few lines?</span></div>
+          <div><b>Citations</b><span>Are the author, date, sources and names clear enough to quote?</span></div>
+          <div><b>Agents</b><span>Can software find the price, sign in and finish the job?</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const SITES_KEY = 'cw-sites-v1';
+const AREAS = [
+  { id: 'seo', label: 'Search', href: u => '/optimize/?url=' + encodeURIComponent(u), note: 'Titles, indexing, structure' },
+  { id: 'aeo', label: 'Answers', href: u => '/optimize/?url=' + encodeURIComponent(u) + '#cat-ai', note: 'Questions and direct answers' },
+  { id: 'geo', label: 'Citations', href: u => '/audit/?url=' + encodeURIComponent(u), note: 'Author, dates, sources, names' },
+  { id: 'agents', label: 'Agents', href: u => '/agents/?url=' + encodeURIComponent(u), note: 'Find, read, act and pay' }
+];
+let current = null;
+
+const sites = () => { try { return JSON.parse(CW.store.get(SITES_KEY, '[]')); } catch { return []; } };
+function saveSite(entry) {
+  const all = sites().filter(s => !(s.url === entry.url && s.at === entry.at));
+  all.unshift(entry);
+  CW.store.set(SITES_KEY, JSON.stringify(all.slice(0, 30)));
+}
+function verdict(score) {
+  if (score == null) return 'Some checks did not finish';
+  if (score >= 85) return 'Ready to be found and quoted';
+  if (score >= 65) return 'Close. A few fixes will show';
+  if (score >= 45) return 'Visible, but easy to pass over';
+  return 'Hard to find, read or quote';
+}
+function tile(area, value, extra = '') {
+  const ok = typeof value === 'number';
+  const tone = ok ? CW.tone(value) : '';
+  return '<a class="tile tone-' + tone + '" href="' + area.href(current?.url || '') + '"><span class="tile-go" aria-hidden="true">↗</span><span class="tile-label">' + area.label + '</span>'
+    + '<span class="tile-value">' + (ok ? value + '<small>/100</small>' : '–') + '</span>'
+    + (ok ? '<div class="bar"><i style="width:' + value + '%"></i></div>' : '')
+    + '<span class="tile-note">' + CW.esc(extra || area.note) + '</span><span class="sr-only">Open the full ' + area.label + ' report</span></a>';
+}
+function renderTiles(r) {
+  $('tiles').innerHTML = AREAS.map(a => {
+    if (a.id === 'agents') return tile(a, r.agent?.score, r.agent ? 'Grade ' + r.agent.grade + ' · ' + r.agent.grade_label : r.errors.agent);
+    return tile(a, r.page?.scores?.[a.id], r.page ? null : r.errors.page);
+  }).join('');
+}
+// Search uses the same checks as the Page check SEO gauge (on-page + technical), so both show one number.
+function searchScore(page) {
+  if (!page) return undefined;
+  const c = [...(page.checks?.seo || []), ...(page.checks?.technical || [])];
+  return c.length ? Math.round(c.filter(x => x.ok).length / c.length * 100) : page.scores?.seo;
+}
+function normalise(r) { if (r.page && r.page.scores) r.page.scores = { ...r.page.scores, seo: searchScore(r.page) }; return r; }
+function overallOf(r) {
+  const vals = [r.page?.scores?.seo, r.page?.scores?.aeo, r.page?.scores?.geo, r.agent?.score].filter(v => typeof v === 'number');
+  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+}
+function render(r) {
+  current = r;
+  const o = overallOf(r);
+  $('results').hidden = false;
+  $('overall').innerHTML = o == null ? '–' : o + '<small>/100</small>';
+  $('overall').className = 'score-num';
+  $('resultsTitle').textContent = verdict(o);
+  $('host').textContent = r.url;
+  $('when').textContent = 'Checked ' + new Date(r.at).toLocaleString();
+  $('export').disabled = false;
+  renderTiles(r);
+
+  const fixes = [];
+  (r.page?.priorityFixes || []).forEach(f => fixes.push({ w: f.priority === 'high' ? 3 : f.priority === 'medium' ? 2 : 1.5, name: f.name, text: f.detail, tag: 'Page check', href: AREAS[0].href(r.url) }));
+  (r.agent?.fixes || []).forEach(f => fixes.push({ w: f.impact >= 4 ? 2.6 : 1.8, name: f.name, text: f.fix, tag: 'Agents', href: AREAS[3].href(r.url) }));
+  (r.ai?.checks || []).filter(c => c.status !== 'pass' && c.category !== 'crawler').forEach(c => fixes.push({ w: ['html', 'files', 'structured'].includes(c.category) ? 2.4 : 1.6, name: c.label, text: c.detail, tag: 'AI search', href: AREAS[2].href(r.url) }));
+  const seen = new Set();
+  const top = fixes.sort((a, b) => b.w - a.w).filter(f => { const k = f.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+  $('fixCount').textContent = fixes.length ? 'Top ' + top.length + ' of ' + fixes.length + ' issues' : '';
+  $('fixes').innerHTML = top.length ? top.map(f => '<div class="fixrow"><div><b>' + CW.esc(f.name) + '</b><p>' + CW.esc(f.text) + '</p></div><a class="tag" href="' + f.href + '">' + f.tag + '</a></div>').join('') : '<div class="empty">' + (r.page || r.agent || r.ai ? 'Nothing failed. Keep checking after big changes.' : 'No results to rank.') + '</div>';
+
+  const crawlers = r.ai?.crawlers || [];
+  const allowed = crawlers.filter(c => c.status === 'pass').length;
+  $('crawlerCount').textContent = crawlers.length ? allowed + ' of ' + crawlers.length + ' can read this page' : '';
+  $('crawlers').innerHTML = crawlers.length ? crawlers.map(c => '<span class="chip tone-' + (c.status === 'pass' ? 'pass' : 'fail') + '" title="' + CW.esc(c.detail || '') + '"><i></i>' + CW.esc(c.name) + '<span class="sr-only">: ' + (c.status === 'pass' ? 'can read' : 'blocked or failed') + '</span></span>').join('') : '<span class="muted small">' + CW.esc(r.errors.ai || 'No crawler results.') + '</span>';
+  $('files').innerHTML = r.ai ? [['robots.txt', r.ai.robots?.available], ['Sitemap', r.ai.files?.sitemap_available], ['llms.txt', r.ai.files?.llms_available]].map(([n, ok]) => '<div><span class="mono">' + n + '</span><span class="pill tone-' + (ok ? 'pass' : 'warn') + '">' + (ok ? 'Found' : 'Missing') + '</span></div>').join('') : '';
+}
+function renderSites() {
+  const all = sites();
+  $('sitesSection').hidden = !all.length;
+  const cell = v => typeof v === 'number' ? '<span class="num" style="color:var(--' + CW.tone(v) + ')">' + v + '</span>' : '<span class="muted">–</span>';
+  $('sites').innerHTML = all.slice(0, 12).map((s, i) => '<tr><td>' + CW.esc(CW.host(s.url)) + '<div class="muted">' + CW.esc(s.url) + '</div></td><td class="small">' + CW.esc(new Date(s.at).toLocaleDateString()) + '</td><td data-l="Overall">' + cell(s.overall) + '</td><td data-l="Search">' + cell(s.seo) + '</td><td data-l="Answers">' + cell(s.aeo) + '</td><td data-l="Citations">' + cell(s.geo) + '</td><td data-l="Agents">' + cell(s.agents) + '</td><td><button class="btn btn-sm" type="button" data-site="' + i + '">Check again</button></td></tr>').join('');
+  document.querySelectorAll('[data-site]').forEach(b => b.onclick = () => { const s = all[Number(b.dataset.site)]; $('url').value = s.url; run(s.url); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+}
+async function run(raw) {
+  const url = CW.normaliseUrl(raw);
+  if (!url) { CW.status('#status', 'Enter a web address, like yoursite.com.', 'error'); $('url').focus(); return; }
+  $('url').value = url;
+  $('run').disabled = $('rerun').disabled = true;
+  CW.status('#status', 'Checking search, answers, citations and agents…', 'busy');
+  current = { url, at: new Date().toISOString(), errors: {} };
+  $('results').hidden = false;
+  $('overall').textContent = '–'; $('resultsTitle').textContent = 'Checking…'; $('host').textContent = url; $('when').textContent = '';
+  $('tiles').innerHTML = AREAS.map(a => '<div class="tile loading"><span class="tile-label">' + a.label + '</span><span class="tile-value">··</span><span class="tile-note">' + CW.loader('Checking') + '</span></div>').join('');
+  $('fixes').innerHTML = '<div class="empty">' + CW.loader('Checking') + '</div>'; $('crawlers').innerHTML = ''; $('files').innerHTML = '';
+  const [page, ai, agent] = await Promise.allSettled([
+    CW.post('/api/seo/url-audit', { url }),
+    CW.post('/api/ai-audit', { url }),
+    CW.post('/api/agent-audit', { url })
+  ]);
+  const r = { url, at: new Date().toISOString(), errors: {} };
+  if (page.status === 'fulfilled') r.page = page.value; else r.errors.page = page.reason.message;
+  normalise(r);
+  if (ai.status === 'fulfilled') r.ai = ai.value; else r.errors.ai = ai.reason.message;
+  if (agent.status === 'fulfilled') r.agent = agent.value; else r.errors.agent = agent.reason.message;
+  render(r);
+  const failed = Object.values(r.errors);
+  if (failed.length === 3) CW.status('#status', failed[0], 'error');
+  else CW.status('#status', failed.length ? 'Done, but one check did not finish: ' + failed[0] : 'Done. Full reports are one click away on each score.');
+  if (failed.length < 3) {
+    saveSite({ url, at: r.at, overall: overallOf(r), seo: r.page?.scores?.seo, aeo: r.page?.scores?.aeo, geo: r.page?.scores?.geo, agents: r.agent?.score });
+    renderSites();
+    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
+  }
+  $('run').disabled = $('rerun').disabled = false;
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); run($('url').value); });
+$('rerun').addEventListener('click', () => current && run(current.url));
+$('export').addEventListener('click', () => current && CW.download(current, 'citewise-' + CW.host(current.url) + '.json'));
+$('clearSites').addEventListener('click', () => { CW.store.del(SITES_KEY); renderSites(); });
+renderSites();
+const q = new URLSearchParams(location.search).get('url');
+if (q) { $('url').value = q; run(q); }
+</script>
+</body>
+</html>

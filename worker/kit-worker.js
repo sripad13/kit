@@ -1,7 +1,6 @@
-// Kit API — SEO, AEO, GEO and agent-readiness audits.
-// The SEO/AEO/GEO checks are taken from TheSportzine-Studio's newsroom-worker.js (Optimize + Audit);
-// the agent-readiness audit is new and follows the layer structure Ora (https://ora.ai) publishes.
-// Every check reads server-delivered HTML only and is a heuristic diagnostic, not a ranking or citation prediction.
+// Citewise API: SEO, AEO, GEO and agent-readiness audits for seo.falsewinger.com.
+// Every check reads server-delivered HTML and well-known files only; scores are heuristic diagnostics,
+// not ranking, citation or indexing predictions.
 
 const DEFAULT_ORIGINS = [
   "https://seo.falsewinger.com",
@@ -138,21 +137,21 @@ async function mapLimit(items,limit,fn){
 async function auditSiteUrl(raw,options={}){
  const safe=isSafePublicTarget(raw);if(safe.error)return {error:safe.error};
  const target=safe.url,started=Date.now(),origin=target.origin;
- const pageResponse=await publicFetch(target,{"User-Agent":"TheSportzine-AI-Visibility-Audit/1.0 (+https://thesportzine.com)","Accept":"text/html,application/xhtml+xml"},10000);
+ const pageResponse=await publicFetch(target,{"User-Agent":"Citewise-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},10000);
  if(pageResponse.status>=300&&pageResponse.status<400){const location=pageResponse.headers.get("location");return {error:"The page redirects. Audit the final destination URL directly"+(location?" ("+new URL(location,target).origin+")":".")};}
  if(!pageResponse.ok)return {error:"Website returned HTTP "+pageResponse.status+"."};
  const contentType=pageResponse.headers.get("content-type")||"";
  if(!/text\/html|application\/xhtml\+xml/i.test(contentType))return {error:"The URL did not return an HTML page ("+contentType+")."};
  const html=await readResponseText(pageResponse,1500000),responseTime=Date.now()-started;
  const [robotsResponse,sitemapResponse,llmsResponse]=options.skipSiteFiles?[null,null,null]:await Promise.all([
-  publicFetch(new URL("/robots.txt",origin),{"User-Agent":"TheSportzine-AI-Visibility-Audit/1.0","Accept":"text/plain"}).catch(()=>null),
-  publicFetch(new URL("/sitemap.xml",origin),{"User-Agent":"TheSportzine-AI-Visibility-Audit/1.0","Accept":"application/xml,text/xml"}).catch(()=>null),
-  publicFetch(new URL("/llms.txt",origin),{"User-Agent":"TheSportzine-AI-Visibility-Audit/1.0","Accept":"text/plain"}).catch(()=>null)
+  publicFetch(new URL("/robots.txt",origin),{"User-Agent":"Citewise-Audit/1.0","Accept":"text/plain"}).catch(()=>null),
+  publicFetch(new URL("/sitemap.xml",origin),{"User-Agent":"Citewise-Audit/1.0","Accept":"application/xml,text/xml"}).catch(()=>null),
+  publicFetch(new URL("/llms.txt",origin),{"User-Agent":"Citewise-Audit/1.0","Accept":"text/plain"}).catch(()=>null)
  ]);
  let effectiveSitemapResponse=sitemapResponse;
  if(!options.skipSiteFiles&&!effectiveSitemapResponse?.ok){
   for(const path of ["/sitemap_index.xml","/wp-sitemap.xml"]){
-   const candidate=await publicFetch(new URL(path,origin),{"User-Agent":"TheSportzine-AI-Visibility-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null);
+   const candidate=await publicFetch(new URL(path,origin),{"User-Agent":"Citewise-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null);
    if(candidate?.ok){effectiveSitemapResponse=candidate;break;}
   }
  }
@@ -224,20 +223,20 @@ async function auditSiteUrl(raw,options={}){
  add("geo","Entity and organisation context",entitySignals,"Publisher/site identity signals "+(entitySignals?"detected":"not detected")+" via site name, publisher schema or sameAs references.",{entity_signals:entitySignals});
  const categories=Object.entries(AUDIT_WEIGHTS).map(([key,weight])=>{const rows=checks.filter(c=>c.category===key),passed=rows.filter(c=>c.status==="pass").length;return {id:key,label:({crawler:"AI crawler access",html:"Readable HTML content",structured:"Structured data",files:"AI crawl files and sitemap",metadata:"SEO metadata",trust:"Trust and accessibility",aeo:"Answer Engine Optimisation (AEO)",geo:"Generative Engine Optimisation (GEO)"})[key],weight,passed,total:rows.length,score:rows.length?Math.round(passed/rows.length*100):0};});
  const score=Math.round(categories.reduce((sum,c)=>sum+c.weight*c.score/100,0));
- return {url:target.href,hostname:target.hostname,status:pageResponse.status,response_time_ms:responseTime,content_type:contentType,content_bytes:new TextEncoder().encode(html).length,title,meta_description:description,canonical,word_count:wordCount,script_count:scripts,robots_meta:robotsMeta,score,max_score:100,checks_count:checks.length,passed_count:checks.filter(c=>c.status==="pass").length,warning_count:checks.filter(c=>c.status!=="pass").length,categories,checks,crawlers:crawlerResults,robots:{available:robotsAvailable,status:robotsResponse?.status||null,excerpt:robotsText.slice(0,2000)},files:{sitemap_available:!!sitemapResponse?.ok,llms_available:!!llmsResponse?.ok},audited_at:new Date().toISOString(),limitations:["Crawler checks use representative User-Agent headers and the site's published robots.txt rules; they do not prove that a provider has indexed or will cite the page.","The audit inspects source HTML returned to the Worker. It does not execute JavaScript or verify browser-rendered content.","A robots.txt allow rule is not a guarantee of crawl access, indexing or AI-search visibility."]};
+ return {url:target.href,hostname:target.hostname,status:pageResponse.status,response_time_ms:responseTime,content_type:contentType,content_bytes:new TextEncoder().encode(html).length,title,meta_description:description,canonical,word_count:wordCount,script_count:scripts,robots_meta:robotsMeta,score,max_score:100,checks_count:checks.length,passed_count:checks.filter(c=>c.status==="pass").length,warning_count:checks.filter(c=>c.status!=="pass").length,categories,checks,crawlers:crawlerResults,robots:{available:robotsAvailable,status:robotsResponse?.status||null,excerpt:robotsText.slice(0,2000)},files:{sitemap_available:!!sitemapResponse?.ok,llms_available:!!llmsResponse?.ok},audited_at:new Date().toISOString(),limitations:["Crawler checks use representative User-Agent headers and the site's published robots.txt rules; they do not prove that a provider has indexed or will cite the page.","The audit reads the HTML the page serves to Citewise. It does not execute JavaScript or verify browser-rendered content.","A robots.txt allow rule is not a guarantee of crawl access, indexing or AI-search visibility."]};
 }
 
 async function discoverAuditPages(raw,maxPages){
  const target=new URL(raw),origin=target.origin,robotsUrl=new URL("/robots.txt",origin);
  let robotsText="";
- try{const response=await publicFetch(robotsUrl,{"User-Agent":"TheSportzine-AI-Visibility-Audit/1.0","Accept":"text/plain"});if(response.ok)robotsText=await readResponseText(response,300000);}catch{}
+ try{const response=await publicFetch(robotsUrl,{"User-Agent":"Citewise-Audit/1.0","Accept":"text/plain"});if(response.ok)robotsText=await readResponseText(response,300000);}catch{}
  const groups=parseRobots(robotsText);
  const sitemapCandidates=[...robotsText.matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(m=>m[1]);
  sitemapCandidates.push(new URL("/sitemap.xml",origin).href);
  const sitemapQueue=[...new Set(sitemapCandidates)],visitedSitemaps=new Set(),found=new Set([target.href]),skipped=[];
  while(sitemapQueue.length&&visitedSitemaps.size<5&&found.size<maxPages*5){
   const sitemapUrl=sitemapQueue.shift();if(visitedSitemaps.has(sitemapUrl))continue;visitedSitemaps.add(sitemapUrl);
-  let xml="";try{const sitemapTarget=new URL(sitemapUrl);if(sitemapTarget.origin!==origin)continue;const response=await publicFetch(sitemapTarget,{"User-Agent":"TheSportzine-AI-Visibility-Audit/1.0","Accept":"application/xml,text/xml"});if(!response.ok)continue;xml=await readResponseText(response,1000000);}catch{continue;}
+  let xml="";try{const sitemapTarget=new URL(sitemapUrl);if(sitemapTarget.origin!==origin)continue;const response=await publicFetch(sitemapTarget,{"User-Agent":"Citewise-Audit/1.0","Accept":"application/xml,text/xml"});if(!response.ok)continue;xml=await readResponseText(response,1000000);}catch{continue;}
   const locations=[...xml.matchAll(/<loc\b[^>]*>\s*([\s\S]*?)\s*<\/loc>/gi)].map(m=>decodeHtml(m[1].trim())).filter(Boolean);
   const isIndex=/<sitemapindex\b/i.test(xml);
   for(const location of locations){
@@ -245,7 +244,7 @@ async function discoverAuditPages(raw,maxPages){
    if(candidate.origin!==origin||isSafePublicTarget(candidate.href).error)continue;
    if(isIndex){if(sitemapQueue.length+visitedSitemaps.size<5&&!visitedSitemaps.has(candidate.href))sitemapQueue.push(candidate.href);continue;}
    if(/\.(?:pdf|jpg|jpeg|png|gif|webp|svg|xml|zip|mp4|mp3|css|js)(?:$|\?)/i.test(candidate.pathname))continue;
-   const policy=robotsDecision(groups,"TheSportzine-AI-Visibility-Audit",candidate.pathname+candidate.search);
+   const policy=robotsDecision(groups,"Citewise-Audit",candidate.pathname+candidate.search);
    if(!policy.allowed){skipped.push({url:candidate.href,reason:"Blocked by robots.txt: "+policy.rule});continue;}
    found.add(candidate.href);
    if(found.size>=maxPages*5)break;
@@ -284,7 +283,7 @@ function auditPrepublishDraft(input){
  const title=String(input.title||"").trim().slice(0,240);
  const raw=String(input.content||"").slice(0,60000);
  const author=String(input.author||"").trim().slice(0,120);
- const publisher=String(input.publisher||"The Sportzine").trim().slice(0,120);
+ const publisher=String(input.publisher||"").trim().slice(0,120);
  const articleUrl=String(input.url||"").trim().slice(0,2048);
  const sourceUrls=String(input.source_urls||"").split(/\r?\n|,/).map(x=>x.trim()).filter(x=>/^https?:\/\//i.test(x));
  const entities=String(input.entities||"").split(/,|\n/).map(x=>x.trim()).filter(Boolean).slice(0,20);
@@ -310,7 +309,7 @@ function auditPrepublishDraft(input){
  add("aeo","Question-led subheadings",questionHeadings>0,questionHeadings+" question-led headings detected. Add a natural reader-question heading where useful.",1);
  add("aeo","FAQ or explanatory answers",/\bFAQ\b/i.test(raw)||/<details\b/i.test(raw)||/<summary\b/i.test(raw)||/\b(who|what|when|where|why|how)\b/i.test(headings.join(" ")), "FAQ or explanatory question structure "+( /\bFAQ\b/i.test(raw)||/<details\b/i.test(raw)||/<summary\b/i.test(raw)?"detected":"not clearly detected")+". Only add FAQs when they answer genuine reader questions.",1);
  add("aeo","Clear subject and key entities",entities.length>0&&entityCoverage.length===entities.length,entities.length?entityCoverage.length+" of "+entities.length+" supplied key entities appear in the draft.":"No key entities supplied; add the main clubs, players, competition or event.",2);
- add("geo","Named author",!!author,author?"Author supplied: "+author+".":"Add a named author or an explicit newsroom byline.",1);
+ add("geo","Named author",!!author,author?"Author supplied: "+author+".":"Add a named author or an explicit byline.",1);
  add("geo","Publisher identity",!!publisher,publisher?"Publisher supplied: "+publisher+".":"Identify the publishing organisation.",1);
  add("geo","Source references",citations.length>0,citations.length+" source URL(s) supplied or detected. Link to primary sources and original reporting where possible.",2);
  add("geo","Publication date",hasDate,"Publication date "+(hasDate?"supplied.":"not supplied; populate datePublished when publishing.") ,1);
@@ -328,7 +327,7 @@ async function auditSeoPublicUrl(raw,options={}) {
   const safe=isSafePublicTarget(raw);if(safe.error)return {error:safe.error};
   let target=safe.url,response;
   for(let hop=0;hop<=5;hop++){
-    response=await publicFetch(target,{"User-Agent":"Newsroom-SEO-Analyzer/1.0 (+https://newsroom.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},12000);
+    response=await publicFetch(target,{"User-Agent":"Citewise-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},12000);
     if(response.status>=300&&response.status<400){
       const location=response.headers.get("location");
       if(!location)return {error:"The website returned a redirect without a destination."};
@@ -366,14 +365,14 @@ async function auditSeoPublicUrl(raw,options={}) {
   const answerParagraph=paragraphs.some(p=>{const n=p.split(/\s+/).length;return n>=20&&n<=90;});
   const originUrl=new URL(target.origin);
   const [robotsResponse,sitemapResponse,llmsResponse]=options.skipSiteFiles?[null,null,null]:await Promise.all([
-    publicFetch(new URL("/robots.txt",originUrl),{"User-Agent":"Studio-SEO-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null),
-    publicFetch(new URL("/sitemap.xml",originUrl),{"User-Agent":"Studio-SEO-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null),
-    publicFetch(new URL("/llms.txt",originUrl),{"User-Agent":"Studio-SEO-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null)
+    publicFetch(new URL("/robots.txt",originUrl),{"User-Agent":"Citewise-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null),
+    publicFetch(new URL("/sitemap.xml",originUrl),{"User-Agent":"Citewise-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null),
+    publicFetch(new URL("/llms.txt",originUrl),{"User-Agent":"Citewise-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null)
   ]);
   let effectiveSitemapResponse=sitemapResponse;
   if(!effectiveSitemapResponse?.ok){
     for(const path of ["/sitemap_index.xml","/wp-sitemap.xml"]){
-      const candidate=await publicFetch(new URL(path,originUrl),{"User-Agent":"Studio-SEO-Audit/1.0","Accept":"application/xml,text/xml"},4000).catch(()=>null);
+      const candidate=await publicFetch(new URL(path,originUrl),{"User-Agent":"Citewise-Audit/1.0","Accept":"application/xml,text/xml"},4000).catch(()=>null);
       if(candidate?.ok){effectiveSitemapResponse=candidate;break;}
     }
   }
@@ -510,10 +509,8 @@ async function auditSeoPublicUrl(raw,options={}) {
 
 
 // ---------------------------------------------------------------------------
-// Agent-readiness audit (Ora-style)
-// Ora (https://ora.ai/methodology) scores four layers: Discovery 20, Access 30, Usability 40, Payments 10,
-// each by the share of its checks that pass, with grades A+ 95+, A 86+, B 70+, C 48+, D 28+, F below.
-// Ora does not publish its individual checks; the checks below are Kit's own, written to that structure.
+// Agent-readiness audit: four layers (Discovery 20, Access 30, Usability 40, Payments 10),
+// each scored by the share of its checks that pass, graded A+ 95+, A 86+, B 70+, C 48+, D 28+, F below.
 // ---------------------------------------------------------------------------
 const AGENT_LAYERS = {
   discovery: { label: "Discovery", weight: 20, question: "Can an agent find and recommend the site?" },
@@ -522,13 +519,13 @@ const AGENT_LAYERS = {
   payments: { label: "Payments", weight: 10, question: "Can an agent complete a machine-payable transaction?" }
 };
 const AGENT_GRADES = [
-  [95, "A+", "Leading"], [86, "A", "Agent-Ready"], [70, "B", "Competitive"],
-  [48, "C", "Needs Work"], [28, "D", "At Risk"], [0, "F", "Unusable"]
+  [95, "A+", "Leading"], [86, "A", "Agent-ready"], [70, "B", "Competitive"],
+  [48, "C", "Needs work"], [28, "D", "At risk"], [0, "F", "Unusable"]
 ];
 // User-triggered assistants and AI search bots. Training crawlers (GPTBot, ClaudeBot, Google-Extended) are left out:
 // blocking them does not stop an agent acting for a user. The AI search audit reports them separately.
 const AGENT_USER_AGENTS = ["ChatGPT-User", "Claude-User", "Perplexity-User", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"];
-const AGENT_UA = "Kit-Agent-Readiness-Audit/1.0 (+https://github.com/sripad13/kit)";
+const AGENT_UA = "Citewise-Audit/1.0 (+https://seo.falsewinger.com)";
 
 function agentGrade(score) {
   const [, grade, label] = AGENT_GRADES.find(([min]) => score >= min);
@@ -663,7 +660,7 @@ async function auditAgentReadiness(raw) {
   add("discovery", "entity", "Organization/WebSite entity in JSON-LD", !!org, org ? "Found " + [].concat(org["@type"]).join("/") + "." : "No Organization or WebSite JSON-LD.",
     "Add Organization JSON-LD with name, url, logo and sameAs links to official profiles.");
   add("discovery", "sameas", "Entity links to official profiles (sameAs)", !!org && [].concat(org.sameAs || []).length > 0,
-    org ? [].concat(org.sameAs || []).length + " sameAs links." : "No entity to check.", "List official profiles (LinkedIn, GitHub, X, Wikipedia/Wikidata) in sameAs.");
+    org ? [].concat(org.sameAs || []).length + " sameAs links." : "No entity to check.", "List your official profiles in sameAs.");
 
   // Access
   add("access", "server-text", "Meaningful text without running JavaScript", words >= 150, words + " words in server-delivered HTML.",
@@ -743,7 +740,7 @@ async function auditAgentReadiness(raw) {
   return {
     url: target.href, status: page.status, audited_at: new Date().toISOString(), duration_ms: Date.now() - started,
     score, grade, grade_label: label, layers, checks, fixes,
-    methodology: "Layer weights and grade bands follow Ora's published methodology (ora.ai/methodology). Checks are Kit's own heuristics on server-delivered HTML and well-known files; they are not Ora's check list and do not run a live agent."
+    methodology: "Four weighted layers scored by the share of checks that pass. Checks read server-delivered HTML and well-known files; they do not run a live agent."
   };
 }
 
@@ -760,7 +757,7 @@ export default {
     if (!allowed.has(origin) && origin !== "") return json({ error: "Origin not allowed." }, 403, origin, env);
     try {
       if (request.method === "GET" && url.pathname === "/api/health") {
-        return json({ ok: true, service: "kit-api", database: env.DB && typeof env.DB.prepare === "function" ? "connected" : "not configured" }, 200, origin, env);
+        return json({ ok: true, service: "citewise-api", database: env.DB && typeof env.DB.prepare === "function" ? "connected" : "not configured" }, 200, origin, env);
       }
       if (request.method === "POST" && url.pathname === "/api/agent-audit") {
         if (!await allowAuditRequest(request, env, 5, "agent")) return json({ error: "Agent-readiness audit rate limit reached. Maximum 5 scans per hour per IP." }, 429, origin, env);
@@ -791,7 +788,7 @@ export default {
         if(!raw||raw.length>2048)return json({error:"Provide a valid public URL."},400,origin,env);
         const safe=isSafePublicTarget(raw);if(safe.error)return json({error:safe.error},400,origin,env);
         const target=safe.url;
-        const response=await publicFetch(target,{"User-Agent":"Studio-SEO-Analyzer/1.0","Accept":"text/plain,text/markdown,application/json,application/xml,text/html;q=0.8,*/*;q=0.2"},8000);
+        const response=await publicFetch(target,{"User-Agent":"Citewise-Audit/1.0","Accept":"text/plain,text/markdown,application/json,application/xml,text/html;q=0.8,*/*;q=0.2"},8000);
         if(!response)return json({error:"The public resource could not be fetched."},502,origin,env);
         const type=response.headers.get("content-type")||"";
         if(!/^(text\/|application\/(json|xml|xhtml\+xml))/.test(type))return json({error:"Unsupported resource content type."},415,origin,env);
