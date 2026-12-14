@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#F5F6F2">
+<meta name="description" content="Check whether AI agents can find, read, use and pay on a website. Discovery, Access, Usability and Payments layers with A+ to F grades.">
+<title>Agent Readiness Audit · Kit</title>
+<link rel="icon" href="/brand/studio-mark-light.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/kit/kit.css?v=20261214-01"><script src="/assets/kit/kit.js?v=20261214-01"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px Inter,Arial,sans-serif;background:var(--bg,#F5F6F2);color:var(--text,#171916)}
+.shell{max-width:1180px;margin:auto;padding:28px clamp(16px,3vw,32px) 60px}
+.eyebrow{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted,#62665D)}
+h1{font-size:34px;letter-spacing:-1.4px;margin:8px 0}.sub{color:var(--muted,#62665D);line-height:1.6;max-width:780px;margin:0}
+.form{display:flex;gap:10px;margin:22px 0 8px;flex-wrap:wrap}.form input{flex:1 1 320px;min-height:44px;padding:0 14px;border:1px solid var(--line,#DDE1D7);border-radius:10px;background:var(--panel,#FFF);color:inherit;font:inherit}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line,#DDE1D7);border-radius:10px;background:var(--panel,#FFF);color:inherit;font:600 13px Inter,Arial,sans-serif;cursor:pointer}
+.btn.primary{background:var(--yellow,#B7D957);border-color:var(--yellow,#B7D957);color:#0B0B0D}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.form input:focus-visible,summary:focus-visible{outline:2px solid var(--yellow,#B7D957);outline-offset:2px}
+.status{min-height:22px;color:var(--muted,#62665D);font-size:12px}.status.error{color:var(--red,#B53A3A)}
+.panel{background:var(--panel,#FFF);border:1px solid var(--line,#DDE1D7);border-radius:14px;padding:20px}
+.hidden{display:none!important}
+.top{display:grid;grid-template-columns:220px 1fr;gap:18px;margin-top:16px}
+.grade{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.grade b{font:800 64px/1 'Space Grotesk',Inter,Arial,sans-serif;letter-spacing:-3px}.grade span{font-size:13px;color:var(--muted,#62665D)}.grade strong{font-size:20px}
+.g-good b{color:var(--green,#247A4B)}.g-mid b{color:var(--amber,#8A6417)}.g-bad b{color:var(--red,#B53A3A)}
+.layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.layer{border:1px solid var(--line,#DDE1D7);border-radius:12px;padding:14px;background:var(--panel2,#F0F2EC)}
+.layer-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.layer-top b{font-size:15px}.layer small{display:block;color:var(--muted,#62665D);margin-top:6px;line-height:1.45}
+.bar{height:7px;border-radius:99px;background:var(--line,#DDE1D7);margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow,#B7D957)}
+h2{font-size:18px;margin:28px 0 10px;letter-spacing:-.4px}
+.fix{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line,#DDE1D7)}.fix:first-child{border-top:0}
+.tag{font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:3px 7px;border-radius:99px;background:var(--panel2,#F0F2EC);border:1px solid var(--line,#DDE1D7);white-space:nowrap}
+.fix p{margin:3px 0 0;color:var(--muted,#62665D);line-height:1.5}.pts{font-size:12px;color:var(--muted,#62665D);white-space:nowrap}
+details.group{margin-top:10px}details.group summary{cursor:pointer;font-weight:650;padding:6px 0}
+.check{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line,#DDE1D7)}.check p{margin:2px 0 0;color:var(--muted,#62665D);font-size:12px}
+.ok{color:var(--green,#247A4B);font-weight:800}.no{color:var(--red,#B53A3A);font-weight:800}
+.note{font-size:12px;color:var(--muted,#62665D);line-height:1.6;margin-top:24px}.note a{color:inherit}
+.empty{text-align:center;padding:40px 20px;color:var(--muted,#62665D);line-height:1.6}.empty b{display:block;color:var(--text,#171916);font-size:16px;margin-bottom:6px}
+.layer-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px;text-align:left}.layer-cards div{border:1px solid var(--line,#DDE1D7);border-radius:10px;padding:12px}.layer-cards b{display:block;color:var(--text,#171916)}
+@media(max-width:780px){.top{grid-template-columns:1fr}.layers,.layer-cards{grid-template-columns:1fr}.fix{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head>
+<body>
+<div id="studio-page-controls"><div><button class="btn" id="exportBtn" type="button" disabled>Export JSON</button></div></div>
+<main class="shell">
+  <div class="eyebrow">Kit · Agent readiness</div>
+  <h1>Can AI agents use this site?</h1>
+  <p class="sub">Checks whether an agent can find the site, read what it offers, sign in and act, and pay. Scored in four layers with the weights and A+ to F grade bands that <a href="https://ora.ai/methodology" target="_blank" rel="noopener">Ora publishes</a>.</p>
+  <form class="form" id="form"><label class="hidden" for="url">Website URL</label><input id="url" type="url" required placeholder="https://example.com" autocomplete="url"><button class="btn primary" id="scanBtn" type="submit">Run agent audit</button></form>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <section class="panel" id="welcome"><div class="empty"><b>Four layers, 100 points</b>Enter a public homepage or product URL. Kit reads the server-delivered HTML and well-known files (robots.txt, llms.txt, OpenAPI, MCP, OAuth, security.txt) and grades each layer by the share of checks that pass.
+    <div class="layer-cards"><div><b>Discovery · 20</b>Can an agent find and recommend it?</div><div><b>Access · 30</b>Can it read what the product is and costs?</div><div><b>Usability · 40</b>Can it sign in, act and hand off?</div><div><b>Payments · 10</b>Can it complete a purchase?</div></div></div></section>
+
+  <section id="report" class="hidden">
+    <div class="top"><div class="panel grade" id="gradeBox"><b id="grade">–</b><strong id="score">–/100</strong><span id="gradeLabel"></span></div>
+      <div class="panel"><div class="eyebrow" id="reportUrl"></div><div class="layers" id="layers" style="margin-top:12px"></div></div></div>
+    <h2>Fixes, highest impact first</h2><div class="panel" id="fixes"></div>
+    <h2>All checks</h2><div class="panel" id="checks"></div>
+  </section>
+
+  <p class="note">Kit's checks are its own heuristics, written to Ora's published layer structure; Ora does not publish its individual checks, so scores here will not match Ora's. Kit does not run a live agent. For that, Ora's <a href="https://ora.ai/" target="_blank" rel="noopener">Journey</a> sends a real agent through the site, and <code>npx ax audit yourdomain.com</code> runs Ora's own scorer. Redirects are not followed; enter the final URL.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LAYER_ORDER=['discovery','access','usability','payments'];
+let current=null;
+function setStatus(msg,err=false){$('status').textContent=msg;$('status').className='status'+(err?' error':'')}
+function render(r){
+  current=r;$('exportBtn').disabled=false;$('welcome').classList.add('hidden');$('report').classList.remove('hidden');
+  $('grade').textContent=r.grade;$('score').textContent=r.score+'/100';$('gradeLabel').textContent=r.grade_label;
+  $('gradeBox').className='panel grade '+(r.score>=70?'g-good':r.score>=48?'g-mid':'g-bad');
+  $('reportUrl').textContent=r.url+' · '+new Date(r.audited_at).toLocaleString();
+  $('layers').innerHTML=LAYER_ORDER.map(k=>{const l=r.layers[k];return '<div class="layer"><div class="layer-top"><b>'+esc(l.label)+'</b><span>'+esc(l.points)+' / '+esc(l.weight)+'</span></div><div class="bar"><i style="width:'+l.percent+'%"></i></div><small>'+l.passed+' of '+l.total+' checks pass · '+esc(l.question)+'</small></div>'}).join('');
+  $('fixes').innerHTML=r.fixes.length?r.fixes.map(f=>'<div class="fix"><span class="tag">'+esc(r.layers[f.layer].label)+'</span><div><b>'+esc(f.name)+'</b><p>'+esc(f.fix)+'</p></div><span class="pts">+'+esc(f.impact)+' pts</span></div>').join(''):'<div class="empty"><b>Nothing to fix</b>Every check passed.</div>';
+  $('checks').innerHTML=LAYER_ORDER.map(k=>{const items=r.checks.filter(c=>c.layer===k),l=r.layers[k];return '<details class="group"'+(items.some(c=>!c.ok)?' open':'')+'><summary>'+esc(l.label)+' · '+l.passed+'/'+l.total+'</summary>'+items.map(c=>'<div class="check"><span class="'+(c.ok?'ok':'no')+'" aria-label="'+(c.ok?'Pass':'Fail')+'">'+(c.ok?'✓':'✕')+'</span><div><b>'+esc(c.name)+'</b><p>'+esc(c.detail)+'</p></div></div>').join('')+'</details>'}).join('');
+}
+async function run(raw){
+  const url=String(raw||'').trim();if(!url)return;
+  $('scanBtn').disabled=true;setStatus('');$('status').innerHTML=window.StudioWave.markup('Checking discovery files, page content, API and payment signals');
+  try{
+    const res=await fetch(window.StudioSettings.apiBase()+'/api/agent-audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+    const data=await res.json().catch(()=>{throw new Error('The Kit API returned an unexpected response (HTTP '+res.status+'). Check the API URL in Settings (⚙).')});
+    if(!res.ok)throw new Error(data.error||'Kit API error ('+res.status+')');
+    render(data);setStatus('Audit complete · '+data.grade+' ('+data.score+'/100)'+(data.history_saved?' · saved to history':''));
+    try{history.replaceState(null,'','?url='+encodeURIComponent(data.url))}catch{}
+  }catch(e){setStatus(e.message==='Failed to fetch'?'Could not reach the Kit API at '+window.StudioSettings.apiBase()+'. Set the API URL in Settings (⚙).':e.message,true)}
+  finally{$('scanBtn').disabled=false}
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();run($('url').value)});
+$('exportBtn').addEventListener('click',()=>{if(!current)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));a.download='agent-audit-'+new URL(current.url).hostname+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+const q=new URLSearchParams(location.search).get('url');if(q){$('url').value=q;run(q)}
+</script>
+</body></html>

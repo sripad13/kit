@@ -1,0 +1,11 @@
+{
+  "name": "kit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "dev:api": "wrangler dev --config worker/wrangler.toml",
+    "dev:web": "npx serve web -l 8788",
+    "deploy:api": "wrangler deploy --config worker/wrangler.toml"
+  }
+}

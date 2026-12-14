@@ -1,0 +1,19 @@
+# Kit API Worker: SEO, AEO, GEO and agent-readiness audits.
+# Deploy: npx wrangler deploy --config worker/wrangler.toml
+name = "kit-api"
+main = "kit-worker.js"
+compatibility_date = "2026-11-01"
+
+# Extra allowed browser origins, comma-separated (the defaults are in kit-worker.js).
+[vars]
+ALLOWED_ORIGINS = ""
+
+# Optional: D1 for audit history and shared rate limits. Without it, history stays in the browser
+# and rate limits are per-isolate. Create with `npx wrangler d1 create kit-audits`, then uncomment:
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "kit-audits"
+# database_id = "<id from wrangler d1 create>"
+
+# Optional custom domain (the web app expects https://kit-api.falsewinger.com by default):
+# routes = [{ pattern = "kit-api.falsewinger.com", custom_domain = true }]

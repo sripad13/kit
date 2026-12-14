@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c0d11"><meta name="description" content="Check a sports article draft for AEO, GEO, source attribution and structured-data readiness before publishing."><title>Article Pre-publish Checker · Kit</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=League+Gothic&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0d11;--panel:#171920;--line:#2b2e38;--muted:#9699a5;--yellow:#ffeb00;--white:#f8f8fa;--green:#8bd49a;--amber:#e7b75e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:14px Inter,Arial,sans-serif}.shell{max-width:1250px;margin:auto;padding:24px 28px}.brand{font-weight:850;letter-spacing:-.8px;font-size:19px}a{color:#c7c9d1;text-decoration:none;font-size:12px}.brandline{margin-top:8px}.btn{border:1px solid #3b3e49;background:#20232b;color:#fff;border-radius:8px;padding:10px 13px;cursor:pointer}.btn.primary{background:var(--yellow);border-color:var(--yellow);color:#111;font-weight:800}.btn:disabled{opacity:.5;cursor:not-allowed}.eyebrow{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted)}h1{font-size:34px;letter-spacing:-1.5px;margin:8px 0}.sub{color:var(--muted);font-size:12px;line-height:1.6;max-width:800px}.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:14px;margin-top:22px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.panelhead{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:13px}.formbody{padding:15px}.field{margin-bottom:12px}.field label{display:block;font-size:11px;color:#c7c9d1;margin-bottom:6px}.field input,.field textarea{width:100%;background:#101218;border:1px solid #383b46;color:#fff;border-radius:8px;padding:10px;font:12px Inter,Arial,sans-serif}.field textarea{min-height:260px;resize:vertical;line-height:1.55}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hint{font-size:10px;color:var(--muted);line-height:1.6;margin:6px 0 12px}.status{font-size:12px;color:#c6cad4;min-height:22px;margin:12px 2px}.scoreline{display:flex;align-items:center;gap:15px;padding:17px;border-bottom:1px solid var(--line)}.score{font-size:38px;font-weight:800;letter-spacing:-2px}.scoreline span{font-size:11px;color:var(--muted)}.cats{padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.cat{padding:11px;background:#11141a;border:1px solid #292e38;border-radius:8px}.catline{display:flex;justify-content:space-between;font-size:11px;gap:8px}.bar{height:5px;background:#2b3039;border-radius:8px;margin:8px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}small,.muted{font-size:10px;color:var(--muted)}.checks{padding:0 14px}.check{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:9px;padding:11px 0;border-bottom:1px solid #292d36;align-items:start}.dot{width:8px;height:8px;border-radius:50%;background:var(--green);margin-top:4px}.check.warn .dot{background:var(--amber)}.check b{font-size:11px}.check p{font-size:10px;color:var(--muted);line-height:1.5;margin:4px 0 0}.pill{font-size:9px;text-transform:uppercase;border:1px solid #395b45;color:var(--green);padding:4px 7px;border-radius:20px}.pill.warn{border-color:#6b5630;color:var(--amber)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101218;border:1px solid #292e38;border-radius:8px;padding:12px;margin:12px;font:10px/1.55 ui-monospace,monospace;color:#d5d9e2;max-height:320px;overflow:auto}.actions{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}.notice{padding:12px;background:#11141a;border:1px solid #292e38;border-radius:8px;font-size:10px;line-height:1.6;color:var(--muted);margin-top:12px}.hidden{display:none!important}@media(max-width:900px){.layout{grid-template-columns:1fr}}@media(max-width:560px){.shell{padding:16px}.twocol{grid-template-columns:1fr}h1{font-size:29px}.cats{grid-template-columns:1fr}}
+
+/* Responsive safety: keep report content readable on narrow screens. */
+html{width:100%;max-width:100%;overflow-x:hidden}
+body{width:100%;max-width:100%;overflow-x:hidden}
+.shell{width:100%;max-width:100%;min-width:0}
+.panel,.grid>*,.layout>*,main,aside{min-width:0;max-width:100%}
+p,small,b,strong,span,td,th{overflow-wrap:anywhere}
+@media(max-width:560px){
+  .shell{padding:14px 12px}
+  .actions,.top-actions{flex-direction:row;flex-wrap:wrap;align-items:center;max-width:100%}
+  .actions .btn,.top-actions .btn{max-width:100%;white-space:normal}
+  .grid{min-width:0}
+  .scorewrap{flex-wrap:wrap;align-items:center;gap:12px}
+  .scorecopy{flex:1 1 150px;min-width:0}
+  .scorecopy h2{overflow-wrap:anywhere}
+  .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .metric{min-width:0;padding:9px 7px}
+  .metric strong{font-size:clamp(16px,5vw,20px);overflow-wrap:anywhere}
+  .metric span{display:block;line-height:1.35;overflow-wrap:anywhere}
+  .categories,.cats{grid-template-columns:minmax(0,1fr);min-width:0}
+  .category,.cat{min-width:0}
+  .cat-top,.catline{min-width:0;align-items:flex-start}
+  .cat-top b,.catline span{min-width:0;flex:1;overflow-wrap:anywhere}
+  .cat-top strong,.catline b{flex:0 0 auto;white-space:nowrap}
+  .check{grid-template-columns:9px minmax(0,1fr);gap:8px}
+  .check>.pill{grid-column:2;justify-self:start;margin-top:3px}
+  .check p{overflow-wrap:anywhere;word-break:normal}
+  .panelhead,.head{min-width:0;flex-wrap:wrap;align-items:flex-start}
+  .panelhead .sub,.head .muted{max-width:100%;overflow-wrap:anywhere}
+  .tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .crawler-table,table{min-width:620px}
+  .form input,.form select,.scanbar input{min-width:0;max-width:100%}
+  pre{max-width:calc(100% - 24px);overflow-x:auto;overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+  .score{width:82px;height:82px;flex-basis:82px}
+  .scoreinner strong{font-size:25px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric:last-child{grid-column:1/-1}
+  h1{font-size:26px}
+}
+</style><link rel="icon" href="/brand/studio-mark-light.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/kit/kit.css?v=20261214-01"><script src="/assets/kit/kit.js?v=20261214-01"></script>
+</head><body>
+<div id="studio-page-controls" hidden><a class="btn" href="/audit/site/">Full-site audit ↗</a></div><div class="shell">
+
+<div class="eyebrow">Editorial quality gate · Before publication</div><h1>Article Pre-publish Checker</h1><p class="sub">Check article structure, answer readiness, entity coverage, source attribution and publisher signals before an article goes live. The draft is processed for this request and is not saved by this endpoint.</p>
+<div class="layout"><section class="panel"><div class="panelhead">Article details and draft</div><form id="form" class="formbody">
+<div class="field"><label for="title">Article headline *</label><input id="title" required maxlength="240" placeholder="Enter the working headline"></div>
+<div class="field"><label for="content">Article copy * (paste plain text or HTML)</label><textarea id="content" required minlength="80" placeholder="Paste the complete article draft here…"></textarea></div>
+<div class="twocol"><div class="field"><label for="author">Author / byline</label><input id="author" placeholder="Author name"></div><div class="field"><label for="publisher">Publisher</label><input id="publisher" placeholder="Publishing organisation"></div></div>
+<div class="twocol"><div class="field"><label for="url">Canonical article URL</label><input id="url" type="url" placeholder="https://yoursite.com/..."></div><div class="field"><label for="date">Publication date</label><input id="date" type="date"></div></div>
+<div class="field"><label for="sources">Source URLs (one per line)</label><textarea id="sources" style="min-height:75px" placeholder="https://official-source.example/article"></textarea></div>
+<div class="field"><label for="entities">Key entities (comma-separated)</label><input id="entities" placeholder="Chelsea, Enzo Maresca, Premier League"></div>
+<div class="hint">Use source URLs that directly support the article's claims. Key entities should include the main people, clubs, competitions and events covered.</div>
+<button class="btn primary" id="run" type="submit">Check article readiness ↗</button>
+<div class="notice">This is a deterministic editorial checklist, not a fact-checker. It cannot confirm that a source supports a claim or that a search engine will cite the article. The draft is sent to the Kit API Worker for analysis but is not persisted by this endpoint.</div>
+</form></section>
+<section><div class="status" id="status" role="status" aria-live="polite">Paste a draft to begin.</div><div id="result" class="panel hidden"><div class="panelhead">Readiness score</div><div class="scoreline"><div class="score" id="score">—</div><div><b id="scoreTitle">—</b><br><span id="summary"></span></div></div><div class="cats" id="cats"></div><div class="panelhead">Checks and recommendations</div><div class="checks" id="checks"></div><div class="panelhead">Suggested NewsArticle JSON-LD</div><pre id="schema"></pre><div class="actions"><button class="btn" id="copy">Copy JSON-LD</button><button class="btn" id="download">↓ Export report</button></div><div class="hint" style="padding:0 12px 12px" id="limitations"></div></div></section></div></div>
+<script>
+const $=id=>document.getElementById(id),API=window.StudioSettings.apiBase();let current=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function req(body){const res=await fetch(API+'/api/ai-audit/prepublish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'Pre-publish check failed ('+res.status+')');return data}
+function render(r){current=r;$('result').classList.remove('hidden');$('score').textContent=r.score+'/100';$('scoreTitle').textContent=r.score>=85?'Strong editorial readiness':r.score>=65?'Some improvements needed':'Needs editorial attention';$('summary').textContent=r.passed_count+' of '+r.checks_count+' checks passed · '+r.word_count+' words';$('cats').innerHTML=r.categories.map(c=>'<div class="cat"><div class="catline"><b>'+esc(c.label)+'</b><strong>'+c.score+'/100</strong></div><div class="bar"><i style="width:'+c.score+'%"></i></div><small>'+c.passed+'/'+c.total+' passed · '+c.weight+'% weight</small></div>').join('');$('checks').innerHTML=r.checks.map(c=>'<div class="check '+(c.status==='pass'?'':'warn')+'"><i class="dot"></i><div><b>'+esc(c.label)+'</b><p>'+esc(c.detail)+'</p></div><span class="pill '+(c.status==='pass'?'':'warn')+'">'+(c.status==='pass'?'Pass':'Review')+'</span></div>').join('');$('schema').textContent=JSON.stringify(r.suggested_jsonld,null,2);$('limitations').innerHTML=r.limitations.map(x=>'<p>'+esc(x)+'</p>').join('')}
+$('form').onsubmit=async e=>{e.preventDefault();$('run').disabled=true;$('result').classList.add('hidden');$('status').innerHTML=window.StudioWave.markup('Checking headline, structure, AEO and GEO');try{const r=await req({title:$('title').value,content:$('content').value,author:$('author').value,publisher:$('publisher').value,url:$('url').value,published_at:$('date').value,source_urls:$('sources').value,entities:$('entities').value});render(r);$('status').textContent='Pre-publish check complete. Review each warning before publication.'}catch(err){$('status').textContent=err.message}finally{$('run').disabled=false}};
+$('copy').onclick=()=>{if(current)navigator.clipboard?.writeText(JSON.stringify(current.suggested_jsonld,null,2)).then(()=>$('status').textContent='JSON-LD copied.').catch(()=>$('status').textContent='Clipboard access unavailable.')};
+$('download').onclick=()=>{if(!current)return;const blob=new Blob([JSON.stringify(current,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='article-prepublish-audit.json';a.click();URL.revokeObjectURL(u)};
+</script></body></html>
