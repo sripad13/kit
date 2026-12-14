@@ -17,29 +17,32 @@ Kit brings together the search and AI-visibility tooling that used to be split a
 ## Layout
 
 ```
-web/            static site (Cloudflare Pages or any static host, served from the domain root)
-  assets/kit/   shared header, theme and settings (adapted from Studio's studio.js/css)
-  brand/        logo files (Studio's, until Kit has its own)
-worker/         Kit API Worker (kit-worker.js, wrangler.toml, schema.sql)
-tests/          node --test, no network needed
-docs/           Kliqbaits architecture, data model and roadmap; Studio migration notes
+index.html, optimize/, audit/, agents/, intelligence/   the site (GitHub Pages, https://seo.falsewinger.com)
+assets/kit/   shared header, theme and settings (adapted from Studio's studio.js/css)
+brand/        logo files (Studio's, until Kit has its own)
+worker/       Kit API Worker (kit-worker.js, wrangler.toml, schema.sql), https://seo-api.falsewinger.com
+tests/        node --test, no network needed
+docs/         Kliqbaits architecture, data model and roadmap; Studio migration notes
 ```
 
 ## Running locally
 
 ```
-npm test                       # worker tests
-npx wrangler dev --config worker/wrangler.toml   # API on :8787
-python3 -m http.server 8788 -d web               # site on :8788
+npm test                                          # worker tests
+npx wrangler dev --config worker/wrangler.toml    # API on http://localhost:8787
+python3 -m http.server 8788                       # site on http://localhost:8788
 ```
 
-Then set the API URL to `http://localhost:8787` under Settings (⚙). `localhost:8788` is already an allowed origin.
+Set the API URL to `http://localhost:8787` under Settings (⚙). `localhost:8788` is already an allowed origin.
 
 ## Deploying
 
-1. **API:** `npx wrangler deploy --config worker/wrangler.toml`. For history and shared rate limits, create a D1 database (`npx wrangler d1 create kit-audits`), uncomment the `[[d1_databases]]` block, then run `npx wrangler d1 execute kit-audits --remote --file worker/schema.sql`. The web app expects `https://kit-api.falsewinger.com` by default. Uncomment the `routes` line to claim that domain, or point Settings at the `workers.dev` URL.
-2. **Site:** deploy `web/` to Cloudflare Pages (build command none, output `web`). Pages use root-absolute paths, so serve from a domain root, not a GitHub Pages sub-path.
-3. If the site is on another origin, add it to `ALLOWED_ORIGINS` in `wrangler.toml`.
+- **Site:** GitHub Pages publishes the repo root to **https://seo.falsewinger.com** (see `CNAME`) on every push to `main`.
+- **API:** `.github/workflows/deploy.yml` deploys the `kit-api` Worker to **https://seo-api.falsewinger.com** whenever `worker/` changes, or when it is run by hand from the Actions tab. It runs the tests, finds or creates the `kit-audits` D1 database, applies `worker/schema.sql`, deploys, and checks `/api/health`.
+
+The API deploy needs two repository secrets, the same ones TheSportzine-Studio uses: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables → Actions). The token needs Workers Scripts edit, custom-domain/route edit on `falsewinger.com`, and D1 edit. Without D1 permission, the API still deploys, but audit history stays in the browser.
+
+Allowed browser origins are `seo.falsewinger.com`, `studio.falsewinger.com`, `sripad13.github.io` and localhost. Add more with `ALLOWED_ORIGINS` in `worker/wrangler.toml`.
 
 ## API
 

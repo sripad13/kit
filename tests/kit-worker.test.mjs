@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import kit, { auditAgentReadiness, agentGrade, isSafePublicTarget } from "../worker/kit-worker.js";
 
-const ORIGIN = "https://kit.falsewinger.com";
+const ORIGIN = "https://seo.falsewinger.com";
 const call = (path, { method = "GET", body, headers = {}, env = {} } = {}) =>
   kit.fetch(new Request("https://api.test" + path, {
     method,

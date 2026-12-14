@@ -15,7 +15,8 @@ window.StudioWave = {
 
 /* Shared settings, read by every page. */
 window.StudioSettings = window.KitSettings = {
-  DEFAULT_API: 'https://kit-api.falsewinger.com',
+  // The site is on GitHub Pages; the API is the kit-api Worker (worker/).
+  DEFAULT_API: 'https://seo-api.falsewinger.com',
   apiBase() { try { return (localStorage.getItem('kit_api') || this.DEFAULT_API).trim().replace(/\/$/, ''); } catch { return this.DEFAULT_API; } }
 };
 

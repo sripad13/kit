@@ -1,19 +1,24 @@
 # Kit API Worker: SEO, AEO, GEO and agent-readiness audits.
-# Deploy: npx wrangler deploy --config worker/wrangler.toml
+# The site itself is on GitHub Pages at https://seo.falsewinger.com (CNAME in the repo root).
+# Deployed by .github/workflows/deploy.yml, which also finds or creates the D1 database.
 name = "kit-api"
 main = "kit-worker.js"
-compatibility_date = "2026-11-01"
+compatibility_date = "2026-11-10"
+workers_dev = true
 
-# Extra allowed browser origins, comma-separated (the defaults are in kit-worker.js).
+# Custom domain. Cloudflare creates the DNS record, as long as falsewinger.com is on the same account.
+routes = [{ pattern = "seo-api.falsewinger.com", custom_domain = true }]
+
+[observability]
+enabled = true
+
+# Extra allowed browser origins, comma-separated (defaults are in kit-worker.js).
 [vars]
 ALLOWED_ORIGINS = ""
 
-# Optional: D1 for audit history and shared rate limits. Without it, history stays in the browser
-# and rate limits are per-isolate. Create with `npx wrangler d1 create kit-audits`, then uncomment:
+# The D1 binding (DB -> kit-audits) is added at deploy time by the workflow.
+# To pin a database instead, uncomment and fill in:
 # [[d1_databases]]
 # binding = "DB"
 # database_name = "kit-audits"
-# database_id = "<id from wrangler d1 create>"
-
-# Optional custom domain (the web app expects https://kit-api.falsewinger.com by default):
-# routes = [{ pattern = "kit-api.falsewinger.com", custom_domain = true }]
+# database_id = "REPLACE_WITH_D1_DATABASE_ID"

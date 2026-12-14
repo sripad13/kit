@@ -4,7 +4,7 @@
 // Every check reads server-delivered HTML only and is a heuristic diagnostic, not a ranking or citation prediction.
 
 const DEFAULT_ORIGINS = [
-  "https://kit.falsewinger.com",
+  "https://seo.falsewinger.com",
   "https://studio.falsewinger.com",
   "https://sripad13.github.io",
   "http://localhost:8788",
@@ -14,9 +14,9 @@ function allowedOrigins(env) {
   const extra = String(env?.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
   return new Set([...DEFAULT_ORIGINS, ...extra]);
 }
-function cors(origin, env) {
+function cors(origin, env, self = "") {
   return {
-    "Access-Control-Allow-Origin": allowedOrigins(env).has(origin) ? origin : "null",
+    "Access-Control-Allow-Origin": allowedOrigins(env).has(origin) || origin === self ? origin : "null",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, CF-Access-Jwt-Assertion",
     "Vary": "Origin"
@@ -752,6 +752,7 @@ export default {
     const origin = request.headers.get("Origin") || "";
     const url = new URL(request.url);
     const allowed = allowedOrigins(env);
+    allowed.add(url.origin); // pages served by this Worker call the API on the same origin
     if (request.method === "OPTIONS") {
       if (!allowed.has(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: cors(origin, env) });
