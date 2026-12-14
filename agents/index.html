@@ -11,8 +11,9 @@
 <link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
-<script src="/assets/cw/citewise.js?v=20261214-2"></script>
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
+<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .layer{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -75,7 +76,7 @@
           </div>
         </div>
         <div class="scale" id="scale" aria-label="Grade scale"></div>
-        <div class="actions"><button class="btn btn-sm" id="exportBtn" type="button" disabled>Download report</button><a class="btn btn-sm" id="fullLink" href="/">See all four scores</a></div>
+        <div class="actions"><button class="btn btn-sm" id="exportBtn" type="button" disabled>Download PDF</button><a class="btn btn-sm" id="fullLink" href="/">See all four scores</a></div>
       </div>
       <div class="layers" id="layers"></div>
       <div class="split">
@@ -121,7 +122,20 @@ async function run(raw) {
   finally { $('scanBtn').disabled = false; }
 }
 $('form').addEventListener('submit', e => { e.preventDefault(); run($('url').value); });
-$('exportBtn').addEventListener('click', () => current && CW.download(current, 'citewise-agents-' + CW.host(current.url) + '.json'));
+$('exportBtn').addEventListener('click', () => {
+  if (!current) return;
+  const r = current;
+  CW.pdf.download({
+    kind: 'Agent readiness report', title: 'Can AI agents use this site?', subject: r.url, date: r.audited_at,
+    score: { value: r.score, grade: r.grade, verdict: r.grade_label, note: r.checks.filter(c => c.ok).length + ' of ' + r.checks.length + ' checks pass. Grades: A+ 95+, A 86+, B 70+, C 48+, D 28+, F below.' },
+    tiles: ORDER.map(k => { const l = r.layers[k]; return { label: l.label, value: l.points, suffix: '/' + l.weight, bar: l.percent, note: l.passed + ' of ' + l.total + ' checks pass' }; }),
+    sections: [
+      { type: 'fixes', title: 'Fix these first', sub: 'Most points first', items: r.fixes.map(f => ({ title: f.name, text: f.fix, tag: '+' + f.impact + ' pts' })), empty: 'Every check passed.' },
+      { type: 'checks', title: 'All checks', sub: r.checks.filter(c => c.ok).length + ' of ' + r.checks.length + ' pass', groups: ORDER.map(k => ({ title: r.layers[k].label + ' · ' + r.layers[k].passed + '/' + r.layers[k].total, items: r.checks.filter(c => c.layer === k).map(c => ({ ok: c.ok, title: c.name, text: c.detail })) })) },
+      { type: 'notes', title: 'How this was checked', items: ['Checks read the HTML the page serves and its public files (robots.txt, llms.txt, OpenAPI, MCP, OAuth, security.txt). Citewise does not run a live agent through the site.'] }
+    ]
+  }, 'citewise-agents-' + CW.host(r.url) + '.pdf', $('exportBtn'));
+});
 const q = new URLSearchParams(location.search).get('url'); if (q) { $('url').value = q; run(q); }
 </script>
 </body>

@@ -11,8 +11,9 @@
 <link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
-<script src="/assets/cw/citewise.js?v=20261214-2"></script>
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
+<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .cats2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
 @media (max-width:980px){.cats2{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -58,7 +59,7 @@
   <section class="cw-section" id="report" hidden aria-labelledby="sTitle">
     <div class="cw-wrap cw-stack">
       <div class="card">
-        <div class="card-head"><span class="mono small muted" id="date"></span><button class="btn btn-sm" id="export" type="button" disabled>Download report</button></div>
+        <div class="card-head"><span class="mono small muted" id="date"></span><button class="btn btn-sm" id="export" type="button" disabled>Download PDF</button></div>
         <div class="score-hero"><div class="score-num" id="score">–</div><div><h2 class="score-verdict" id="sTitle">–</h2><p class="muted" id="sSummary" style="margin:0"></p></div></div>
       </div>
       <div class="grid-4 stats" id="stats"></div>
@@ -108,7 +109,21 @@ async function run() {
   finally { $('run').disabled = false; }
 }
 $('form').addEventListener('submit', e => { e.preventDefault(); run(); });
-$('export').addEventListener('click', () => current && CW.download(current, 'citewise-site-' + (current.hostname || 'site') + '.json'));
+$('export').addEventListener('click', () => {
+  if (!current) return;
+  const r = current, pages = [...r.pages].sort((a, b) => a.score - b.score), sk = r.skipped_pages || [];
+  CW.pdf.download({
+    kind: 'Site crawl report', title: 'Site crawl: ' + (r.hostname || ''), subject: r.url, date: r.audited_at,
+    score: { value: r.score, verdict: r.score >= 85 ? 'Strong across the site' : r.score >= 65 ? 'Solid, with weak spots' : 'Gaps across many pages', note: r.pages_crawled + ' pages scored from ' + r.pages_discovered + ' found in the sitemap.' },
+    tiles: [{ label: 'Pages scored', value: r.pages_crawled, max: false }, { label: 'Found in sitemap', value: r.pages_discovered, max: false }, { label: 'Checks to review', value: r.warning_count, max: false }, { label: 'Skipped', value: sk.length, max: false }],
+    sections: [
+      { type: 'meters', title: 'Across the site', items: r.categories.map(c => ({ label: c.label, score: c.score, note: c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% weight' })) },
+      { type: 'table', title: 'Pages, weakest first', sub: pages.length + ' pages · limit ' + r.page_limit, columns: ['Page', 'Score', 'Issues', 'Words', 'HTTP'], widths: [.6, .1, .1, .1, .1], rows: pages.map(p => [{ text: p.title || p.url, sub: p.url, bold: true }, { text: String(p.score), tone: CW.pdf.toneOf(p.score), bold: true }, String(p.warning_count), String(p.word_count), String(p.status)]) },
+      (r.crawler_summary || []).length && { type: 'chips', title: 'AI crawlers', sub: 'Checked on the homepage', items: r.crawler_summary.map(c => ({ label: c.name, tone: c.status === 'pass' ? 'pass' : 'fail' })) },
+      { type: 'notes', title: 'Skipped and limits', items: (sk.length ? sk.map(x => x.url + ': ' + x.reason) : ['No pages were skipped.']).concat(r.limitations || []) }
+    ]
+  }, 'citewise-site-' + (r.hostname || 'site') + '.pdf', $('export'));
+});
 const q = new URLSearchParams(location.search).get('url'); if (q) { $('url').value = q; run(); }
 </script>
 </body>

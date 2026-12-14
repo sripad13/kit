@@ -12,8 +12,9 @@
 <link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
-<script src="/assets/cw/citewise.js?v=20261214-2"></script>
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
+<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .how{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .how a.card{display:flex;flex-direction:column;gap:10px;min-height:230px}
@@ -83,7 +84,7 @@
         </div>
         <div class="actions" style="margin:0">
           <button class="btn btn-sm" id="rerun" type="button">Run again</button>
-          <button class="btn btn-sm" id="export" type="button" disabled>Download report</button>
+          <button class="btn btn-sm" id="export" type="button" disabled>Download PDF</button>
         </div>
       </div>
       <div class="grid-4" id="tiles"></div>
@@ -202,6 +203,7 @@ function render(r) {
   (r.ai?.checks || []).filter(c => c.status !== 'pass' && c.category !== 'crawler').forEach(c => fixes.push({ w: ['html', 'files', 'structured'].includes(c.category) ? 2.4 : 1.6, name: c.label, text: c.detail, tag: 'AI search', href: AREAS[2].href(r.url) }));
   const seen = new Set();
   const top = fixes.sort((a, b) => b.w - a.w).filter(f => { const k = f.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+  r.top = top; r.fixTotal = fixes.length;
   $('fixCount').textContent = fixes.length ? 'Top ' + top.length + ' of ' + fixes.length + ' issues' : '';
   $('fixes').innerHTML = top.length ? top.map(f => '<div class="fixrow"><div><b>' + CW.esc(f.name) + '</b><p>' + CW.esc(f.text) + '</p></div><a class="tag" href="' + f.href + '">' + f.tag + '</a></div>').join('') : '<div class="empty">' + (r.page || r.agent || r.ai ? 'Nothing failed. Keep checking after big changes.' : 'No results to rank.') + '</div>';
 
@@ -252,7 +254,23 @@ async function run(raw) {
 }
 $('form').addEventListener('submit', e => { e.preventDefault(); run($('url').value); });
 $('rerun').addEventListener('click', () => current && run(current.url));
-$('export').addEventListener('click', () => current && CW.download(current, 'citewise-' + CW.host(current.url) + '.json'));
+$('export').addEventListener('click', () => {
+  if (!current) return;
+  const r = current, o = overallOf(r), crawlers = r.ai?.crawlers || [];
+  const tileOf = (label, v, note) => ({ label, value: typeof v === 'number' ? v : '–', suffix: typeof v === 'number' ? '/100' : '', note });
+  CW.pdf.download({
+    kind: 'Overview report', title: 'Search, answers, citations and agents', subject: r.url, date: r.at,
+    score: { value: o ?? '–', verdict: verdict(o), note: 'The average of the four scores below.' },
+    tiles: [tileOf('Search', r.page?.scores?.seo, 'Titles, indexing, structure'), tileOf('Answers', r.page?.scores?.aeo, 'Questions, direct answers'), tileOf('Citations', r.page?.scores?.geo, 'Author, dates, sources'), tileOf('Agents', r.agent?.score, r.agent ? 'Grade ' + r.agent.grade + ' · ' + r.agent.grade_label : 'Not available')],
+    sections: [
+      { type: 'fixes', title: 'Fix these first', sub: r.fixTotal ? 'Top ' + (r.top || []).length + ' of ' + r.fixTotal + ' issues' : '', items: (r.top || []).map(f => ({ title: f.name, text: f.text, tag: f.tag })), empty: 'Nothing failed.' },
+      crawlers.length && { type: 'chips', title: 'AI crawlers', sub: crawlers.filter(c => c.status === 'pass').length + ' of ' + crawlers.length + ' can read this page', items: crawlers.map(c => ({ label: c.name, tone: c.status === 'pass' ? 'pass' : 'fail' })) },
+      r.ai && { type: 'facts', title: 'Site files', items: [['robots.txt', r.ai.robots?.available ? 'Found' : 'Missing'], ['Sitemap', r.ai.files?.sitemap_available ? 'Found' : 'Missing'], ['llms.txt', r.ai.files?.llms_available ? 'Found' : 'Missing']] },
+      Object.keys(r.errors).length && { type: 'notes', title: 'Checks that did not finish', items: Object.values(r.errors) },
+      { type: 'notes', title: 'Full reports', items: ['Page check: seo.falsewinger.com/optimize/?url=' + r.url, 'AI search: seo.falsewinger.com/audit/?url=' + r.url, 'Agents: seo.falsewinger.com/agents/?url=' + r.url] }
+    ]
+  }, 'citewise-' + CW.host(r.url) + '.pdf', $('export'));
+});
 $('clearSites').addEventListener('click', () => { CW.store.del(SITES_KEY); renderSites(); });
 renderSites();
 const q = new URLSearchParams(location.search).get('url');

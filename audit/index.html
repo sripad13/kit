@@ -11,8 +11,9 @@
 <link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
-<script src="/assets/cw/citewise.js?v=20261214-2"></script>
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
+<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .facts{display:grid;gap:0}
 .facts div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14.5px}
@@ -65,7 +66,7 @@
   <section class="cw-section" id="report" hidden aria-labelledby="scoreTitle">
     <div class="cw-wrap cw-stack">
       <div class="card">
-        <div class="card-head"><span class="mono small muted" id="reportUrl"></span><div class="actions" style="margin:0"><button class="btn btn-sm" id="rescanBtn" type="button">Run again</button><button class="btn btn-sm" id="exportBtn" type="button" disabled>Download report</button></div></div>
+        <div class="card-head"><span class="mono small muted" id="reportUrl"></span><div class="actions" style="margin:0"><button class="btn btn-sm" id="rescanBtn" type="button">Run again</button><button class="btn btn-sm" id="exportBtn" type="button" disabled>Download PDF</button></div></div>
         <div class="score-hero">
           <div class="score-num" id="scoreValue">–</div>
           <div><h2 class="score-verdict" id="scoreTitle">–</h2><p class="muted" id="scoreSummary" style="margin:0"></p></div>
@@ -131,6 +132,7 @@ function render(r) {
   const groups = {};
   r.checks.filter(c => c.status !== 'pass').forEach(c => (groups[c.category] = groups[c.category] || []).push(c.label));
   const recs = Object.keys(groups).sort((a, b) => (order[a] || 9) - (order[b] || 9));
+  r.recs = recs.map(cat => ({ title: TITLES[cat] || cat, text: ADVICE[cat] || '', extra: 'Failing: ' + groups[cat].join(', '), tag: groups[cat].length + (groups[cat].length === 1 ? ' check' : ' checks') }));
   $('recommendations').innerHTML = recs.length ? recs.map(cat => '<div class="fixrow"><div><b>' + CW.esc(TITLES[cat] || cat) + '</b><p>' + CW.esc(ADVICE[cat] || '') + '</p><p class="small"><strong>Failing:</strong> ' + CW.esc(groups[cat].join(', ')) + '</p></div><span class="tag">' + groups[cat].length + ' ' + (groups[cat].length === 1 ? 'check' : 'checks') + '</span></div>').join('') : '<div class="empty">Nothing failed. Check again after big changes.</div>';
   $('crawlerSummary').textContent = ok + ' of ' + crawlers.length + ' can read this page';
   $('crawlerRows').innerHTML = crawlers.map(c => '<tr><td><b>' + CW.esc(c.name) + '</b></td><td>' + (!c.robots_allowed ? 'Blocked' : CW.esc(c.robots_rule)) + '</td><td class="mono hide-sm">' + CW.esc(c.http_status ?? '–') + '</td><td><span class="pill tone-' + (c.status === 'pass' ? 'pass' : 'fail') + '">' + (c.status === 'pass' ? 'Can read' : 'Blocked') + '</span></td></tr>').join('');
@@ -160,7 +162,26 @@ async function run(raw) {
 }
 $('scanForm').addEventListener('submit', e => { e.preventDefault(); run($('siteUrl').value); });
 $('rescanBtn').addEventListener('click', () => currentUrl && run(currentUrl));
-$('exportBtn').addEventListener('click', () => current && CW.download(current, 'citewise-ai-search-' + (current.hostname || 'site') + '.json'));
+$('exportBtn').addEventListener('click', () => {
+  if (!current) return;
+  const r = current, crawlers = r.crawlers || [], ok = crawlers.filter(c => c.status === 'pass').length;
+  const labels = Object.fromEntries(r.categories.map(c => [c.id, c.label]));
+  const verdictText = r.score >= 85 ? 'AI search can read and quote this page' : r.score >= 65 ? 'Readable, with gaps to close' : 'AI search will struggle with this page';
+  const schema = r.checks.find(c => c.label === 'Recognised schema types')?.detail || 'None found';
+  CW.pdf.download({
+    kind: 'AI search report', title: 'Can AI search read and quote this page?', subject: r.url, date: r.audited_at,
+    score: { value: r.score, verdict: verdictText, note: r.passed_count + ' of ' + r.checks_count + ' checks pass. A weighted diagnostic, not a count of real citations.' },
+    tiles: [{ label: 'Checks passed', value: r.passed_count, suffix: '/' + r.checks_count, max: false }, { label: 'Crawlers allowed', value: ok, suffix: '/' + crawlers.length, max: false }, { label: 'Words in HTML', value: Number(r.word_count || 0).toLocaleString() }, { label: 'Response time', value: r.response_time_ms, suffix: 'ms', max: false }],
+    sections: [
+      { type: 'meters', title: 'Category scores', sub: r.checks_count + ' checks · ' + r.categories.length + ' categories', items: r.categories.map(c => ({ label: c.label, score: c.score, note: c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% of the score' })) },
+      { type: 'fixes', title: 'Fix these first', sub: 'From failed checks', items: r.recs || [], empty: 'Nothing failed.' },
+      { type: 'table', title: 'AI crawlers', sub: ok + ' of ' + crawlers.length + ' can read this page', columns: ['Crawler', 'robots.txt', 'HTTP', 'Result'], widths: [.3, .38, .12, .2], rows: crawlers.map(c => [{ text: c.name, bold: true }, c.robots_allowed ? c.robots_rule : 'Blocked', String(c.http_status ?? '-'), { text: c.status === 'pass' ? 'Can read' : 'Blocked', tone: c.status === 'pass' ? 'pass' : 'fail', bold: true }]) },
+      { type: 'checks', title: 'Every other check', sub: 'Crawlers are listed above', groups: [...new Set(r.checks.map(c => c.category))].filter(cat => cat !== 'crawler').map(cat => ({ title: labels[cat] || cat, items: r.checks.filter(c => c.category === cat).map(c => ({ ok: c.status === 'pass', title: c.label, text: c.detail })) })) },
+      { type: 'facts', title: 'Page', items: [['Site', r.hostname], ['Title', r.title || 'No title found'], ['Words', Number(r.word_count || 0).toLocaleString()], ['Schema', schema], ['robots.txt', r.robots?.available ? 'Found' : 'Missing'], ['Sitemap', r.files?.sitemap_available ? 'Found' : 'Missing'], ['llms.txt', r.files?.llms_available ? 'Found' : 'Missing']] },
+      { type: 'notes', title: 'Limits', items: r.limitations || [] }
+    ]
+  }, 'citewise-ai-search-' + (r.hostname || 'site') + '.pdf', $('exportBtn'));
+});
 const q = new URLSearchParams(location.search).get('url'); if (q) { $('siteUrl').value = q; run(q); }
 </script>
 </body>

@@ -11,8 +11,9 @@
 <link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
-<script src="/assets/cw/citewise.js?v=20261214-2"></script>
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
+<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .cw-hero .seg{margin-top:24px}
 /* Draft editor */
@@ -220,9 +221,10 @@ function categorySection(group){
   +(passed.length?'<details class="psi-passed"><summary>Passed audits ('+passed.length+')</summary>'+passed.map(auditRow).join('')+'</details>':'')
   +'</section>';
 }
-function renderReport({meta,groups,metrics,serp}){
+function renderReport({meta,groups,metrics,serp,subject,draft}){
  const report=$('#report');
- report.innerHTML='<div class="psi-meta">'+meta+'</div>'
+ window.__cwLast={groups,metrics,serp,subject,draft,at:new Date().toISOString()};
+ report.innerHTML='<div class="psi-meta">'+meta+'<button class="btn btn-sm" id="pdfBtn" type="button" style="margin-left:auto">Download PDF</button></div>'
   +'<div class="psi-gauges">'+groups.map(g=>gauge(g.score,g.label,'#cat-'+g.id)).join('')+'</div>'
   +'<div class="psi-legend"><span><i class="psi-icon fail"></i>0–49</span><span><i class="psi-icon avg"></i>50–89</span><span><i class="psi-icon pass"></i>90–100</span></div>'
   +'<div class="psi-overview"><div class="psi-box"><h3>Page details</h3><div class="psi-metrics">'+metrics.map(([k,v])=>'<div><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+'</div></div>'
@@ -230,6 +232,20 @@ function renderReport({meta,groups,metrics,serp}){
   +groups.map(categorySection).join('');
  report.hidden=false;
 }
+document.addEventListener('click',e=>{
+ if(!e.target.closest('#pdfBtn')||!window.__cwLast)return;
+ const r=window.__cwLast,avg=Math.round(r.groups.reduce((n,g)=>n+g.score,0)/r.groups.length);
+ CW.pdf.download({
+  kind:'Page check report',title:r.draft?'Draft page check':'How this page reads to search',subject:r.subject,date:r.at,
+  score:{value:avg,verdict:avg>=90?'In good shape for search':avg>=50?'Solid, with fixes to make':'Needs work before it can compete',note:'The average of the '+r.groups.length+' scores below.'},
+  tiles:r.groups.map(g=>({label:g.label,value:g.score,suffix:'/100',note:g.checks.filter(c=>c.ok).length+' of '+g.checks.length+' pass'})),
+  sections:[
+   {type:'facts',title:'Page details',items:r.metrics.map(([k,v])=>[k,String(v)])},
+   {type:'facts',title:'Search preview',items:[['Address',r.serp.url],['Title',r.serp.title],['Description',r.serp.description],['Lengths',r.serp.note]]},
+   ...r.groups.map(g=>({type:'checks',title:g.label+' · '+g.score+'/100',sub:g.desc,groups:[{items:[...g.checks].sort((a,b)=>a.ok-b.ok).map(c=>({tone:c.ok?'pass':c.severity==='high'?'fail':'warn',title:c.name+(c.tag?'  ['+c.tag+']':''),text:c.detail+(!c.ok&&c.fix?' Fix: '+c.fix:'')}))}]}))
+  ]
+ },'citewise-page-check-'+(r.draft?'draft':CW.host(r.subject))+'.pdf',e.target.closest('#pdfBtn'));
+});
 function setStatus(html,isError){const s=$('#status');s.className='cw-status'+(isError?' error':'');s.innerHTML=html}
 
 /* ---------- Live page ---------- */
@@ -258,7 +274,7 @@ async function analysePublicUrl(raw){
   let path='';try{const u=new URL(data.url);path=u.hostname+(u.pathname!=='/'?' › '+u.pathname.split('/').filter(Boolean).join(' › '):'')}catch{}
   renderReport({
    meta:'<a href="'+esc(data.url)+'" target="_blank" rel="noopener noreferrer">'+esc(data.url)+'</a><span>HTTP '+esc(data.status)+'</span><span>'+esc(new Date(data.auditedAt||Date.now()).toLocaleString())+'</span>',
-   groups,
+   groups,subject:data.url,
    metrics:[['Words',Number(data.wordCount||0).toLocaleString()],['Headings',Number(data.headingCount||0)],['Images missing alt',Number(m.imagesMissingAlt||0)+' of '+Number(m.images||0)],['Internal / external links',Number(m.internalLinks||0)+' / '+Number(m.externalLinks||0)],['Schema types',(data.schemaTypes||[]).join(', ')||'None'],['Valid JSON-LD blocks',Number(m.validJsonLdBlocks||0)]],
    serp:{url:path,title:data.title||'No title found',description:data.metaDescription||'No meta description found',note:(data.title||'').length+' title characters · '+(data.metaDescription||'').length+' description characters'}
   });
@@ -320,7 +336,7 @@ function checkDraft(){
  ].map(g=>({...g,score:scoreOf(g.checks)}));
  renderReport({
   meta:'<span>Draft check</span><span>'+esc(new Date().toLocaleString())+'</span>',
-  groups,
+  groups,subject:d.title||'Untitled draft',draft:true,
   metrics:[['Words',d.words.toLocaleString()],['Headings',d.headings],['Keyword density',d.kw?d.density.toFixed(2)+'%':'—'],['Paragraphs',d.paragraphs.length]],
   serp:{url:'yoursite.com › '+(d.slug||'article'),title:d.title||'Your SEO title will appear here',description:d.meta||'Your meta description will appear here.',note:d.title.length+' title characters · '+d.meta.length+' description characters'}
  });

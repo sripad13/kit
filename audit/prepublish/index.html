@@ -11,8 +11,9 @@
 <link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-2">
-<script src="/assets/cw/citewise.js?v=20261214-2"></script>
+<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
+<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .work{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
 .work .sticky{position:sticky;top:88px}
@@ -61,7 +62,7 @@
           </div>
           <div class="card"><div class="card-head"><h2>Checks</h2><span class="sub">Needs work first</span></div><div class="checks" id="checks"></div></div>
           <div class="card"><div class="card-head"><h2>NewsArticle JSON-LD</h2></div><pre class="code" id="schema"></pre>
-            <div class="actions"><button class="btn btn-sm btn-ink" id="copy" type="button">Copy JSON-LD</button><button class="btn btn-sm" id="download" type="button">Download report</button></div></div>
+            <div class="actions"><button class="btn btn-sm btn-ink" id="copy" type="button">Copy JSON-LD</button><button class="btn btn-sm" id="download" type="button">Download PDF</button></div></div>
         </div>
       </div>
     </div>
@@ -93,7 +94,20 @@ $('form').addEventListener('submit', async e => {
   finally { $('run').disabled = false; }
 });
 $('copy').addEventListener('click', () => { if (!current) return; navigator.clipboard?.writeText(JSON.stringify(current.suggested_jsonld, null, 2)).then(() => CW.status('#status', 'JSON-LD copied.')).catch(() => CW.status('#status', 'Copy failed. Select the code and copy it by hand.', 'error')); });
-$('download').addEventListener('click', () => current && CW.download(current, 'citewise-draft-check.json'));
+$('download').addEventListener('click', () => {
+  if (!current) return;
+  const r = current, checks = [...r.checks].sort((a, b) => (a.status === 'pass') - (b.status === 'pass'));
+  CW.pdf.download({
+    kind: 'Draft check report', title: 'Draft check', subject: $('title').value.trim(), date: r.audited_at,
+    score: { value: r.score, verdict: r.score >= 85 ? 'Ready to publish' : r.score >= 65 ? 'A few changes first' : 'Needs work before it goes live', note: r.passed_count + ' of ' + r.checks_count + ' checks pass · ' + r.word_count + ' words' },
+    sections: [
+      { type: 'meters', title: 'Scores', items: r.categories.map(c => ({ label: c.label, score: c.score, note: c.passed + ' of ' + c.total + ' pass' })) },
+      { type: 'checks', title: 'Checks', sub: 'Needs work first', groups: [{ items: checks.map(c => ({ tone: c.status === 'pass' ? 'pass' : 'warn', title: c.label, text: c.detail })) }] },
+      { type: 'code', title: 'NewsArticle JSON-LD', sub: 'Paste into the page head', text: JSON.stringify(r.suggested_jsonld, null, 2) },
+      { type: 'notes', title: 'Limits', items: r.limitations || [] }
+    ]
+  }, 'citewise-draft-check.pdf', $('download'));
+});
 </script>
 </body>
 </html>
