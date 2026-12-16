@@ -1,4 +1,4 @@
-# Citewise
+# Citewize
 
 Check how search engines, answer engines, AI citations and AI agents read a site. Live at **https://seo.falsewinger.com**.
 
@@ -17,15 +17,15 @@ Check how search engines, answer engines, AI citations and AI agents read a site
 
 ```
 index.html, optimize/, audit/, agents/   the site (GitHub Pages, CNAME seo.falsewinger.com)
-assets/cw/    citewise.css (design system) and citewise.js (header, footer, API settings, helpers)
-brand/        Citewise mark and logo
+assets/cw/    citewize.css (design system) and citewize.js (header, footer, API settings, helpers)
+brand/        Citewize mark and logo
 worker/       API Worker (kit-worker.js, wrangler.toml, schema.sql) at https://seo-api.falsewinger.com
 tests/        node --test, no network needed
 ```
 
 ## Design
 
-Signal vermilion `#FF4B1F` on warm paper `#FBF8F3`, ink `#16120F`. Type: Bricolage Grotesque (display), Instrument Sans (text), JetBrains Mono (data). Every page uses the same header, hero band, cards, score, check and fix components from `assets/cw/citewise.css`.
+Signal vermilion `#FF4B1F` on warm paper `#FBF8F3`, ink `#16120F`. Type: Bricolage Grotesque (display), Instrument Sans (text), JetBrains Mono (data). Every page uses the same header, hero band, cards, score, check and fix components from `assets/cw/citewize.css`.
 
 ## Running locally
 
@@ -65,3 +65,33 @@ History stores URL, score, grade and date only, never fails a check, and drops r
 Fetches reject private, local and IP-literal hosts and non-standard ports, and do not follow redirects. Scores are heuristics on server-delivered HTML; they do not measure rankings, citations, indexing or facts.
 
 See `NOTICE` for third-party licence terms.
+
+## Free and Premium
+
+The split is not enforced yet. Accounts exist, but there are no payments, so every tool still works for everyone.
+
+| Free | Premium |
+|---|---|
+| Four scores for any public address | Branded PDF report from every tool |
+| Page check for one live page or a draft, with ranked fixes | Full site crawl across the sitemap (up to 20 pages today) |
+| AI search: 17 crawler probes, robots.txt, sitemap and llms.txt | Content brief, Trust review, Schema and Language tools |
+| Agents grade from A+ to F | Dashboard: watch up to 10 sites, daily re-checks and alerts |
+| Draft check with ready-made JSON-LD | |
+| Recent checks, kept in the browser | |
+
+Before Premium opens: add payments, gate the PDF buttons and the site crawl in `assets/cw/` pages and `worker/kit-worker.js`, and set prices on the landing page.
+
+## Accounts and the dashboard
+
+`/dashboard/` lets a signed-in user watch up to 10 sites. The Worker re-checks them once a day (cron `0 6 * * *`, see `worker/wrangler.toml`), oldest check first, 8 sites per run, and raises an alert when the Search or Answers score falls by 5 points or more.
+
+- **Sign-in:** Google only (`openid email`). `worker/workspace.js` holds the flow. The session cookie is random and HttpOnly; the database stores only its SHA-256 hash. Sessions last 30 days.
+- **Setup (once):** in Google Cloud, create an OAuth client (web application) and add this redirect URI: `https://seo-api.falsewinger.com/api/auth/google/callback`. Then add the repository secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The deploy workflow copies them into the Worker. Until they are set, sign-in reports that it is not set up yet.
+- **Data kept:** the user's email, their session hashes, the watched URLs, and each check's Search and Answers scores with alerts. Full reports are not stored.
+- **Limits:** the scheduled run checks the Page check only (Search and Answers), to stay within the free plan's subrequest limit. Agents and AI crawler probes run on demand.
+- **Email and Slack alerts** are not sent yet. Alerts appear on the dashboard.
+- **Ownership:** every site and alert query is scoped to the signed-in user (covered by `tests/workspace.test.mjs`).
+
+## AI crawler coverage on site crawls
+
+Every crawled page lists the AI crawlers that its robots.txt rules block (`ai_blocked` on each page, `crawler_coverage` for the site). These come from robots.txt only: sub-pages are not probed live, so a server that blocks bots on those pages is not seen. The score is unchanged.

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · Citewize</title>
+<meta name="description" content="Watch your sites in one place. See scores over time and get an alert when a score falls.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FF4B1F">
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261216-1">
+<script src="/assets/cw/citewize.js?v=20261216-1"></script>
+<style>
+.site-table td:first-child{font-weight:700;word-break:break-all}
+.site-table .num{font:700 15px/1 var(--mono)}
+.site-table .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.alert{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.alert:first-child{border-top:0}
+.alert .dot{width:10px;height:10px;border-radius:50%;background:var(--fail);margin-top:6px}
+.alert.read .dot{background:var(--line)}
+.alert p{margin:0}
+.alert small{color:var(--muted);font:500 12.5px/1.4 var(--mono)}
+.addrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.addrow .cw-input{flex:1 1 280px}
+.signin{display:grid;gap:16px;justify-items:start}
+.hidden-block{display:none}
+@media (max-width:640px){
+  .site-table thead{display:none}
+  .site-table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .site-table tr:last-child{border-bottom:0}
+  .site-table td{border:0;padding:0}
+  .site-table td:first-child{grid-column:1/-1}
+  .site-table td[data-l]::before{content:attr(data-l);display:block;font:600 10.5px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .site-table td.acts{grid-column:1/-1;justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="cw-hero compact" aria-labelledby="dashTitle">
+    <div class="cw-wrap">
+      <span class="cw-eyebrow">Dashboard</span>
+      <h1 class="cw-title" id="dashTitle">Your sites</h1>
+      <p class="cw-lede">Watch up to 10 sites. Citewize re-checks them every day and tells you when a score falls.</p>
+      <div class="cw-status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="cw-section" id="signedOut" hidden aria-labelledby="signinTitle">
+    <div class="cw-wrap">
+      <div class="card signin">
+        <h2 class="cw-h2" id="signinTitle" style="margin:0">Sign in to watch your sites</h2>
+        <p class="muted" style="margin:0;max-width:60ch">Use the Google account you want to keep your sites under. We keep your email address and the sites you add. Single checks on the other pages stay free and need no sign-in.</p>
+        <a class="btn btn-ink" id="signinBtn" href="#">Sign in with Google</a>
+        <p class="muted small" id="signinNote" style="margin:0"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cw-section" id="signedIn" hidden aria-labelledby="addTitle">
+    <div class="cw-wrap cw-stack">
+      <div class="cw-sectionhead">
+        <div><p class="muted" style="margin:0">Signed in as <b id="who"></b></p></div>
+        <button class="btn btn-sm" id="signout" type="button">Sign out</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2 id="addTitle">Watch a site</h2><span class="sub" id="siteCount"></span></div>
+        <form class="addrow" id="addForm" novalidate>
+          <label class="sr-only" for="addUrl">Website or page URL</label>
+          <input class="cw-input" id="addUrl" type="text" inputmode="url" autocomplete="url" placeholder="yoursite.com">
+          <button class="btn btn-ink" type="submit" id="addBtn">Watch site</button>
+        </form>
+        <p class="muted small" style="margin:10px 0 0">The first check runs straight away. Checks run again every day, around 06:00 UTC.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Sites</h2><span class="sub" id="listNote"></span></div>
+        <div class="tablewrap"><table class="cw-table site-table"><thead><tr><th>Site</th><th>Last checked</th><th>Search</th><th>Answers</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="sites"></tbody></table></div>
+        <p class="empty" id="noSites" hidden>No sites yet. Add one above.</p>
+      </div>
+
+      <div class="card" id="historyCard" hidden>
+        <div class="card-head"><h2 id="historyTitle">History</h2><span class="sub" id="historyNote"></span></div>
+        <div class="tablewrap"><table class="cw-table"><thead><tr><th>Checked</th><th>Search</th><th>Answers</th></tr></thead><tbody id="history"></tbody></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Alerts</h2><button class="btn btn-sm" id="markRead" type="button">Mark all read</button></div>
+        <div id="alerts"><p class="empty">No alerts yet. You will see one here when a score falls by 5 points or more.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let sitesById = {};
+let viewing = null;
+
+const score = v => typeof v === 'number' ? '<span class="num" style="color:var(--' + CW.tone(v) + ')">' + v + '</span>' : '<span class="muted">–</span>';
+const when = iso => iso ? new Date(iso).toLocaleString() : 'Not yet';
+
+function showSignedOut(note) {
+  $('signedIn').hidden = true;
+  $('signedOut').hidden = false;
+  $('signinBtn').href = CW.apiBase() + '/api/auth/google';
+  $('signinNote').textContent = note || '';
+  if (note) $('signinBtn').removeAttribute('aria-disabled');
+}
+
+async function load() {
+  let me;
+  try {
+    me = await CW.call('GET', '/api/me');
+  } catch (error) {
+    if (error.status === 401) return showSignedOut();
+    return showSignedOut(error.message);
+  }
+  $('who').textContent = me.email;
+  $('signedOut').hidden = true;
+  $('signedIn').hidden = false;
+  await refresh();
+}
+
+async function refresh() {
+  const data = await CW.call('GET', '/api/sites');
+  sitesById = Object.fromEntries(data.sites.map(s => [s.id, s]));
+  $('siteCount').textContent = data.sites.length + ' of 10';
+  $('noSites').hidden = data.sites.length > 0;
+  $('sites').innerHTML = data.sites.map(s =>
+    '<tr><td>' + CW.esc(CW.host(s.url)) + '<div class="muted small">' + CW.esc(s.url) + '</div></td>'
+    + '<td data-l="Last checked" class="small">' + CW.esc(when(s.last_checked_at)) + '</td>'
+    + '<td data-l="Search">' + score(s.seo) + '</td><td data-l="Answers">' + score(s.aeo) + '</td>'
+    + '<td class="acts"><button class="btn btn-sm" type="button" data-act="check" data-id="' + s.id + '">Check now</button>'
+    + '<button class="btn btn-sm" type="button" data-act="history" data-id="' + s.id + '">History</button>'
+    + '<button class="btn btn-sm" type="button" data-act="remove" data-id="' + s.id + '">Remove</button></td></tr>').join('');
+  $('alerts').innerHTML = data.alerts.length
+    ? data.alerts.map(a => '<div class="alert' + (a.read_at ? ' read' : '') + '"><span class="dot" aria-hidden="true"></span><div><p>' + CW.esc(a.message) + '</p><small>' + CW.esc(CW.host(a.url)) + ' · ' + CW.esc(when(a.created_at)) + '</small></div><span class="pill">' + (a.read_at ? 'Read' : 'New') + '</span></div>').join('')
+    : '<p class="empty">No alerts yet. You will see one here when a score falls by 5 points or more.</p>';
+  if (viewing && sitesById[viewing]) await showHistory(viewing); else if (viewing) { viewing = null; $('historyCard').hidden = true; }
+}
+
+async function showHistory(id) {
+  viewing = id;
+  const data = await CW.call('GET', '/api/sites/' + id);
+  $('historyCard').hidden = false;
+  $('historyTitle').textContent = 'History: ' + CW.host(data.site.url);
+  $('historyNote').textContent = data.checks.length + ' checks kept';
+  $('history').innerHTML = data.checks.length
+    ? data.checks.map(c => '<tr><td class="small">' + CW.esc(when(c.checked_at)) + '</td><td>' + score(c.seo) + '</td><td>' + score(c.aeo) + '</td></tr>').join('')
+    : '<tr><td colspan="3" class="muted">No checks yet.</td></tr>';
+}
+
+function status(text, kind) { CW.status('#status', text, kind); }
+
+$('addForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const url = CW.normaliseUrl($('addUrl').value);
+  if (!url) { status('Enter a web address, like yoursite.com.', 'error'); $('addUrl').focus(); return; }
+  $('addBtn').disabled = true;
+  status('Adding the site and running its first check…', 'busy');
+  try {
+    const data = await CW.call('POST', '/api/sites', { url });
+    if (data.error) status(data.error, 'error');
+    else status('Watching ' + CW.host(url) + '. First check done.');
+    $('addUrl').value = '';
+    await refresh();
+  } catch (error) {
+    status(error.message, 'error');
+  } finally {
+    $('addBtn').disabled = false;
+  }
+});
+
+$('sites').addEventListener('click', async e => {
+  const button = e.target.closest('[data-act]');
+  if (!button) return;
+  const id = button.dataset.id, act = button.dataset.act;
+  try {
+    if (act === 'history') { await showHistory(id); $('historyCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (act === 'check') {
+      status('Checking ' + CW.host(sitesById[id].url) + '…', 'busy');
+      await CW.call('POST', '/api/sites/' + id + '/check');
+      status('Checked ' + CW.host(sitesById[id].url) + '.');
+      await refresh();
+    }
+    if (act === 'remove') {
+      if (!confirm('Stop watching ' + CW.host(sitesById[id].url) + ' and delete its history and alerts?')) return;
+      await CW.call('DELETE', '/api/sites/' + id);
+      if (viewing === id) viewing = null;
+      status('Removed.');
+      await refresh();
+    }
+  } catch (error) {
+    status(error.message, 'error');
+  }
+});
+
+$('markRead').addEventListener('click', async () => {
+  try { await CW.call('POST', '/api/alerts/read'); await refresh(); } catch (error) { status(error.message, 'error'); }
+});
+
+$('signout').addEventListener('click', async () => {
+  try { await CW.call('POST', '/api/auth/logout'); } catch {}
+  viewing = null;
+  showSignedOut();
+});
+
+const params = new URLSearchParams(location.search);
+if (params.get('auth') === 'failed') status('Google sign-in did not complete. Try again.', 'error');
+if (params.get('signed_in') === '1') status('Signed in.');
+if (params.has('auth') || params.has('signed_in')) history.replaceState(null, '', '/dashboard/');
+load();
+</script>
+</body>
+</html>

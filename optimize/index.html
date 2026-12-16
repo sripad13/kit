@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Page check · Citewise</title>
+<title>Page check · Citewize</title>
 <meta name="description" content="Check one live page or a draft for search: titles, indexing, structure, schema, images, links, answers and citations.">
 <meta name="theme-color" content="#FF4B1F">
-<meta property="og:title" content="Page check · Citewise">
+<meta property="og:title" content="Page check · Citewize">
 <meta property="og:description" content="Four scores for one page or draft, with a search preview and every fix spelled out.">
-<link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
-<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261214-3">
+<script src="/assets/cw/citewize.js?v=20261214-3"></script>
 <script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .cw-hero .seg{margin-top:24px}
@@ -244,7 +244,7 @@ document.addEventListener('click',e=>{
    {type:'facts',title:'Search preview',items:[['Address',r.serp.url],['Title',r.serp.title],['Description',r.serp.description],['Lengths',r.serp.note]]},
    ...r.groups.map(g=>({type:'checks',title:g.label+' · '+g.score+'/100',sub:g.desc,groups:[{items:[...g.checks].sort((a,b)=>a.ok-b.ok).map(c=>({tone:c.ok?'pass':c.severity==='high'?'fail':'warn',title:c.name+(c.tag?'  ['+c.tag+']':''),text:c.detail+(!c.ok&&c.fix?' Fix: '+c.fix:'')}))}]}))
   ]
- },'citewise-page-check-'+(r.draft?'draft':CW.host(r.subject))+'.pdf',e.target.closest('#pdfBtn'));
+ },'citewize-page-check-'+(r.draft?'draft':CW.host(r.subject))+'.pdf',e.target.closest('#pdfBtn'));
 });
 function setStatus(html,isError){const s=$('#status');s.className='cw-status'+(isError?' error':'');s.innerHTML=html}
 
@@ -264,7 +264,7 @@ async function analysePublicUrl(raw){
  setStatus(CW.loader('Checking the page')+'<span>Fetching the page and running the checks…</span>');
  try{
   const response=await fetch(CW.apiBase()+'/api/seo/url-audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:target.href})});
-  const data=await response.json().catch(()=>{throw new Error('The Citewise API returned an unexpected response (HTTP '+response.status+').')});
+  const data=await response.json().catch(()=>{throw new Error('The Citewize API returned an unexpected response (HTTP '+response.status+').')});
   if(!response.ok)throw new Error(data.error||'Could not analyze this page.');
   const groups=URL_GROUPS.map(g=>{
    const checks=g.keys.flatMap(key=>(data.checks?.[key]||[]).map(c=>({...c,tag:CATEGORY_LABELS[key],severity:HIGH.has(key)?'high':'normal'})));

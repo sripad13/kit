@@ -1,4 +1,4 @@
-/* Citewise design system: one file for every page.
+/* Citewize design system: one file for every page.
    Brand: signal vermilion on warm paper, ink type. Display: Bricolage Grotesque. Text: Instrument Sans. Data: JetBrains Mono. */
 :root{
   --brand:#FF4B1F; --brand-deep:#E23A10; --brand-tint:#FFE3D9; --brand-wash:#FFF1EB;
@@ -62,7 +62,7 @@ main > .cw-section:last-child{padding-bottom:clamp(8px,2vw,16px)}
 
 /* ---------- Hero band ---------- */
 .cw-hero{position:relative;overflow:hidden;background:var(--brand);color:var(--ink);padding:clamp(44px,7vw,84px) 0 clamp(40px,6vw,64px);isolation:isolate}
-.cw-hero::after{content:"";position:absolute;right:-2vw;top:-6vw;width:min(46vw,560px);aspect-ratio:1;z-index:-1;opacity:.13;background:url("/brand/citewise-logo.svg") no-repeat center/contain;filter:brightness(0)}
+.cw-hero::after{content:"";position:absolute;right:-2vw;top:-6vw;width:min(46vw,560px);aspect-ratio:1;z-index:-1;opacity:.13;background:url("/brand/citewize-logo.svg") no-repeat center/contain;filter:brightness(0)}
 @media (max-width:760px){.cw-hero::after{top:auto;bottom:-40px;right:-30px;width:190px;opacity:.12}}
 .cw-hero.compact{padding:clamp(36px,5vw,56px) 0 clamp(32px,4vw,44px)}
 .cw-eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}

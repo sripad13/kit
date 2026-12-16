@@ -1,4 +1,4 @@
-/* Citewise shell: header, footer, API settings and shared helpers for every page. */
+/* Citewize shell: header, footer, API settings and shared helpers for every page. */
 (() => {
   const API_KEY = 'cw_api';
   const DEFAULT_API = 'https://seo-api.falsewinger.com';
@@ -10,6 +10,7 @@
 
   const NAV = [
     ['Overview', '/'],
+    ['Dashboard', '/dashboard/'],
     ['Page check', '/optimize/'],
     ['AI search', '/audit/'],
     ['Site crawl', '/audit/site/'],
@@ -26,18 +27,30 @@
     async post(path, body) {
       let res;
       try {
-        res = await fetch(CW.apiBase() + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        res = await fetch(CW.apiBase() + path, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       } catch {
-        throw new Error('Could not reach the Citewise API. Check your connection, or the API address under “API settings” in the footer.');
+        throw new Error('Could not reach the Citewize API. Check your connection, or the API address under “API settings” in the footer.');
       }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'The check failed (HTTP ' + res.status + ').');
       return data;
     },
     async get(path) {
-      const res = await fetch(CW.apiBase() + path);
+      const res = await fetch(CW.apiBase() + path, { credentials: 'include' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Request failed (HTTP ' + res.status + ').');
+      return data;
+    },
+    // Signed-in calls: any method, with the session cookie. Errors carry the HTTP status.
+    async call(method, path, body) {
+      let res;
+      try {
+        res = await fetch(CW.apiBase() + path, { method, credentials: 'include', headers: body === undefined ? {} : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      } catch {
+        throw new Error('Could not reach the Citewize API. Check your connection, or the API address under “API settings” in the footer.');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { const error = new Error(data.error || 'Request failed (HTTP ' + res.status + ').'); error.status = res.status; throw error; }
       return data;
     },
     status(el, text, kind) {
@@ -61,7 +74,7 @@
     const active = NAV.map(([, u]) => u).filter(u => u === '/' ? path === '/' || path === '/index.html' : path.startsWith(u)).sort((a, b) => b.length - a.length)[0];
     const el = document.createElement('header');
     el.className = 'cw-header';
-    el.innerHTML = '<div class="cw-wrap"><a class="cw-brand" href="/" aria-label="Citewise home"><img src="/brand/citewise-mark.svg" alt="" width="34" height="34"><span>citewise</span></a>'
+    el.innerHTML = '<div class="cw-wrap"><a class="cw-brand" href="/" aria-label="Citewize home"><img src="/brand/citewize-mark.svg" alt="" width="34" height="34"><span>citewize</span></a>'
       + '<button class="cw-menu-btn" type="button" aria-expanded="false" aria-controls="cw-nav">Menu</button>'
       + '<nav class="cw-nav" id="cw-nav" aria-label="Main">' + NAV.map(([n, u]) => '<a href="' + u + '"' + (u === active ? ' aria-current="page"' : '') + '>' + n + '</a>').join('') + '</nav></div>';
     const skip = document.createElement('a');
@@ -79,13 +92,13 @@
   function footer() {
     const el = document.createElement('footer');
     el.className = 'cw-footer';
-    el.innerHTML = '<div class="cw-wrap"><a class="cw-brand" href="/" aria-label="Citewise home"><img src="/brand/citewise-mark.svg" alt="" width="28" height="28"><span>citewise</span></a>'
+    el.innerHTML = '<div class="cw-wrap"><a class="cw-brand" href="/" aria-label="Citewize home"><img src="/brand/citewize-mark.svg" alt="" width="28" height="28"><span>citewize</span></a>'
       + '<nav aria-label="Footer">' + NAV.slice(1).map(([n, u]) => '<a href="' + u + '">' + n + '</a>').join('') + '<button type="button" class="cw-api-open">API settings</button></nav>'
       + '<p>Scores are diagnostics from the HTML a page serves and its public files. They do not measure rankings, citations or indexing, and pages that need JavaScript to show content are read as served.</p></div>';
     document.body.appendChild(el);
     const dlg = document.createElement('dialog');
     dlg.className = 'cw-dialog';
-    dlg.innerHTML = '<form method="dialog"><h2>API settings</h2><p>Citewise sends checks to this address. Change it only if you run your own copy of the API.</p>'
+    dlg.innerHTML = '<form method="dialog"><h2>API settings</h2><p>Citewize sends checks to this address. Change it only if you run your own copy of the API.</p>'
       + '<div class="field"><label for="cwApi">API address</label><input id="cwApi" type="url" autocomplete="off"></div>'
       + '<div class="actions"><button class="btn btn-ink" value="save">Save address</button><button class="btn" value="reset">Reset to default</button><button class="btn" value="cancel">Cancel</button></div></form>';
     document.body.appendChild(dlg);

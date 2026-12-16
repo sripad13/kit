@@ -2,7 +2,7 @@
 // No network access: guards are checked before any fetch, and the agent audit runs against a mocked fetch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import kit, { auditAgentReadiness, agentGrade, isSafePublicTarget, robotsDecision, parseRobots, auditSeoPublicUrl, auditSiteUrl } from "../worker/kit-worker.js";
+import kit, { auditAgentReadiness, agentGrade, isSafePublicTarget, robotsDecision, parseRobots, auditSeoPublicUrl, auditSiteUrl, auditWholeSite } from "../worker/kit-worker.js";
 
 const ORIGIN = "https://seo.falsewinger.com";
 const call = (path, { method = "GET", body, headers = {}, env = {} } = {}) =>
@@ -15,7 +15,7 @@ const call = (path, { method = "GET", body, headers = {}, env = {} } = {}) =>
 test("health responds", async () => {
   const res = await call("/api/health");
   assert.equal(res.status, 200);
-  assert.equal((await res.json()).service, "citewise-api");
+  assert.equal((await res.json()).service, "citewize-api");
 });
 
 test("unknown origins are refused", async () => {
@@ -185,4 +185,25 @@ test("a repeat check of the same URL is served from cache and does not count aga
   assert.equal(fetches, used, "no new fetches for cached checks");
   assert.equal(first.cached, undefined);
   delete globalThis.caches;
+});
+
+test("site crawl: each page lists the AI crawlers that robots.txt blocks", async () => {
+  const page = (title, body) => `<!doctype html><html lang="en"><head><title>${title}</title><meta name="description" content="${title} page for the test site."></head><body><h1>${title}</h1><p>${body}</p></body></html>`;
+  const words = "Acme sells reconciliation software for finance teams. ".repeat(12);
+  const sitemap = `<urlset><url><loc>https://acme.test/</loc></url><url><loc>https://acme.test/guide</loc></url><url><loc>https://acme.test/private/report</loc></url></urlset>`;
+  globalThis.fetch = mockSite({
+    "/": { body: page("Acme", words), type: "text/html" },
+    "/guide": { body: page("Guide", words), type: "text/html" },
+    "/private/report": { body: page("Report", words), type: "text/html" },
+    "/robots.txt": { body: "User-agent: GPTBot\nDisallow: /private/\n\nUser-agent: *\nAllow: /", type: "text/plain" },
+    "/sitemap.xml": { body: sitemap, type: "application/xml" }
+  });
+  const report = await auditWholeSite("https://acme.test/", 5);
+  assert.equal(report.error, undefined);
+  const byPath = Object.fromEntries(report.pages.map(p => [new URL(p.url).pathname, p]));
+  assert.deepEqual(byPath["/private/report"].ai_blocked, ["GPTBot"]);
+  assert.deepEqual(byPath["/guide"].ai_blocked, []);
+  assert.equal(report.crawler_coverage.pages_checked, report.pages.length);
+  assert.equal(report.crawler_coverage.pages_blocked, 1);
+  assert.deepEqual(report.crawler_coverage.by_crawler, [{ name: "GPTBot", pages_blocked: 1 }]);
 });

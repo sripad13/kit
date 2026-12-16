@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Site crawl · Citewise</title>
+<title>Site crawl · Citewize</title>
 <meta name="description" content="Crawl up to 20 pages from a sitemap and score them together for AI search, answers and citations.">
 <meta name="theme-color" content="#FF4B1F">
-<meta property="og:title" content="Site crawl · Citewise">
+<meta property="og:title" content="Site crawl · Citewize">
 <meta property="og:description" content="Up to 20 sitemap pages, scored together and one by one.">
-<link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
-<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261214-3">
+<script src="/assets/cw/citewize.js?v=20261214-3"></script>
 <script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .cats2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
@@ -32,7 +32,7 @@
     <div class="cw-wrap" data-enter>
       <span class="cw-eyebrow">Site crawl</span>
       <h1 class="cw-title" id="t">Score a whole site, not one page.</h1>
-      <p class="cw-lede">Citewise reads your sitemap, picks up to 20 pages that robots.txt allows, and scores them together for AI search, answers and citations.</p>
+      <p class="cw-lede">Citewize reads your sitemap, picks up to 20 pages that robots.txt allows, and scores them together for AI search, answers and citations.</p>
       <form class="cw-form" id="form" novalidate>
         <label class="sr-only" for="url">Site address</label>
         <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com" required>
@@ -84,12 +84,12 @@ function render(r) {
   $('score').innerHTML = r.score + '<small>/100</small>'; $('score').style.color = 'var(--' + CW.tone(r.score) + ')';
   $('sTitle').textContent = r.score >= 85 ? 'Strong across the site' : r.score >= 65 ? 'Solid, with weak spots' : 'Gaps across many pages';
   $('sSummary').textContent = r.pages_crawled + ' pages scored from ' + r.pages_discovered + ' found in the sitemap.';
-  $('stats').innerHTML = [['Pages scored', r.pages_crawled], ['Found in sitemap', r.pages_discovered], ['Checks to review', r.warning_count], ['Skipped', (r.skipped_pages || []).length]]
+  $('stats').innerHTML = [['Pages scored', r.pages_crawled], ['Pages AI crawlers miss', r.crawler_coverage ? r.crawler_coverage.pages_blocked : '–'], ['Checks to review', r.warning_count], ['Skipped', (r.skipped_pages || []).length]]
     .map(([l, v]) => '<div class="tile"><span class="tile-label">' + l + '</span><span class="tile-value" style="font-size:clamp(34px,4vw,46px)">' + CW.esc(v) + '</span></div>').join('');
   $('categories').innerHTML = r.categories.map(c => '<div class="meter tone-' + CW.tone(c.score) + '"><div class="meter-top"><b>' + CW.esc(c.label) + '</b><strong>' + c.score + '</strong></div><div class="bar"><i style="width:' + c.score + '%"></i></div><small>' + c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% weight</small></div>').join('');
   const pages = [...r.pages].sort((a, b) => a.score - b.score);
   $('pageMeta').textContent = pages.length + ' pages · limit ' + r.page_limit;
-  $('pages').innerHTML = pages.map(p => '<tr><td><a href="/audit/?url=' + encodeURIComponent(p.url) + '">' + CW.esc(p.title || p.url) + '</a><div class="muted">' + CW.esc(p.url) + '</div></td><td><span class="pscore" style="color:var(--' + CW.tone(p.score) + ')">' + CW.esc(p.score) + '</span></td><td>' + CW.esc(p.warning_count) + '</td><td class="hide-sm">' + CW.esc(p.word_count) + '</td><td class="mono hide-sm">' + CW.esc(p.status) + '</td></tr>').join('');
+  $('pages').innerHTML = pages.map(p => '<tr><td><a href="/audit/?url=' + encodeURIComponent(p.url) + '">' + CW.esc(p.title || p.url) + '</a><div class="muted">' + CW.esc(p.url) + '</div>' + (p.ai_blocked && p.ai_blocked.length ? '<div class="small" style="color:var(--warn)">Blocked for: ' + CW.esc(p.ai_blocked.join(', ')) + '</div>' : '') + '</td><td><span class="pscore" style="color:var(--' + CW.tone(p.score) + ')">' + CW.esc(p.score) + '</span></td><td>' + CW.esc(p.warning_count) + '</td><td class="hide-sm">' + CW.esc(p.word_count) + '</td><td class="mono hide-sm">' + CW.esc(p.status) + '</td></tr>').join('');
   $('crawlers').innerHTML = (r.crawler_summary || []).map(c => '<span class="chip tone-' + (c.status === 'pass' ? 'pass' : 'fail') + '" title="' + (c.robots_allowed ? 'Allowed by robots.txt' : 'Blocked by robots.txt') + '"><i></i>' + CW.esc(c.name) + '<span class="sr-only">: ' + (c.status === 'pass' ? 'can read' : 'blocked') + '</span></span>').join('') || '<span class="muted small">No crawler results.</span>';
   const sk = r.skipped_pages || [];
   $('skipped').innerHTML = (sk.length ? '<div class="checks">' + sk.map(x => '<div class="check tone-warn"><span class="check-icon">!</span><div><b style="word-break:break-all">' + CW.esc(x.url) + '</b><p>' + CW.esc(x.reason) + '</p></div></div>').join('') + '</div>' : '<p>No pages were skipped.</p>')
@@ -115,14 +115,14 @@ $('export').addEventListener('click', () => {
   CW.pdf.download({
     kind: 'Site crawl report', title: 'Site crawl: ' + (r.hostname || ''), subject: r.url, date: r.audited_at,
     score: { value: r.score, verdict: r.score >= 85 ? 'Strong across the site' : r.score >= 65 ? 'Solid, with weak spots' : 'Gaps across many pages', note: r.pages_crawled + ' pages scored from ' + r.pages_discovered + ' found in the sitemap.' },
-    tiles: [{ label: 'Pages scored', value: r.pages_crawled, max: false }, { label: 'Found in sitemap', value: r.pages_discovered, max: false }, { label: 'Checks to review', value: r.warning_count, max: false }, { label: 'Skipped', value: sk.length, max: false }],
+    tiles: [{ label: 'Pages scored', value: r.pages_crawled, max: false }, { label: 'AI crawlers miss', value: r.crawler_coverage ? r.crawler_coverage.pages_blocked : '–', max: false }, { label: 'Checks to review', value: r.warning_count, max: false }, { label: 'Skipped', value: sk.length, max: false }],
     sections: [
       { type: 'meters', title: 'Across the site', items: r.categories.map(c => ({ label: c.label, score: c.score, note: c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% weight' })) },
       { type: 'table', title: 'Pages, weakest first', sub: pages.length + ' pages · limit ' + r.page_limit, columns: ['Page', 'Score', 'Issues', 'Words', 'HTTP'], widths: [.6, .1, .1, .1, .1], rows: pages.map(p => [{ text: p.title || p.url, sub: p.url, bold: true }, { text: String(p.score), tone: CW.pdf.toneOf(p.score), bold: true }, String(p.warning_count), String(p.word_count), String(p.status)]) },
       (r.crawler_summary || []).length && { type: 'chips', title: 'AI crawlers', sub: 'Checked on the homepage', items: r.crawler_summary.map(c => ({ label: c.name, tone: c.status === 'pass' ? 'pass' : 'fail' })) },
       { type: 'notes', title: 'Skipped and limits', items: (sk.length ? sk.map(x => x.url + ': ' + x.reason) : ['No pages were skipped.']).concat(r.limitations || []) }
     ]
-  }, 'citewise-site-' + (r.hostname || 'site') + '.pdf', $('export'));
+  }, 'citewize-site-' + (r.hostname || 'site') + '.pdf', $('export'));
 });
 const q = new URLSearchParams(location.search).get('url'); if (q) { $('url').value = q; run(); }
 </script>

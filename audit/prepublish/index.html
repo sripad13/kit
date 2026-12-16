@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Draft check · Citewise</title>
+<title>Draft check · Citewize</title>
 <meta name="description" content="Check an article draft before it goes live: headline, structure, answers, sources, entities and ready-made JSON-LD.">
 <meta name="theme-color" content="#FF4B1F">
-<meta property="og:title" content="Draft check · Citewise">
+<meta property="og:title" content="Draft check · Citewize">
 <meta property="og:description" content="Paste a draft. Get a readiness score, fixes and NewsArticle JSON-LD before you publish.">
-<link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
-<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261214-3">
+<script src="/assets/cw/citewize.js?v=20261214-3"></script>
 <script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .work{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
@@ -27,7 +27,7 @@
     <div class="cw-wrap" data-enter>
       <span class="cw-eyebrow">Draft check</span>
       <h1 class="cw-title" id="t">Check the draft before it goes live.</h1>
-      <p class="cw-lede">Paste an article and Citewise checks the headline, structure, answers, sources and named entities, then writes NewsArticle JSON-LD for it.</p>
+      <p class="cw-lede">Paste an article and Citewize checks the headline, structure, answers, sources and named entities, then writes NewsArticle JSON-LD for it.</p>
       <div class="cw-meta"><span>Text, Markdown or HTML</span><span>Nothing is stored</span><span>JSON-LD included</span></div>
     </div>
   </section>
@@ -106,7 +106,7 @@ $('download').addEventListener('click', () => {
       { type: 'code', title: 'NewsArticle JSON-LD', sub: 'Paste into the page head', text: JSON.stringify(r.suggested_jsonld, null, 2) },
       { type: 'notes', title: 'Limits', items: r.limitations || [] }
     ]
-  }, 'citewise-draft-check.pdf', $('download'));
+  }, 'citewize-draft-check.pdf', $('download'));
 });
 </script>
 </body>

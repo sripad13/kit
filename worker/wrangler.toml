@@ -12,6 +12,11 @@ routes = [{ pattern = "seo-api.falsewinger.com", custom_domain = true }]
 [observability]
 enabled = true
 
+# Daily re-check of watched sites (06:00 UTC). Each run checks up to 8 sites, oldest check first.
+[triggers]
+crons = ["0 6 * * *"]
+
+# Google sign-in: set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET with `wrangler secret put`, never in this file.
 # Extra allowed browser origins, comma-separated (defaults are in kit-worker.js).
 [vars]
 ALLOWED_ORIGINS = ""

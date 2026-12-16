@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI search · Citewise</title>
+<title>AI search · Citewize</title>
 <meta name="description" content="Check whether AI crawlers can read a page and whether it carries the answer and citation signals AI search uses.">
 <meta name="theme-color" content="#FF4B1F">
-<meta property="og:title" content="AI search check · Citewise">
+<meta property="og:title" content="AI search check · Citewize">
 <meta property="og:description" content="17 AI crawler probes plus answer and citation signals, scored out of 100.">
-<link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
-<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261214-3">
+<script src="/assets/cw/citewize.js?v=20261214-3"></script>
 <script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .facts{display:grid;gap:0}
@@ -40,7 +40,7 @@
     <div class="cw-wrap" data-enter>
       <span class="cw-eyebrow">AI search</span>
       <h1 class="cw-title" id="t">Can AI search read and quote this page?</h1>
-      <p class="cw-lede">Citewise sends 17 AI crawler requests, reads the HTML they get back and scores the answer and citation signals AI search relies on.</p>
+      <p class="cw-lede">Citewize sends 17 AI crawler requests, reads the HTML they get back and scores the answer and citation signals AI search relies on.</p>
       <form class="cw-form" id="scanForm" novalidate>
         <label class="sr-only" for="siteUrl">Page URL</label>
         <input class="cw-input" id="siteUrl" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com/article" required>
@@ -180,7 +180,7 @@ $('exportBtn').addEventListener('click', () => {
       { type: 'facts', title: 'Page', items: [['Site', r.hostname], ['Title', r.title || 'No title found'], ['Words', Number(r.word_count || 0).toLocaleString()], ['Schema', schema], ['robots.txt', r.robots?.available ? 'Found' : 'Missing'], ['Sitemap', r.files?.sitemap_available ? 'Found' : 'Missing'], ['llms.txt', r.files?.llms_available ? 'Found' : 'Missing']] },
       { type: 'notes', title: 'Limits', items: r.limitations || [] }
     ]
-  }, 'citewise-ai-search-' + (r.hostname || 'site') + '.pdf', $('exportBtn'));
+  }, 'citewize-ai-search-' + (r.hostname || 'site') + '.pdf', $('exportBtn'));
 });
 const q = new URLSearchParams(location.search).get('url'); if (q) { $('siteUrl').value = q; run(q); }
 </script>

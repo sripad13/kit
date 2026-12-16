@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agents · Citewise</title>
+<title>Agents · Citewize</title>
 <meta name="description" content="Grade a site A+ to F on whether AI agents can find it, read the offer, sign in, act and pay.">
 <meta name="theme-color" content="#FF4B1F">
-<meta property="og:title" content="Agent readiness · Citewise">
+<meta property="og:title" content="Agent readiness · Citewize">
 <meta property="og:description" content="Can AI agents find, read, use and pay on your site? Four layers, graded A+ to F.">
-<link rel="icon" href="/brand/citewise-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewise.css?v=20261214-3">
-<script src="/assets/cw/citewise.js?v=20261214-3"></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261214-3">
+<script src="/assets/cw/citewize.js?v=20261214-3"></script>
 <script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
 <style>
 .layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -42,7 +42,7 @@
     <div class="cw-wrap" data-enter>
       <span class="cw-eyebrow">Agent readiness</span>
       <h1 class="cw-title" id="t">Can AI agents use your site?</h1>
-      <p class="cw-lede">Agents now shop, book and sign up for people. Citewise checks whether one can find your site, read the offer, sign in, act and pay, and grades it A+ to F.</p>
+      <p class="cw-lede">Agents now shop, book and sign up for people. Citewize checks whether one can find your site, read the offer, sign in, act and pay, and grades it A+ to F.</p>
       <form class="cw-form" id="form" novalidate>
         <label class="sr-only" for="url">Homepage or product URL</label>
         <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com" required>
@@ -83,7 +83,7 @@
         <div class="card"><div class="card-head"><h2>Fix these first</h2><span class="sub">Most points first</span></div><div class="fixes" id="fixes"></div></div>
         <div class="card"><div class="card-head"><h2>All checks</h2><span class="sub" id="checkCount"></span></div><div id="checks"></div></div>
       </div>
-      <p class="muted small">Checks read the HTML the page serves and its public files (robots.txt, llms.txt, OpenAPI, MCP, OAuth, security.txt). Citewise does not run a live agent through the site. Redirects are not followed, so enter the final address.</p>
+      <p class="muted small">Checks read the HTML the page serves and its public files (robots.txt, llms.txt, OpenAPI, MCP, OAuth, security.txt). Citewize does not run a live agent through the site. Redirects are not followed, so enter the final address.</p>
     </div>
   </section>
 </main>
@@ -132,9 +132,9 @@ $('exportBtn').addEventListener('click', () => {
     sections: [
       { type: 'fixes', title: 'Fix these first', sub: 'Most points first', items: r.fixes.map(f => ({ title: f.name, text: f.fix, tag: '+' + f.impact + ' pts' })), empty: 'Every check passed.' },
       { type: 'checks', title: 'All checks', sub: r.checks.filter(c => c.ok).length + ' of ' + r.checks.length + ' pass', groups: ORDER.map(k => ({ title: r.layers[k].label + ' · ' + r.layers[k].passed + '/' + r.layers[k].total, items: r.checks.filter(c => c.layer === k).map(c => ({ ok: c.ok, title: c.name, text: c.detail })) })) },
-      { type: 'notes', title: 'How this was checked', items: ['Checks read the HTML the page serves and its public files (robots.txt, llms.txt, OpenAPI, MCP, OAuth, security.txt). Citewise does not run a live agent through the site.'] }
+      { type: 'notes', title: 'How this was checked', items: ['Checks read the HTML the page serves and its public files (robots.txt, llms.txt, OpenAPI, MCP, OAuth, security.txt). Citewize does not run a live agent through the site.'] }
     ]
-  }, 'citewise-agents-' + CW.host(r.url) + '.pdf', $('exportBtn'));
+  }, 'citewize-agents-' + CW.host(r.url) + '.pdf', $('exportBtn'));
 });
 const q = new URLSearchParams(location.search).get('url'); if (q) { $('url').value = q; run(q); }
 </script>

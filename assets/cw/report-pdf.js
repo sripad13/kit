@@ -1,4 +1,4 @@
-/* Citewise PDF reports. Every page builds a plain "spec" from its results and calls CW.pdf.download(spec, filename).
+/* Citewize PDF reports. Every page builds a plain "spec" from its results and calls CW.pdf.download(spec, filename).
    The PDF library, fonts and logo are loaded from this site only when a report is downloaded. */
 (() => {
   const BASE = '/assets/cw/';
@@ -101,7 +101,7 @@
     function pageHeader() {
       fill(C.ink); doc.rect(0, 0, W, 40, 'F');
       doc.addImage(mark, 'PNG', M, 11, 18, 18);
-      font('Display', 13); color(C.paper); T('citewise', M + 25, 25);
+      font('Display', 13); color(C.paper); T('citewize', M + 25, 25);
       font('Mono', 8); color([200, 192, 184]); T(clean(spec.kind).toUpperCase(), W - M, 24, { align: 'right' });
       y = TOP;
     }
@@ -112,7 +112,7 @@
     const bandH = Math.max(200, 108 + lh(30) * titleLinesM.length - 6 + lh(9) * subjLinesM.length + 40);
     fill(C.brand); doc.rect(0, 0, W, bandH, 'F');
     doc.addImage(mark, 'PNG', M, 34, 26, 26);
-    font('Display', 18); color(C.ink); T('citewise', M + 34, 53);
+    font('Display', 18); color(C.ink); T('citewize', M + 34, 53);
     font('Mono', 8.5); T(clean(spec.kind).toUpperCase(), W - M, 52, { align: 'right' });
     const titleLines = lines(spec.title, CW_, 'Display', 30);
     font('Display', 30); T(titleLines.slice(0, 2), M, 108);
@@ -305,7 +305,7 @@
       doc.setPage(p);
       stroke(C.line); doc.setLineWidth(0.6); doc.line(M, H - 38, W - M, H - 38);
       font('Mono', 7.5); color(C.muted);
-      T('citewise  ·  seo.falsewinger.com', M, H - 24);
+      T('citewize  ·  seo.falsewinger.com', M, H - 24);
       T('Page ' + p + ' of ' + total, W - M, H - 24, { align: 'right' });
       if (p === total) {
         font('Text', 7); T(clean('Scores are diagnostics from the HTML a page serves and its public files. They do not measure rankings, citations or indexing.'), M, H - 46);
@@ -322,7 +322,7 @@
       if (button) { button.disabled = true; button.innerHTML = 'Making PDF…'; }
       try {
         const doc = await build(spec);
-        doc.setProperties({ title: clean(spec.title + (spec.subject ? ' · ' + spec.subject : '')), subject: clean(spec.kind), creator: 'Citewise', author: 'Citewise' });
+        doc.setProperties({ title: clean(spec.title + (spec.subject ? ' · ' + spec.subject : '')), subject: clean(spec.kind), creator: 'Citewize', author: 'Citewize' });
         doc.save(filename.replace(/[^\w.-]+/g, '-'));
       } catch (e) {
         if (window.CW.status) window.CW.status(statusEl, 'The PDF could not be made: ' + (e.message || e), 'error');
