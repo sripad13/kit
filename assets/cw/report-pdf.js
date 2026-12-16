@@ -110,13 +110,15 @@
     // ---- Cover band (height follows the title) ----
     const titleLinesM = lines(spec.title, CW_, 'Display', 30).slice(0, 2), subjLinesM = spec.subject ? lines(spec.subject, CW_, 'Mono', 9).slice(0, 2) : [];
     const bandH = Math.max(200, 108 + lh(30) * titleLinesM.length - 6 + lh(9) * subjLinesM.length + 40);
-    fill(C.brand); doc.rect(0, 0, W, bandH, 'F');
+    // Cover: paper with a brand rule across the top (brand is the accent, not the ground)
+    fill(C.brand); doc.rect(0, 0, W, 6, 'F');
     doc.addImage(mark, 'PNG', M, 34, 26, 26);
     font('Display', 18); color(C.ink); T('citewize', M + 34, 53);
-    font('Mono', 8.5); T(clean(spec.kind).toUpperCase(), W - M, 52, { align: 'right' });
+    font('Mono', 8.5); color(C.brandDeep); T(clean(spec.kind).toUpperCase(), W - M, 52, { align: 'right' });
+    stroke(C.line); doc.setLineWidth(0.8); doc.line(M, 76, W - M, 76);
     const titleLines = lines(spec.title, CW_, 'Display', 30);
-    font('Display', 30); T(titleLines.slice(0, 2), M, 108);
-    let ty = 108 + lh(30) * Math.min(2, titleLines.length) - 6;
+    font('Display', 30); color(C.ink); T(titleLines.slice(0, 2), M, 118);
+    let ty = 118 + lh(30) * Math.min(2, titleLines.length) - 6;
     font('Mono', 9); color(C.ink2);
     if (spec.subject) { T(lines(spec.subject, CW_, 'Mono', 9).slice(0, 2), M, ty); ty += lh(9) * Math.min(2, lines(spec.subject, CW_, 'Mono', 9).length); }
     T(clean('Generated ' + new Date(spec.date || Date.now()).toLocaleString()), M, ty + 2);
@@ -126,7 +128,7 @@
     if (spec.score) {
       const s = spec.score, tone = s.tone || toneOf(s.value);
       ensure(110);
-      fill(C.white); stroke(C.line); doc.setLineWidth(0.8); doc.roundedRect(M, y, CW_, 96, 10, 10, 'FD');
+      fill(C.white); stroke(C.line); doc.setLineWidth(0.8); doc.roundedRect(M, y, CW_, 96, 12, 12, 'FD');
       let x = M + 22;
       if (s.grade) {
         fill(toneColor(tone)); doc.roundedRect(x, y + 20, 56, 56, 12, 12, 'F');
@@ -151,7 +153,7 @@
       ensure(th + 16);
       spec.tiles.forEach((t, i) => {
         const x = M + i * (tw + gap), pct = typeof t.bar === 'number' ? t.bar : (typeof t.value === 'number' && t.max !== false ? t.value : null), tone = pct == null ? null : toneOf(pct);
-        fill(C.white); stroke(C.line); doc.setLineWidth(0.8); doc.roundedRect(x, y, tw, th, 8, 8, 'FD');
+        fill(C.white); stroke(C.line); doc.setLineWidth(0.8); doc.roundedRect(x, y, tw, th, 10, 10, 'FD');
         font('Mono', 7.5); color(C.muted); T(clean(t.label).toUpperCase(), x + 12, y + 18);
         font('Display', 22); color(C.ink); const v = clean(t.value ?? '–'); T(v, x + 12, y + 44);
         if (t.suffix) { const vw = TW(v); font('Text', 9); color(C.muted); T(clean(t.suffix), x + 14 + vw, y + 44); }
