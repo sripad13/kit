@@ -10,7 +10,7 @@
 <meta property="og:description" content="Four scores for one page or draft, with a search preview and every fix spelled out.">
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/cw/citewize.css?v=20261214-3">
 <script src="/assets/cw/citewize.js?v=20261214-3"></script>
 <script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
@@ -32,7 +32,7 @@ a.psi-gauge:hover{transform:translateY(-2px);border-color:var(--ink)}
 .psi-gauge circle{fill:none;stroke-width:9}
 .psi-gauge .base{stroke:var(--sunk)}
 .psi-gauge .arc{stroke:var(--tone);stroke-linecap:round;transition:stroke-dasharray .8s var(--ease)}
-.psi-gauge .num{position:absolute;inset:0;display:grid;place-items:center;font:800 34px/1 var(--display);letter-spacing:-.04em;color:var(--tone)}
+.psi-gauge .num{position:absolute;inset:0;display:grid;place-items:center;font:500 34px/1 var(--display);letter-spacing:-.04em;color:var(--tone)}
 .psi-gauge .label{font-weight:700;text-align:center}
 .psi-gauge.big{padding:0;border:0;box-shadow:none;background:none;flex:0 0 auto}
 .psi-gauge.big .ring{width:84px;height:84px}.psi-gauge.big .num{font-size:28px}
@@ -45,7 +45,7 @@ a.psi-gauge:hover{transform:translateY(-2px);border-color:var(--ink)}
 .psi-icon.fail{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid var(--fail);flex-basis:14px}
 .psi-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:24px 0}
 .psi-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:24px;box-shadow:var(--shadow);min-width:0}
-.psi-box h3{font:800 22px/1.1 var(--display);letter-spacing:-.03em;margin:0 0 16px}
+.psi-box h3{font:500 22px/1.1 var(--display);letter-spacing:-.03em;margin:0 0 16px}
 .psi-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
 .psi-metrics div{display:grid;gap:3px;padding:11px 0;border-top:1px solid var(--line)}
 .psi-metrics span{font:600 11.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -57,7 +57,7 @@ a.psi-gauge:hover{transform:translateY(-2px);border-color:var(--ink)}
 .psi-serp em{font:500 12.5px/1.4 var(--mono);font-style:normal;color:var(--muted);margin-top:auto}
 .psi-category{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:24px;box-shadow:var(--shadow);margin-top:20px;scroll-margin-top:90px}
 .psi-category-head{display:grid;grid-template-columns:auto 1fr;gap:4px 20px;align-items:center;margin-bottom:12px}
-.psi-category-head h2{font:800 28px/1.05 var(--display);letter-spacing:-.03em;margin:0;align-self:end}
+.psi-category-head h2{font:500 28px/1.05 var(--display);letter-spacing:-.03em;margin:0;align-self:end}
 .psi-category-head p{margin:0;color:var(--muted);grid-column:2;align-self:start}
 .psi-category-head .psi-gauge{grid-row:1/3}
 .psi-group{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:18px 0 8px}
@@ -81,7 +81,7 @@ a.psi-gauge:hover{transform:translateY(-2px);border-color:var(--ink)}
 .tool > summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:22px 24px;cursor:pointer}
 .tool > summary::-webkit-details-marker{display:none}
 .tool > summary .n{font:700 13px/1 var(--mono);color:var(--brand-deep);grid-row:1/3}
-.tool > summary b{font:800 24px/1.05 var(--display);letter-spacing:-.03em}
+.tool > summary b{font:500 24px/1.05 var(--display);letter-spacing:-.03em}
 .tool > summary span.d{color:var(--muted);grid-column:2;font-size:14.5px}
 .tool > summary::after{content:"+";grid-row:1/3;grid-column:3;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);font:600 20px/1 var(--mono);transition:transform .2s var(--ease),background .2s var(--ease),color .2s var(--ease)}
 .tool > summary:hover::after{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -90,7 +90,7 @@ a.psi-gauge:hover{transform:translateY(-2px);border-color:var(--ink)}
 .tool-body > p.sub{margin:0 0 18px;font-size:15px}
 .advanced-output{margin-top:18px;padding:18px;border-radius:var(--r);background:var(--sunk);font-size:14.5px;overflow-x:auto}
 .advanced-output.empty{color:var(--muted);text-align:left;padding:18px}
-.advanced-output h3{font:800 20px/1.1 var(--display);letter-spacing:-.02em;margin:0 0 10px}
+.advanced-output h3{font:500 20px/1.1 var(--display);letter-spacing:-.02em;margin:0 0 10px}
 .advanced-output h4{margin:14px 0 6px}
 .advanced-output pre{white-space:pre-wrap;font:13px/1.6 var(--mono);background:var(--ink);color:#F6E9DF;padding:16px;border-radius:12px;overflow:auto}
 .advanced-output ul{padding-left:20px}
