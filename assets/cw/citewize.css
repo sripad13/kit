@@ -1,7 +1,7 @@
 /* Newzine: Medium for headings, SemiBold for article titles, Regular for body text */
-@font-face{font-family:'Newzine';src:url('/assets/cw/fonts/Newzine-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Newzine';src:url('/assets/cw/fonts/Newzine-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:'Newzine';src:url('/assets/cw/fonts/Newzine-SemiBold.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Newzine';src:url('/assets/cw/fonts/Newzine-Regular.woff2?v=20261218-2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Newzine';src:url('/assets/cw/fonts/Newzine-Medium.woff2?v=20261218-2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Newzine';src:url('/assets/cw/fonts/Newzine-SemiBold.woff2?v=20261218-2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
 
 /* Citewize design system: one file for every page.
    Brand: signal vermilion on warm paper, ink type. Type: Newzine (Medium for headings, SemiBold for article titles, Regular for body). Data: JetBrains Mono.
