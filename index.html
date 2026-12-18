@@ -89,15 +89,16 @@
 .cta-band{border-top:2px solid var(--ink);margin-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px)}
 @media (max-width:760px){.ba,.feat-grid,.facts{grid-template-columns:1fr}.facts{gap:16px}}
 /* Dark hero: the world map is the backdrop, the copy and search sit centred on top */
-.cw-hero{background:var(--ink);color:var(--paper);border-bottom:0;min-height:min(100svh,860px);display:flex;align-items:center;padding:clamp(88px,12vw,140px) 0 clamp(64px,9vw,112px)}
+.cw-hero{background:var(--ink);color:var(--paper);border-bottom:0;min-height:min(100svh,820px);display:flex;align-items:flex-start;padding:clamp(104px,13vh,150px) 0 clamp(64px,9vw,112px)}
 .cw-hero::after{display:none}
-.hero-map{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hero-veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 58% 52% at 50% 46%,rgba(22,18,15,.0) 0%,rgba(22,18,15,.82) 72%),linear-gradient(to bottom,rgba(22,18,15,.35),rgba(22,18,15,.1) 40%,rgba(22,18,15,.7) 100%)}
+.hero-map{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:.7}
+.hero-veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 56% at 50% 40%,rgba(22,18,15,.55) 0%,rgba(22,18,15,.9) 75%),linear-gradient(to bottom,rgba(22,18,15,.6),rgba(22,18,15,.78) 60%,rgba(22,18,15,.92) 100%)}
 .hero-inner{position:relative;z-index:1;text-align:center;width:100%}
 .cw-hero .cw-eyebrow{justify-content:center;color:var(--paper)}
-.cw-hero .cw-title{max-width:14ch;margin:24px auto 24px;font-size:clamp(46px,8.4vw,112px);line-height:.92;color:var(--paper);text-wrap:balance}
-.cw-hero .cw-lede{margin:0 auto;max-width:50ch;color:rgba(251,248,243,.74)}
-.cw-hero .cw-form{display:flex;gap:8px;max-width:660px;margin:40px auto 0;padding:6px;border-radius:999px;background:rgba(251,248,243,.07);border:1px solid rgba(251,248,243,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s var(--ease),background .2s var(--ease)}
+.cw-hero .cw-title{max-width:none;margin:0 auto 20px;font-size:clamp(34px,4.1vw,68px);line-height:1;color:var(--paper)}
+.cw-hero .cw-lede{margin:0 auto;max-width:none;font-size:clamp(17px,1.5vw,21px);color:rgba(251,248,243,.82)}
+@media (min-width:761px){.cw-hero .cw-title,.cw-hero .cw-lede{white-space:nowrap}}
+.cw-hero .cw-form{display:flex;gap:8px;max-width:660px;margin:36px auto 0;padding:6px;border-radius:999px;background:rgba(251,248,243,.07);border:1px solid rgba(251,248,243,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s var(--ease),background .2s var(--ease)}
 .cw-hero .cw-form:focus-within{border-color:var(--brand);background:rgba(251,248,243,.1)}
 .cw-hero .cw-input{flex:1;min-width:0;min-height:52px;border:0;background:transparent;color:var(--paper);font-size:17px;padding:0 18px}
 .cw-hero .cw-input::placeholder{color:rgba(251,248,243,.45)}
@@ -117,16 +118,14 @@
     <canvas id="worldCanvas" class="hero-map" role="img" aria-label="A world map without borders, with pings moving between cities"></canvas>
     <div class="hero-veil" aria-hidden="true"></div>
     <div class="cw-wrap hero-inner" data-enter>
-      <span class="cw-eyebrow">Citewize</span>
       <h1 class="cw-title" id="heroTitle">Know how your site shows up in search and AI.</h1>
-      <p class="cw-lede">Paste any site, or a competitor's. Citewize scores search, AI answers, citations and agents, then ranks the fixes that matter most.</p>
+      <p class="cw-lede">Paste a site. Citewize scores search, AI answers, citations and agents, then ranks the fixes.</p>
       <form class="cw-form" id="form" novalidate>
         <label class="sr-only" for="url">Your website or a competitor</label>
         <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="Enter your website or a competitor" required>
         <button class="btn btn-ink" id="run" type="submit">Start Analysis <span class="arrow" aria-hidden="true">→</span></button>
       </form>
       <div class="cw-meta"><span>Free for any single page</span><span>No sign-up</span><span>About 30 seconds</span></div>
-      <p class="hero-line">Premium tracks your sites and competitors daily. Connectors for Claude and ChatGPT are planned.</p>
       <div class="cw-status" id="status" role="status" aria-live="polite"></div>
     </div>
   </section>
@@ -359,6 +358,7 @@ async function run(raw) {
   CW.status('#status', 'Checking search, answers, citations and agents…', 'busy');
   current = { url, at: new Date().toISOString(), errors: {} };
   $('results').hidden = false;
+  $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('overall').textContent = '–'; $('resultsTitle').textContent = 'Checking…'; $('host').textContent = url; $('when').textContent = '';
   $('tiles').innerHTML = AREAS.map(a => '<div class="tile loading"><span class="tile-label">' + a.label + '</span><span class="tile-value">··</span><span class="tile-note">' + CW.loader('Checking') + '</span></div>').join('');
   $('fixes').innerHTML = '<div class="empty">' + CW.loader('Checking') + '</div>'; $('crawlers').innerHTML = ''; $('files').innerHTML = '';
@@ -374,7 +374,8 @@ async function run(raw) {
   render(r);
   const failed = Object.values(r.errors);
   if (failed.length === 3) CW.status('#status', failed[0], 'error');
-  else CW.status('#status', failed.length ? 'Done, but one check did not finish: ' + failed[0] : 'Done. Full reports are one click away on each score.');
+  else if (failed.length) CW.status('#status', 'Done, but one check did not finish: ' + failed[0]);
+  else CW.status('#status', '');
   if (failed.length < 3) {
     saveSite({ url, at: r.at, overall: overallOf(r), seo: r.page?.scores?.seo, aeo: r.page?.scores?.aeo, geo: citations(r), agents: r.agent?.score });
     renderSites();
@@ -429,8 +430,8 @@ if (q) { $('url').value = q; run(q); }
     [120.0, -3.0], [144.9, -37.8], [-64.2, -31.4], [-76.6, 3.4], [-3.2, 55.9], [23.7, 37.9], [46.7, 24.7], [30.5, 50.4]
   ];
   const ACTIVE = 64;
-  const GRID = 13;
-  const HEX = '0123456789ABCDEF';
+  const GX = 58, GY = 20;
+  const WORD = 'Citewize';
   let land = null, proj = null, path = null, W = 0, H = 0, dpr = 1;
   let codes = [];
   const flights = [];
@@ -456,15 +457,16 @@ if (q) { $('url').value = q; run(q); }
     buildCodes();
   }
 
-  // Hex codes laid on a grid, kept only where the grid point falls on land
+  // The word "Citewize" set on a staggered grid, kept only where a cell falls on land
   function buildCodes() {
     codes = [];
     if (!land || !proj) return;
-    const hex2 = () => HEX[Math.floor(Math.random() * 16)] + HEX[Math.floor(Math.random() * 16)];
-    for (let y = GRID; y < H; y += GRID) {
-      for (let x = GRID; x < W; x += GRID) {
+    let row = 0;
+    for (let y = GY; y < H; y += GY, row++) {
+      const offset = row % 2 ? GX / 2 : 0;
+      for (let x = GX / 2 + offset; x < W; x += GX) {
         const ll = proj.invert([x, y]);
-        if (ll && d3.geoContains(land, ll)) codes.push({ x, y, t: hex2() });
+        if (ll && d3.geoContains(land, ll)) codes.push({ x, y, t: WORD });
       }
     }
   }
@@ -531,7 +533,7 @@ if (q) { $('url').value = q; run(q); }
       path(land);
       ctx.fillStyle = '#241E19';
       ctx.fill();
-      ctx.font = '9px ui-monospace, Menlo, Consolas, monospace';
+      ctx.font = '600 9px ui-monospace, Menlo, Consolas, monospace';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(251,248,243,0.26)';
       for (const c of codes) ctx.fillText(c.t, c.x, c.y);
