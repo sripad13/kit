@@ -143,6 +143,21 @@ test("a signed-in user can watch a site, and the first check is stored", async (
   assert.equal(list.sites[0].seo, data.check.seo);
 });
 
+test("a site can be saved as a competitor; the default role is mine", async () => {
+  const db = d1();
+  const cookie = await signIn(db);
+  mockWorld();
+  const headers = { Cookie: "cw_session=" + cookie };
+  const rival = await call("/api/sites", { method: "POST", body: { url: "rival.test", role: "competitor" }, env: config(db), headers });
+  assert.equal(rival.status, 201);
+  const own = await call("/api/sites", { method: "POST", body: { url: "acme.test", role: "something-else" }, env: config(db), headers });
+  assert.equal(own.status, 201);
+  const list = await (await call("/api/sites", { env: config(db), headers })).json();
+  const roles = Object.fromEntries(list.sites.map(s => [new URL(s.url).hostname, s.role]));
+  assert.equal(roles["rival.test"], "competitor");
+  assert.equal(roles["acme.test"], "mine");
+});
+
 test("private addresses cannot be watched", async () => {
   const db = d1();
   const cookie = await signIn(db);

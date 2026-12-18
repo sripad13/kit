@@ -70,7 +70,11 @@
         <div class="card-head"><h2 id="addTitle">Watch a site</h2><span class="sub" id="siteCount"></span></div>
         <form class="addrow" id="addForm" novalidate>
           <label class="sr-only" for="addUrl">Website or page URL</label>
-          <input class="cw-input" id="addUrl" type="text" inputmode="url" autocomplete="url" placeholder="yoursite.com">
+          <input class="cw-input" id="addUrl" type="text" inputmode="url" autocomplete="url" placeholder="Your site or a competitor">
+          <select class="cw-input" id="addRole" aria-label="Is this your site or a competitor?" style="flex:0 0 168px">
+            <option value="mine">My site</option>
+            <option value="competitor">Competitor</option>
+          </select>
           <button class="btn btn-ink" type="submit" id="addBtn">Watch site</button>
         </form>
         <p class="muted small" style="margin:12px 0 0">The first check runs straight away. Checks run again every day, around 06:00 UTC.</p>
@@ -130,7 +134,7 @@ async function refresh() {
   $('siteCount').textContent = data.sites.length + ' of 10';
   $('noSites').hidden = data.sites.length > 0;
   $('sites').innerHTML = data.sites.map(s =>
-    '<tr><td>' + CW.esc(CW.host(s.url)) + '<div class="muted small">' + CW.esc(s.url) + '</div></td>'
+    '<tr><td>' + CW.esc(CW.host(s.url)) + (s.role === 'competitor' ? ' <span class="pill">Competitor</span>' : '') + '<div class="muted small">' + CW.esc(s.url) + '</div></td>'
     + '<td data-l="Last checked" class="small">' + CW.esc(when(s.last_checked_at)) + '</td>'
     + '<td data-l="Search">' + score(s.seo) + '</td><td data-l="Answers">' + score(s.aeo) + '</td>'
     + '<td class="acts"><button class="btn btn-sm" type="button" data-act="check" data-id="' + s.id + '">Check now</button>'
@@ -162,7 +166,7 @@ $('addForm').addEventListener('submit', async e => {
   $('addBtn').disabled = true;
   status('Adding the site and running its first check…', 'busy');
   try {
-    const data = await CW.call('POST', '/api/sites', { url });
+    const data = await CW.call('POST', '/api/sites', { url, role: $('addRole').value });
     if (data.error) status(data.error, 'error');
     else status('Watching ' + CW.host(url) + '. First check done.');
     $('addUrl').value = '';

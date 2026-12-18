@@ -73,6 +73,24 @@
 .faq details[open] summary::after{content:"\2013"}
 .faq summary:focus-visible{outline-offset:4px}
 .faq details p{margin:12px 0 0;color:var(--muted);max-width:68ch}
+/* Before and after; features; facts; closing band */
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.ba-col p{font:500 22px/1.35 var(--display);letter-spacing:-.02em;margin:16px 0 0}
+.ba-col.on{border-color:var(--ink);box-shadow:var(--elev-2)}
+.feat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.feat{display:flex;flex-direction:column;gap:8px}
+.feat h3{font:600 22px/1.2 var(--display);letter-spacing:-.02em;margin:12px 0 0}
+.feat p{margin:0;color:var(--muted);font-size:15px}
+.feat .tag-free,.feat .tag-prem{align-self:flex-start}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:40px;padding-top:24px;border-top:2px solid var(--ink)}
+.facts b{display:block;font:500 clamp(44px,6vw,72px)/1 var(--display);letter-spacing:-.04em}
+.facts span{color:var(--muted);font-size:15px}
+.hero-line{margin:24px 0 0;font:600 14px/1.4 var(--mono);color:var(--ink-2)}
+.cta-band{border-top:2px solid var(--ink);margin-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px)}
+@media (max-width:760px){.ba,.feat-grid,.facts{grid-template-columns:1fr}.facts{gap:16px}}
+/* World map band: full width, between the hero and the results */
+.map-band{position:relative;overflow:hidden;border-bottom:2px solid var(--ink);background:var(--paper)}
+.map-band canvas{display:block;width:100%}
 </style>
 </head>
 <body>
@@ -80,16 +98,20 @@
   <section class="cw-hero" aria-labelledby="heroTitle">
     <div class="cw-wrap" data-enter>
       <span class="cw-eyebrow">Citewize</span>
-      <h1 class="cw-title" id="heroTitle">Check how well your site gets found and quoted.</h1>
-      <p class="cw-lede">Paste one address. You get scores for search, AI answers, AI citations and AI agents, with the fixes that matter most first.</p>
+      <h1 class="cw-title" id="heroTitle">See how your site and your competitors show up in search and AI.</h1>
+      <p class="cw-lede">Paste a site. Citewize scores search, AI answers, citations and agents, then ranks the fixes that matter most.</p>
       <form class="cw-form" id="form" novalidate>
-        <label class="sr-only" for="url">Website or page URL</label>
-        <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com" required>
-        <button class="btn btn-ink" id="run" type="submit">Check this site <span class="arrow" aria-hidden="true">→</span></button>
+        <label class="sr-only" for="url">Your website or a competitor</label>
+        <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="Enter your website or a competitor" required>
+        <button class="btn btn-ink" id="run" type="submit">See your site <span class="arrow" aria-hidden="true">→</span></button>
       </form>
       <div class="cw-meta"><span>Free for any single page</span><span>No sign-up</span><span>About 30 seconds</span></div>
+      <p class="hero-line">Premium tracks your sites and competitors daily. Connectors for Claude and ChatGPT are planned.</p>
       <div class="cw-status" id="status" role="status" aria-live="polite"></div>
     </div>
+  </section>
+  <section class="map-band" aria-label="Animated world map: pings travel between cities">
+    <canvas id="worldCanvas" role="img" aria-label="A world map without borders, with pings moving between cities"></canvas>
   </section>
 
   <section class="cw-section" id="results" hidden aria-labelledby="resultsTitle">
@@ -105,6 +127,7 @@
         </div>
         <div class="actions" style="margin:0">
           <button class="btn btn-sm" id="rerun" type="button">Run again</button>
+          <button class="btn btn-sm" id="share" type="button">Copy link</button>
           <button class="btn btn-sm" id="export" type="button" disabled>Download PDF</button>
         </div>
       </div>
@@ -130,6 +153,35 @@
     </div>
   </section>
 
+<section class="cw-section" id="compare" aria-labelledby="compareTitle">
+    <div class="cw-wrap">
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="compareTitle">Guessing or knowing</h2><p>Most teams only learn a page is invisible after the traffic has gone.</p></div></div>
+      <div class="ba">
+        <div class="card ba-col"><span class="cw-eyebrow">Without Citewize</span><p>Titles and answers written by hunch. A stray robots.txt rule blocks AI crawlers. A competitor pulls ahead and nobody notices.</p></div>
+        <div class="card ba-col on"><span class="cw-eyebrow">With Citewize</span><p>Scores for search, answers, citations and agents on every page. The fixes that matter, ranked. Competitors watched daily, with an alert when a score drops.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cw-section" id="features" aria-labelledby="featuresTitle">
+    <div class="cw-wrap">
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="featuresTitle">Everything in one place</h2><p>Free checks cover any single page. Premium watches your sites and your competitors every day.</p></div></div>
+      <div class="feat-grid">
+        <article class="card feat"><span class="tag-prem">Premium</span><h3>Competitor tracking</h3><p>Add rivals as competitors and see their scores beside yours, checked every day.</p></article>
+        <article class="card feat"><span class="tag-free">Free</span><h3>Link breakdown</h3><p>Paste any page link and get every score, the crawler results and the fixes in one view. Copy the link to share it.</p></article>
+        <article class="card feat"><span class="tag-prem">Premium</span><h3>Score alerts</h3><p>An alert appears when a score falls by 5 points or more. Email and Slack alerts are planned.</p></article>
+        <article class="card feat"><span class="tag-free">Free</span><h3>Ranked fixes</h3><p>The most important issues first, each with the part of the page to change.</p></article>
+        <article class="card feat"><span class="tag-free">Free</span><h3>AI crawler check</h3><p>Seventeen AI crawlers are tested against your robots.txt and your pages, one by one.</p></article>
+        <article class="card feat"><span class="tag-free">Free</span><h3>Agent readiness</h3><p>Can an AI agent find the offer, read it and act on it? Graded from A+ to F.</p></article>
+      </div>
+      <div class="facts">
+        <div><b>17</b><span>AI crawlers tested</span></div>
+        <div><b>4</b><span>scores for every page</span></div>
+        <div><b>5</b><span>points that trigger an alert</span></div>
+      </div>
+    </div>
+  </section>
+
   <section class="cw-section" id="plans" aria-labelledby="plansTitle">
     <div class="cw-wrap">
       <div class="cw-sectionhead"><div><h2 class="cw-h2" id="plansTitle">Free for any single page</h2><p>Premium adds reports, whole-site crawls and a dashboard that watches your sites every day.</p></div></div>
@@ -145,7 +197,7 @@
               <tr><td>Branded PDF report</td><td><span class="no" aria-label="Not included">–</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
               <tr><td>Full site crawl, page by page</td><td><span class="no" aria-label="Not included">–</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
               <tr><td>Content brief, Trust, Schema and Language tools</td><td><span class="no" aria-label="Not included">–</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
-              <tr><td>Dashboard: up to 10 sites, daily checks, score alerts</td><td><span class="no" aria-label="Not included">–</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+              <tr><td>Dashboard: up to 10 sites and competitors, daily checks, score alerts</td><td><span class="no" aria-label="Not included">–</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -171,6 +223,17 @@
     </div>
   </section>
 
+  <section class="cw-section" id="who" aria-labelledby="whoTitle">
+    <div class="cw-wrap">
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="whoTitle">Built for the people who answer for results</h2></div></div>
+      <div class="grid-3">
+        <article class="card feat"><h3>Founders</h3><p>Check whether your product can be found and quoted before you launch.</p></article>
+        <article class="card feat"><h3>Marketing and SEO teams</h3><p>Track your pages and your rivals' in one place, and act on what moved.</p></article>
+        <article class="card feat"><h3>Agencies</h3><p>Run the same checks across client sites and share a branded PDF report.</p></article>
+      </div>
+    </div>
+  </section>
+
   <section class="cw-section" id="faq" aria-labelledby="faqTitle">
     <div class="cw-wrap">
       <div class="cw-sectionhead"><div><h2 class="cw-h2" id="faqTitle">Questions</h2></div></div>
@@ -181,6 +244,12 @@
         <details><summary>Why did a check fail with HTTP 429?</summary><p>Some sites block automated checkers. Citewize reports the refusal as an error and does not keep it, so you can run the check again later.</p></details>
         <details><summary>What does Citewize keep on its servers?</summary><p>For each check, only the URL, the score, the grade and the date, for 90 days. Full reports are not stored, and results are cached for 15 minutes.</p></details>
       </div>
+    </div>
+  </section>
+  <section class="cw-section cta-band" aria-labelledby="ctaTitle">
+    <div class="cw-wrap">
+      <h2 class="cw-title" id="ctaTitle" style="font-size:clamp(32px,5vw,56px);margin-bottom:24px">See your site in 30 seconds.</h2>
+      <a class="btn btn-ink" href="#url">Check a page free <span class="arrow" aria-hidden="true">→</span></a>
     </div>
   </section>
 </main>
@@ -315,10 +384,152 @@ $('export').addEventListener('click', () => {
     ]
   }, 'citewize-' + CW.host(r.url) + '.pdf', $('export'));
 });
+$('share').addEventListener('click', async () => {
+  if (!current) return;
+  const link = location.origin + location.pathname + '?url=' + encodeURIComponent(current.url);
+  try { await navigator.clipboard.writeText(link); CW.status('#status', 'Link copied. Anyone who opens it gets a fresh breakdown of this site.'); }
+  catch { CW.status('#status', link); }
+});
 $('clearSites').addEventListener('click', () => { CW.store.del(SITES_KEY); renderSites(); });
 renderSites();
 const q = new URLSearchParams(location.search).get('url');
 if (q) { $('url').value = q; run(q); }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script>
+(function () {
+  const cvs = document.getElementById('worldCanvas');
+  if (!cvs || !cvs.getContext) return;
+  const ctx = cvs.getContext('2d');
+  const BRAND = '255,75,31';
+  const CITIES = [
+    [-74.0, 40.7], [-118.2, 34.0], [-99.1, 19.4], [-79.4, 43.7], [-46.6, -23.5], [-58.4, -34.6], [-70.7, -33.4],
+    [-0.1, 51.5], [2.35, 48.9], [13.4, 52.5], [-3.7, 40.4], [12.5, 41.9], [31.2, 30.0], [3.4, 6.5], [28.0, -26.2],
+    [36.8, -1.3], [55.3, 25.2], [77.1, 28.6], [72.9, 19.1], [103.8, 1.35], [114.2, 22.3], [116.4, 39.9],
+    [121.5, 31.2], [126.9, 37.5], [139.7, 35.7], [151.2, -33.9], [174.8, -36.8], [106.8, -6.2], [100.5, 13.8], [37.6, 55.8]
+  ];
+  const ACTIVE = 32;
+  let land = null, proj = null, path = null, W = 0, H = 0, dpr = 1;
+  const flights = [];
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (window.d3 && window.topojson) {
+    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')
+      .then(r => r.json())
+      .then(t => { land = topojson.feature(t, t.objects.land); })
+      .catch(() => {});
+  }
+
+  function size() {
+    if (!window.d3) return;
+    dpr = window.devicePixelRatio || 1;
+    W = cvs.parentElement.clientWidth;
+    H = Math.min(440, Math.round(W * 0.38));
+    cvs.style.height = H + 'px';
+    cvs.width = Math.round(W * dpr);
+    cvs.height = Math.round(H * dpr);
+    proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: 'Sphere' });
+    path = d3.geoPath(proj, ctx);
+  }
+
+  function newFlight(start) {
+    const a = Math.floor(Math.random() * CITIES.length);
+    let b;
+    do { b = Math.floor(Math.random() * CITIES.length); } while (b === a);
+    // Random speed: each flight takes between about 1.8 and 7 seconds
+    return { a, b, start, dur: 1800 + Math.random() * 5200 };
+  }
+
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+  function curve(f) {
+    const p0 = proj(CITIES[f.a]), p1 = proj(CITIES[f.b]);
+    const d = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    const lift = Math.min(H * 0.42, d * 0.28);
+    return { p0, p1, c: [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 - lift] };
+  }
+
+  function at(cv, t) {
+    const u = 1 - t;
+    return [u * u * cv.p0[0] + 2 * u * t * cv.c[0] + t * t * cv.p1[0], u * u * cv.p0[1] + 2 * u * t * cv.c[1] + t * t * cv.p1[1]];
+  }
+
+  function ring(p, age, span) {
+    const k = age / span;
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 2 + 12 * k, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(' + BRAND + ',' + (0.9 * (1 - k)).toFixed(3) + ')';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  function frame(now) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (!proj) return;
+    if (land) {
+      ctx.beginPath();
+      path(land);
+      ctx.fillStyle = 'rgba(128,128,128,0.22)';
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(128,128,128,0.5)';
+    for (const c of CITIES) {
+      const p = proj(c);
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = flights.length - 1; i >= 0; i--) {
+      if (now > flights[i].start + flights[i].dur + 900) flights.splice(i, 1);
+    }
+    const live = flights.filter(f => now < f.start + f.dur).length;
+    for (let n = live; n < ACTIVE; n++) flights.push(newFlight(now + Math.random() * 1600));
+
+    ctx.lineCap = 'round';
+    for (const f of flights) {
+      const age = now - f.start;
+      if (age < 0) continue;
+      const cv = curve(f);
+      const t = Math.min(1, age / f.dur);
+      if (age < 800) ring(cv.p0, age, 800);
+      const since = age - f.dur;
+      if (since >= 0 && since < 800) ring(cv.p1, since, 800);
+      if (t >= 1) continue;
+      const t0 = Math.max(0, t - 0.35);
+      const steps = 20;
+      for (let i = 1; i <= steps; i++) {
+        const a = at(cv, ease(t0 + (t - t0) * (i - 1) / steps));
+        const b = at(cv, ease(t0 + (t - t0) * i / steps));
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.strokeStyle = 'rgba(' + BRAND + ',' + (0.05 + 0.6 * i / steps).toFixed(3) + ')';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+      const h = at(cv, ease(t));
+      ctx.beginPath();
+      ctx.arc(h[0], h[1], 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgb(' + BRAND + ')';
+      ctx.fill();
+    }
+    if (!reduce) requestAnimationFrame(frame);
+  }
+
+  function start() {
+    size();
+    if (!reduce) {
+      requestAnimationFrame(frame);
+    } else {
+      frame(performance.now());
+    }
+  }
+  new ResizeObserver(() => { size(); if (reduce && proj) frame(performance.now()); }).observe(cvs.parentElement);
+  if (window.d3) start();
+  else window.addEventListener('load', start);
+})();
 </script>
 </body>
 </html>

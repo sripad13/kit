@@ -5,7 +5,7 @@
 export const WORKSPACE_TABLES = [
   "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL, created_at TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL)",
-  "CREATE TABLE IF NOT EXISTS watched_sites (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, url TEXT NOT NULL, created_at TEXT NOT NULL, last_checked_at TEXT, UNIQUE (user_id, url))",
+  "CREATE TABLE IF NOT EXISTS watched_sites (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, url TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'mine', created_at TEXT NOT NULL, last_checked_at TEXT, UNIQUE (user_id, url))",
   "CREATE TABLE IF NOT EXISTS site_checks (id TEXT PRIMARY KEY, site_id TEXT NOT NULL, seo INTEGER, aeo INTEGER, checked_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_site_checks_site ON site_checks (site_id, checked_at DESC)",
   "CREATE TABLE IF NOT EXISTS site_alerts (id TEXT PRIMARY KEY, site_id TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL, read_at TEXT)"
@@ -20,9 +20,16 @@ const COOKIE = "cw_session";
 const STATE_COOKIE = "cw_oauth_state";
 let tablesReady = null;
 
+// Sites added before roles existed get the column here; a database that already has it reports a duplicate column, which is fine.
+const ROLE_COLUMN = "ALTER TABLE watched_sites ADD COLUMN role TEXT NOT NULL DEFAULT 'mine'";
+export const SITE_ROLES = ["mine", "competitor"];
+
 export async function ensureWorkspaceSchema(db) {
   if (!tablesReady) {
-    tablesReady = db.batch(WORKSPACE_TABLES.map(sql => db.prepare(sql))).catch(error => { tablesReady = null; throw error; });
+    tablesReady = (async () => {
+      await db.batch(WORKSPACE_TABLES.map(sql => db.prepare(sql)));
+      try { await db.prepare(ROLE_COLUMN).run(); } catch (error) { if (!/duplicate column/i.test(error.message || "")) throw error; }
+    })().catch(error => { tablesReady = null; throw error; });
   }
   await tablesReady;
 }
@@ -172,7 +179,7 @@ export async function runScheduledChecks(env, auditPage) {
 
 async function listAll(db, userId) {
   const sites = (await db.prepare(
-    "SELECT w.id, w.url, w.created_at, w.last_checked_at, " +
+    "SELECT w.id, w.url, w.role, w.created_at, w.last_checked_at, " +
     "(SELECT c.seo FROM site_checks c WHERE c.site_id = w.id ORDER BY c.checked_at DESC LIMIT 1) AS seo, " +
     "(SELECT c.aeo FROM site_checks c WHERE c.site_id = w.id ORDER BY c.checked_at DESC LIMIT 1) AS aeo " +
     "FROM watched_sites w WHERE w.user_id = ? ORDER BY w.created_at DESC"
@@ -225,9 +232,10 @@ export async function handleWorkspace(request, env, url, deps) {
     if (safe.error) return reply({ error: safe.error }, 400);
     const count = await db.prepare("SELECT COUNT(*) AS n FROM watched_sites WHERE user_id = ?").bind(user.id).first();
     if ((count?.n || 0) >= MAX_SITES) return reply({ error: "You can watch up to " + MAX_SITES + " sites." }, 400);
-    const site = { id: newId(), url: safe.url.href, created_at: now(), last_checked_at: null };
+    const role = SITE_ROLES.includes(body?.role) ? body.role : "mine";
+    const site = { id: newId(), url: safe.url.href, role, created_at: now(), last_checked_at: null };
     try {
-      await db.prepare("INSERT INTO watched_sites (id, user_id, url, created_at) VALUES (?, ?, ?, ?)").bind(site.id, user.id, site.url, site.created_at).run();
+      await db.prepare("INSERT INTO watched_sites (id, user_id, url, role, created_at) VALUES (?, ?, ?, ?, ?)").bind(site.id, user.id, site.url, site.role, site.created_at).run();
     } catch (error) {
       if (/UNIQUE/i.test(error.message || "")) return reply({ error: "You are already watching this site." }, 409);
       throw error;
