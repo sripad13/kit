@@ -213,3 +213,64 @@ test("ranked fixes carry a time-to-fix estimate", () => {
   assert.equal(fixMinutes("trust"), 60);
   assert.equal(fixMinutes("unknown-kind"), 30);
 });
+
+// Playbook checks added to the page audit. Each test serves its own pages through a mocked fetch.
+const pageDoc = (body, head = "") => `<html><head><title>Plain writing about search and AI answers</title><meta name="description" content="A plain description of what this page offers for readers.">${head}</head><body>${body}</body></html>`;
+const serveSite = routes => { globalThis.fetch = async input => { const u = new URL(typeof input === "string" ? input : input.url); return routes(u) ?? new Response("nf", { status: 404 }); }; };
+const htmlReply = body => new Response(body, { headers: { "content-type": "text/html" } });
+
+test("page check: an unknown address that returns 200 is a fatal soft-404 fix", async () => {
+  serveSite(u => u.pathname === "/" ? htmlReply(pageDoc("<h1>Plain writing about search and AI answers</h1><p>x</p>")) : new Response("ok", { status: 200 }));
+  const r = await auditSeoPublicUrl("https://soft.test/");
+  assert.equal(r.checks.technical.find(c => c.name === "Unknown pages return 404").ok, false);
+  assert.ok(r.priorityFixes.some(f => f.name === "Unknown pages return 404" && f.tier === "fatal" && f.priority === "high"));
+  assert.match(r.verdict, /^Fix first: /);
+});
+
+test("page check: robots.txt that blocks Bingbot is a fatal fix, and OAI-SearchBot is named when blocked too", async () => {
+  serveSite(u => {
+    if (u.pathname === "/") return htmlReply(pageDoc("<h1>Plain writing about search and AI answers</h1>"));
+    if (u.pathname === "/robots.txt") return new Response("User-agent: bingbot\nDisallow: /\n\nUser-agent: oai-searchbot\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
+    return null;
+  });
+  const r = await auditSeoPublicUrl("https://bots.test/");
+  const item = r.checks.technical.find(c => c.name === "Search and AI bot access");
+  assert.equal(item.ok, false);
+  assert.match(item.detail, /Bingbot/);
+  assert.match(item.detail, /OAI-SearchBot/);
+  assert.ok(r.priorityFixes.some(f => f.name === "Search and AI bot access" && f.tier === "fatal"));
+});
+
+test("page check: contextual links count distinct pages in the main content, not navigation", async () => {
+  const nav = '<nav><a href="/a">A</a><a href="/b">B</a><a href="/c">C</a><a href="/d">D</a></nav>';
+  let main = '<main><p>Read <a href="/guide">the guide</a> and <a href="/pricing">pricing</a>.</p></main>';
+  serveSite(u => u.pathname === "/" ? htmlReply(pageDoc(nav + main)) : null);
+  const few = await auditSeoPublicUrl("https://links.test/");
+  assert.equal(few.checks.links.find(c => c.name === "Contextual internal links").ok, false);
+  main = '<main><p>Read <a href="/guide">guide</a>, <a href="/pricing">pricing</a> and <a href="/faq">faq</a>.</p></main>';
+  serveSite(u => u.pathname === "/" ? htmlReply(pageDoc(nav + main)) : null);
+  const many = await auditSeoPublicUrl("https://links.test/");
+  assert.equal(many.checks.links.find(c => c.name === "Contextual internal links").ok, true);
+});
+
+test("page check: a past year in the title is flagged; question headings and a header-row table are recognised", async () => {
+  const body = '<h1>Best CRM tools 2019 guide</h1><h2>Which CRM costs least?</h2><p>Text.</p><table><tr><th>Tool</th><th>Price</th></tr><tr><td>A</td><td>$1</td></tr></table>';
+  serveSite(u => u.pathname === "/" ? htmlReply(`<html><head><title>Best CRM tools 2019 guide for small teams</title><meta name="description" content="A plain description of what this page offers for readers.">${""}</head><body>${body}</body></html>`) : null);
+  const r = await auditSeoPublicUrl("https://year.test/");
+  assert.equal(r.checks.seo.find(c => c.name === "Current year in title or H1").ok, false);
+  assert.match(r.checks.seo.find(c => c.name === "Current year in title or H1").detail, /2019/);
+  assert.equal(r.checks.aeo.find(c => c.name === "Question headings").ok, true);
+  assert.equal(r.checks.aeo.find(c => c.name === "Data table").ok, true);
+});
+
+test("page check: stock AI-writing phrases are counted; fixes are ordered fatal, revenue, compounding, fluff", async () => {
+  serveSite(u => u.pathname === "/" ? htmlReply(pageDoc("<h1>Plain writing about search and AI answers</h1><p>We delve into a seamless, robust and vibrant tool.</p>")) : null);
+  const r = await auditSeoPublicUrl("https://tells.test/");
+  const tells = r.checks.content.find(c => c.name === "Generic AI-writing phrases");
+  assert.equal(tells.ok, false);
+  assert.match(tells.detail, /4 generic phrase/);
+  const rank = { fatal: 0, revenue: 1, compounding: 2, fluff: 3 };
+  const tiers = r.priorityFixes.map(f => rank[f.tier]);
+  assert.deepEqual(tiers, [...tiers].sort((a, b) => a - b));
+  assert.ok(r.priorityFixes.every(f => ["high", "medium", "normal", "low"].includes(f.priority)));
+});

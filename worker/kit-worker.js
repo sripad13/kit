@@ -341,6 +341,20 @@ function auditPrepublishDraft(input){
  return {score,max_score:100,title,word_count:words.length,paragraph_count:paragraphWords.length,heading_count:headings.length,question_heading_count:questionHeadings,citation_count:citations.length,citations,entities,entity_coverage:entityCoverage,categories,checks,checks_count:checks.length,passed_count:checks.filter(c=>c.status==="pass").length,warning_count:checks.filter(c=>c.status!=="pass").length,suggested_jsonld:schema,audited_at:new Date().toISOString(),limitations:["This is a deterministic editorial and markup checklist, not an AI-generated fact check or legal review.","The checker cannot verify whether a source supports a claim; editors must open and validate every citation.","FAQ, Speakable and structured-data enhancements should only be published when they accurately represent visible page content and current search-engine policies."]};
 }
 
+const QUESTION_START=/^(how|what|why|when|where|which|who|is|are|can|do|does|should|will|could)\b/i;
+function isQuestionHeading(text){const t=String(text||"").trim();return t.endsWith("?")||QUESTION_START.test(t);}
+const AI_TELLS=/\b(delve|delves|tapestry|pivotal|testament|underscore|game-changing|groundbreaking|revolutionary|seamless|cutting-edge|world-class|robust|leverage|crucial|vibrant|showcase|intricate|moreover|furthermore|additionally)\b/gi;
+// Playbook triage: FATAL (blocks indexing or quoting) > REVENUE (on-page structure) > COMPOUNDING (builds over time) > FLUFF (last).
+const CATEGORY_TIER={technical:"fatal",seo:"revenue",aeo:"revenue",content:"revenue",structured:"compounding",links:"compounding",trust:"compounding",geo:"compounding",discovery:"compounding",images:"fluff"};
+const TIER_ORDER={fatal:0,revenue:1,compounding:2,fluff:3};
+const TIER_PRIORITY={fatal:"high",revenue:"medium",compounding:"normal",fluff:"low"};
+// One blunt sentence naming the bottleneck, with no score in front of it.
+function fixVerdict(fixes){
+ if(!fixes.length)return "Nothing to fix. Every check passed.";
+ const top=fixes.find(f=>f.tier==="fatal")||fixes.find(f=>f.tier==="revenue")||fixes[0];
+ const lead={fatal:"Fix first",revenue:"Biggest gap"}[top.tier]||"Next";
+ return lead+": "+top.name+". "+top.detail;
+}
 async function auditSeoPublicUrl(raw) {
   const safe=isSafePublicTarget(raw);if(safe.error)return {error:safe.error};
   let target,response;
@@ -373,10 +387,11 @@ async function auditSeoPublicUrl(raw) {
   const questions=(text.match(/\?/g)||[]).length,faq=/frequently asked questions|\bfaqs?\b/i.test(text)||uniqueSchemas.some(x=>["FAQPage","QAPage"].includes(x));
   const answerParagraph=paragraphs.some(p=>{const n=p.split(/\s+/).length;return n>=20&&n<=90;});
   const originUrl=new URL(target.origin);
-  const [robotsResponse,sitemapResponse,llmsResponse]=await Promise.all([
+  const [robotsResponse,sitemapResponse,llmsResponse,softResponse]=await Promise.all([
     publicFetch(new URL("/robots.txt",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null),
     publicFetch(new URL("/sitemap.xml",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null),
-    publicFetch(new URL("/llms.txt",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null)
+    publicFetch(new URL("/llms.txt",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null),
+    publicFetch(new URL("/citewize-missing-"+Math.random().toString(36).slice(2,10)+"/",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/html"},5000).catch(()=>null)
   ]);
   let effectiveSitemapResponse=sitemapResponse;
   if(!effectiveSitemapResponse?.ok){
@@ -385,6 +400,7 @@ async function auditSeoPublicUrl(raw) {
       if(candidate?.ok){effectiveSitemapResponse=candidate;break;}
     }
   }
+  if(softResponse?.body)await softResponse.body.cancel().catch(()=>{});
   const robotsText=robotsResponse?.ok?await readResponseText(robotsResponse,200000).catch(()=>""):"";
   const sitemapText=effectiveSitemapResponse?.ok?await readResponseText(effectiveSitemapResponse,300000).catch(()=>""):"";
   const llmsText=llmsResponse?.ok?await readResponseText(llmsResponse,100000).catch(()=>""):"";
@@ -418,22 +434,35 @@ async function auditSeoPublicUrl(raw) {
   const canonicalResolved=canonical?(()=>{try{return new URL(canonical,target).href}catch{return ""}})():"";
   const canonicalMatches=!!canonicalResolved&&new URL(canonicalResolved).origin===target.origin&&new URL(canonicalResolved).pathname.replace(/\/$/,"")===target.pathname.replace(/\/$/,"");
   const hasAboutContact=/\b(about|contact|editorial|standards|corrections)\b/i.test(hrefs.map(h=>{try{return new URL(h,target).pathname}catch{return h}}).join(" "));
+  const currentYear=new Date().getUTCFullYear();
+  const h1Text=(headings.find(h=>h.level===1)||{}).text||"";
+  const sharedWord=(a,b)=>{const words=new Set(String(a).toLowerCase().match(/[a-z]{4,}/g)||[]);return (String(b).toLowerCase().match(/[a-z]{4,}/g)||[]).some(w=>words.has(w));};
+  const pastYears=s=>[...String(s).matchAll(/\b(?:19|20)\d{2}\b/g)].map(m=>Number(m[0])).filter(y=>y<currentYear);
+  const stalePastYears=[...new Set([...pastYears(title),...pastYears(h1Text)])];
+  const contextualBody=(body||"").replace(/<(header|nav|footer|aside)\b[^>]*>[\s\S]*?<\/\1\s*>/gi," ");
+  const contextualTargets=new Set([...contextualBody.matchAll(/<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1/gi)].map(m=>{try{const u=new URL(m[2],target);return u.origin===target.origin?u.pathname:null;}catch{return null;}}).filter(p=>p&&p!==target.pathname));
+  const aiTells=text.match(AI_TELLS)||[];
+  const blockedBots=robotsResponse?.ok?["Bingbot","OAI-SearchBot","PerplexityBot"].filter(bot=>!robotsDecision(parseRobots(robotsText),bot,target.pathname+target.search).allowed):[];
   const checks={
     seo:[
-      {ok:title.length>=30&&title.length<=60,name:"Title tag",detail:title?title.length+" characters; aim for around 30–60.":"No title tag found."},
-      {ok:description.length>=120&&description.length<=160,name:"Meta description",detail:description?description.length+" characters; aim for around 120–160.":"No meta description found."},
-      {ok:h1===1,name:"Single H1 heading",detail:h1+" H1 headings found."},
+      {ok:title.length>=40&&title.length<=60,name:"Title tag",detail:title?title.length+" characters; aim for 40–60.":"No title tag found.",tier:"revenue"},
+      {ok:description.length>0,name:"Meta description",detail:description?description.length+" characters. Say plainly what the page offers; length is a minor factor.":"No meta description found.",tier:"revenue"},
+      {ok:h1===1,name:"Single H1 heading",detail:h1+" H1 headings found.",tier:"revenue"},
+      {ok:!h1Text||!title||sharedWord(title,h1Text),name:"Title and H1 agree",detail:h1Text&&title?(sharedWord(title,h1Text)?"The title and H1 share a key word.":"The title and H1 share no key word. Put the page's main query in both."):"Needs both a title and an H1.",tier:"revenue"},
+      {ok:stalePastYears.length===0,name:"Current year in title or H1",detail:stalePastYears.length?"The title or H1 names "+stalePastYears.join(", ")+". Update it if the page should look current.":"No past year in the title or H1.",tier:"revenue"},
       {ok:headings.length>=2,name:"Heading hierarchy",detail:headings.length+" headings detected."},
       {ok:!!canonical,name:"Canonical URL",detail:canonical?"Canonical URL is declared.":"No canonical link found."},
       {ok:linksCount>0,name:"Links",detail:linksCount+" links detected in the HTML."},
       {ok:wordCount>=300,name:"Main content depth",detail:wordCount+" visible words extracted; context matters more than a fixed length."},
-      {ok:!!ogTitle&&!!ogDescription&&!!ogImage,name:"Open Graph metadata",detail:"og:title: "+(ogTitle?"present":"missing")+". og:description: "+(ogDescription?"present":"missing")+". og:image: "+(ogImage?"present":"missing")+". This improves social sharing previews."},
-      {ok:!!twitterCard,name:"X/Twitter card metadata",detail:twitterCard?"twitter:card is set to "+twitterCard+".":"Add a twitter:card meta tag, typically summary_large_image for article pages."}
+      {ok:!!ogTitle&&!!ogDescription&&!!ogImage,name:"Open Graph metadata",tier:"fluff",detail:"og:title: "+(ogTitle?"present":"missing")+". og:description: "+(ogDescription?"present":"missing")+". og:image: "+(ogImage?"present":"missing")+". This improves social sharing previews."},
+      {ok:!!twitterCard,name:"X/Twitter card metadata",tier:"fluff",detail:twitterCard?"twitter:card is set to "+twitterCard+".":"Add a twitter:card meta tag, typically summary_large_image for article pages."}
     ],
     aeo:[
       {ok:wordCount>=120,name:"Answer context",detail:wordCount+" visible words extracted."},
       {ok:headings.length>=2,name:"Question-friendly structure",detail:headings.length+" headings detected."},
       {ok:questions>0||faq,name:"Questions and FAQs",detail:questions+" question marks detected; FAQ content "+(faq?"found.":"not found.")},
+      {ok:headings.some(h=>h.level===2&&isQuestionHeading(h.text)),name:"Question headings",detail:headings.some(h=>h.level===2&&isQuestionHeading(h.text))?"At least one H2 is phrased as a question a buyer would ask.":"No H2 is phrased as a question. Turn vague headings into the questions people type.",tier:"revenue"},
+      {ok:!/<table\b/i.test(html)||/<table\b[\s\S]*?<th\b/i.test(html),name:"Data table",detail:/<table\b[\s\S]*?<th\b/i.test(html)?"A table with a header row is present.":html.match(/<table\b/i)?"A table is present but has no header cells (th).":"No table found. Use one for pricing, specs or comparisons.",tier:"compounding"},
       {ok:answerParagraph,name:"Extractable answer paragraphs",detail:answerParagraph?"A 20–90 word paragraph was found.":"No concise extractable answer paragraph detected."},
       {ok:headings.some(h=>[2,3].includes(h.level)),name:"Semantic subheadings",detail:"H2/H3 sections "+(headings.some(h=>[2,3].includes(h.level))?"are present.":"are missing.")},
       {ok:uniqueSchemas.some(x=>["Article","NewsArticle","BlogPosting","FAQPage","QAPage","HowTo"].includes(x)),name:"Relevant structured data",detail:uniqueSchemas.length?uniqueSchemas.join(", "):"No JSON-LD schema types detected."}
@@ -446,16 +475,18 @@ async function auditSeoPublicUrl(raw) {
       {ok:!!title&&!!description,name:"Clear page framing",detail:title&&description?"Title and description are both present.":"Title or description is missing."}
     ],
     technical:[
-      {ok:!!robotsResponse?.ok,name:"robots.txt availability",detail:robotsResponse?.ok?"robots.txt is reachable.":"robots.txt could not be fetched successfully."},
-      {ok:!!effectiveSitemapResponse?.ok,name:"XML sitemap availability",detail:effectiveSitemapResponse?.ok?"sitemap.xml is reachable.":"No accessible /sitemap.xml was found; verify the sitemap URL in robots.txt."},
+      {ok:!!robotsResponse?.ok,name:"robots.txt availability",detail:robotsResponse?.ok?"robots.txt is reachable.":"robots.txt could not be fetched successfully.",tier:"compounding"},
+      {ok:!!effectiveSitemapResponse?.ok,name:"XML sitemap availability",detail:effectiveSitemapResponse?.ok?"sitemap.xml is reachable.":"No accessible /sitemap.xml was found; verify the sitemap URL in robots.txt.",tier:"compounding"},
       {ok:!robots.includes("noindex")&&!/\bnoindex\b/i.test(robotsText),name:"Indexing directives",detail:robots.includes("noindex")?"A noindex directive appears in page metadata.":/\bnoindex\b/i.test(robotsText)?"A noindex directive appears in robots.txt.":"No noindex directive detected in page metadata or robots.txt."},
       {ok:robotsPolicy.allowed,name:"Googlebot robots.txt access",detail:robotsPolicy.rule},
+      {ok:!softResponse||softResponse.status!==200,name:"Unknown pages return 404",detail:!softResponse?"Not checked: the test address could not be fetched.":softResponse.status===200?"A made-up address returns HTTP 200, so error or empty pages can be indexed as real content. Return 404 for unknown URLs.":"A made-up address returns HTTP "+softResponse.status+".",tier:"fatal"},
+      {ok:!blockedBots.length,name:"Search and AI bot access",detail:robotsResponse?.ok?(blockedBots.length?"robots.txt blocks "+blockedBots.join(", ")+" from this page.":"Bingbot, OAI-SearchBot and PerplexityBot may crawl this page."):"robots.txt could not be fetched, so bot access was not checked.",tier:"fatal"},
       {ok:!!canonicalResolved,name:"Canonical URL validity",detail:canonicalResolved?"Canonical resolves to "+canonicalResolved: "Canonical URL is missing or invalid."},
       {ok:canonicalMatches,name:"Canonical consistency",detail:canonicalMatches?"Canonical points to this page.":canonicalResolved?"Canonical points to a different URL; verify that this is intentional.":"A valid canonical URL was not detected."},
-      {ok:/name\s*=\s*["']viewport["']/i.test(html),name:"Mobile viewport",detail:/name\s*=\s*["']viewport["']/i.test(html)?"Viewport meta tag is present.":"Add a responsive viewport meta tag."},
-      {ok:!/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html),name:"HTML redirect usage",detail:/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html)?"Meta refresh redirect detected; use a server-side redirect where appropriate.":"No meta refresh redirect detected."},
-      {ok:!!response.headers.get("content-type")?.toLowerCase().includes("charset=utf-8")||/charset=["']?utf-8/i.test(html.slice(0,2000)),name:"Character encoding",detail:"Content-Type: "+(response.headers.get("content-type")||"not supplied")+". Check that UTF-8 is declared."},
-      {ok:!!response.headers.get("strict-transport-security"),name:"HSTS response header",detail:response.headers.get("strict-transport-security")?"Strict-Transport-Security header is present.":"HSTS header not observed; configure it at the HTTPS edge if appropriate."}
+      {ok:/name\s*=\s*["']viewport["']/i.test(html),name:"Mobile viewport",detail:/name\s*=\s*["']viewport["']/i.test(html)?"Viewport meta tag is present.":"Add a responsive viewport meta tag.",tier:"revenue"},
+      {ok:!/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html),name:"HTML redirect usage",detail:/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html)?"Meta refresh redirect detected; use a server-side redirect where appropriate.":"No meta refresh redirect detected.",tier:"compounding"},
+      {ok:!!response.headers.get("content-type")?.toLowerCase().includes("charset=utf-8")||/charset=["']?utf-8/i.test(html.slice(0,2000)),name:"Character encoding",detail:"Content-Type: "+(response.headers.get("content-type")||"not supplied")+". Check that UTF-8 is declared.",tier:"compounding"},
+      {ok:!!response.headers.get("strict-transport-security"),name:"HSTS response header",detail:response.headers.get("strict-transport-security")?"Strict-Transport-Security header is present.":"HSTS header not observed; configure it at the HTTPS edge if appropriate.",tier:"fluff"}
     ],
     structured:[
       {ok:validSchemaBlocks>0,name:"Valid JSON-LD syntax",detail:validSchemaBlocks+" valid JSON-LD block(s); "+invalidSchemaBlocks+" invalid block(s)."},
@@ -473,6 +504,7 @@ async function auditSeoPublicUrl(raw) {
       {ok:h1===1,name:"Single primary heading",detail:h1+" H1 heading(s) found."},
       {ok:headings.every((h,i)=>i===0||h.level<=headings[i-1].level+1),name:"Heading hierarchy",detail:"Detected "+headings.length+" headings; avoid skipping heading levels."},
       {ok:!/(.)\1{7,}/i.test(text),name:"Repeated-character noise",detail:"Check the article body for accidental repeated characters or formatting debris."},
+      {ok:aiTells.length<3,name:"Generic AI-writing phrases",detail:aiTells.length?aiTells.length+" generic phrase(s) found, such as "+[...new Set(aiTells.map(s=>s.toLowerCase()))].slice(0,3).join(", ")+". Replace them with specific facts.":"No stock AI-writing phrases found.",tier:"compounding"},
       {ok:paragraphs.length>0,name:"Paragraph structure",detail:paragraphs.length+" paragraph blocks detected in the article body."},
       {ok:!/<title[^>]*>\s*untitled/i.test(html),name:"Placeholder content",detail:"Check for placeholder or template text before publication."}
     ],
@@ -484,7 +516,7 @@ async function auditSeoPublicUrl(raw) {
       {ok:images.every(tag=>!/(?:src|srcset)\s*=\s*["'][^"']+\.(?:bmp|tiff?)(?:[?#][^"']*)?["']/i.test(tag)),name:"Modern image formats",detail:"Review large images and prefer AVIF or WebP where supported."}
     ],
     links:[
-      {ok:internalLinks.length>0,name:"Internal linking",detail:internalLinks.length+" same-origin links detected."},
+      {ok:contextualTargets.size>=3,name:"Contextual internal links",detail:contextualTargets.size+" internal pages linked from the main content (navigation, header and footer excluded). Aim for 3 or more.",tier:"compounding"},
       {ok:externalLinks.length>0,name:"External references",detail:externalLinks.length+" external HTTP(S) links detected."},
       {ok:emptyAnchors===0,name:"Descriptive link names",detail:emptyAnchors+" links have no readable anchor text, aria-label or image alt text."},
       {ok:anchorsWithoutHref===0,name:"Anchor destinations",detail:anchorsWithoutHref+" anchor elements have no href attribute."}
@@ -499,14 +531,15 @@ async function auditSeoPublicUrl(raw) {
     discovery:[
       {ok:!!robotsResponse?.ok,name:"robots.txt",detail:robotsResponse?.ok?"robots.txt is available.":"robots.txt was not found at the site root."},
       {ok:!!effectiveSitemapResponse?.ok,name:"XML sitemap",detail:effectiveSitemapResponse?.ok?"sitemap.xml is available.":"sitemap.xml was not found at the site root."},
-      {ok:!!llmsResponse?.ok,name:"llms.txt",detail:llmsResponse?.ok?"llms.txt is available.":"llms.txt was not found at the site root; it is optional and not a search-engine requirement."},
-      {ok:!!llmsText.trim(),name:"llms.txt content",detail:llmsText.trim()?"llms.txt contains "+llmsText.trim().length+" characters.":"No readable llms.txt content found."}
+      {ok:!!llmsResponse?.ok,name:"llms.txt",detail:llmsResponse?.ok?"llms.txt is available.":"llms.txt was not found at the site root; it is optional and not a search-engine requirement.",tier:"fluff"},
+      {ok:!!llmsText.trim(),name:"llms.txt content",detail:llmsText.trim()?"llms.txt contains "+llmsText.trim().length+" characters.":"No readable llms.txt content found.",tier:"fluff"}
     ]
   };
   const score=items=>Math.round(items.filter(x=>x.ok).length/Math.max(1,items.length)*100);
   const categoryScores=Object.fromEntries(Object.entries(checks).map(([key,items])=>[key,score(items)]));
-  const priorityFixes=Object.entries(checks).flatMap(([category,items])=>items.filter(item=>!item.ok).map(item=>({category,name:item.name,detail:item.detail,priority:["technical","structured"].includes(category)?"high":["images","links","trust"].includes(category)?"medium":"normal",minutes:fixMinutes(category)}))).sort((a,b)=>({high:0,medium:1,normal:2}[a.priority]-{high:0,medium:1,normal:2}[b.priority]));
-  return {url:target.href,status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo)},categoryScores,priorityFixes,checks};
+  const priorityFixes=Object.entries(checks).flatMap(([category,items])=>items.filter(item=>!item.ok).map(item=>{const tier=item.tier||CATEGORY_TIER[category]||"compounding";return {category,name:item.name,detail:item.detail,tier,priority:TIER_PRIORITY[tier],minutes:fixMinutes(category)};})).sort((a,b)=>TIER_ORDER[a.tier]-TIER_ORDER[b.tier]);
+  const verdict=fixVerdict(priorityFixes);
+  return {url:target.href,status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo)},categoryScores,verdict,priorityFixes,checks};
 }
 
 

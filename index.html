@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Citewize · Check how well your site gets found and quoted</title>
-<meta name="description" content="Paste one address. Citewize scores search, AI answers, AI citations and AI agents, and ranks the fixes. Free for any single page; Premium adds reports, whole-site crawls and daily checks.">
+<title>Citewize · Check how your site gets found and quoted</title>
+<meta name="description" content="Paste one address. Citewize scores search, AI answers, citations and agents, then ranks the fixes. Free for any single page.">
 <meta name="theme-color" content="#FF4B1F">
 <meta property="og:title" content="Citewize · Check how well your site gets found and quoted">
 <meta property="og:description" content="One address, four scores and the fixes ranked. Free for any single page.">
@@ -45,6 +45,7 @@
 /* Results */
 .summary-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
 .summary-card .host{font:600 14px/1.3 var(--mono);color:var(--muted);word-break:break-all}
+.summary-card .verdict-line{margin:10px 0 0;max-width:62ch;font-size:16px;line-height:1.45;color:var(--ink)}
 @media (max-width:760px){.summary-card{grid-template-columns:1fr}}
 .tile.loading .tile-value{color:var(--line)}
 .files{display:grid;gap:8px;margin-top:16px}
@@ -138,6 +139,7 @@
           <div>
             <h2 class="score-verdict" id="resultsTitle">Checking…</h2>
             <div class="host" id="host"></div>
+            <p class="verdict-line" id="verdictLine" hidden></p>
             <div class="muted small" id="when"></div>
           </div>
         </div>
@@ -322,13 +324,14 @@ function render(r) {
   $('overall').innerHTML = o == null ? '–' : o + '<small>/100</small>';
   $('overall').className = 'score-num';
   $('resultsTitle').textContent = verdict(o);
+  $('verdictLine').textContent = r.page?.verdict || ''; $('verdictLine').hidden = !r.page?.verdict;
   $('host').textContent = r.url;
   $('when').textContent = 'Checked ' + new Date(r.at).toLocaleString();
   $('export').disabled = false;
   renderTiles(r);
 
   const fixes = [];
-  (r.page?.priorityFixes || []).forEach(f => fixes.push({ w: f.priority === 'high' ? 3 : f.priority === 'medium' ? 2 : 1.5, name: f.name, text: f.detail, tag: 'Page check', href: AREAS[0].href(r.url), minutes: f.minutes }));
+  (r.page?.priorityFixes || []).forEach(f => fixes.push({ w: f.priority === 'high' ? 3 : f.priority === 'medium' ? 2 : f.priority === 'normal' ? 1.5 : 1, name: f.name, text: f.detail, tag: 'Page check', href: AREAS[0].href(r.url), minutes: f.minutes }));
   (r.agent?.fixes || []).forEach(f => fixes.push({ w: f.impact >= 4 ? 2.6 : 1.8, name: f.name, text: f.fix, tag: 'Agents', href: AREAS[3].href(r.url), minutes: f.minutes }));
   (r.ai?.checks || []).filter(c => c.status !== 'pass' && c.category !== 'crawler').forEach(c => fixes.push({ w: ['html', 'files', 'structured'].includes(c.category) ? 2.4 : 1.6, name: c.label, text: c.detail, tag: 'AI search', href: AREAS[2].href(r.url) }));
   const seen = new Set();
@@ -359,7 +362,7 @@ async function run(raw) {
   current = { url, at: new Date().toISOString(), errors: {} };
   $('results').hidden = false;
   $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  $('overall').textContent = '–'; $('resultsTitle').textContent = 'Checking…'; $('host').textContent = url; $('when').textContent = '';
+  $('overall').textContent = '–'; $('resultsTitle').textContent = 'Checking…'; $('verdictLine').hidden = true; $('host').textContent = url; $('when').textContent = '';
   $('tiles').innerHTML = AREAS.map(a => '<div class="tile loading"><span class="tile-label">' + a.label + '</span><span class="tile-value">··</span><span class="tile-note">' + CW.loader('Checking') + '</span></div>').join('');
   $('fixes').innerHTML = '<div class="empty">' + CW.loader('Checking') + '</div>'; $('crawlers').innerHTML = ''; $('files').innerHTML = '';
   const [page, ai, agent] = await Promise.allSettled([

@@ -301,9 +301,9 @@ function draftChecks(d){
  const seo=[],aeo=[],geo=[];
  const add=(list,ok,name,detail,fix,severity='normal')=>list.push({ok,name,detail,fix,severity});
  const has=re=>re.test(d.body);
- add(seo,d.title.length>=30&&d.title.length<=60,'SEO title length',d.title.length+' characters; aim for 30–60.',d.title.length<30?'Add '+(30-d.title.length)+' characters.':'Trim at least '+(d.title.length-60)+' characters.','high');
+ add(seo,d.title.length>=40&&d.title.length<=60,'SEO title length',d.title.length+' characters; aim for 40–60.',d.title.length<40?'Add '+(40-d.title.length)+' characters.':'Trim at least '+(d.title.length-60)+' characters.','high');
  add(seo,!!d.kwl&&d.title.toLowerCase().includes(d.kwl),'Primary keyword in title',d.kw?'Checks the exact phrase “'+d.kw+'”.':'No primary keyword set.',d.kw?'Use “'+d.kw+'” once, naturally, in the title.':'Add a primary keyword.','high');
- add(seo,d.meta.length>=120&&d.meta.length<=160,'Meta description length',d.meta.length+' characters; aim for 120–160.',d.meta.length<120?'Add '+(120-d.meta.length)+' characters.':'Trim at least '+(d.meta.length-160)+' characters.','high');
+ add(seo,d.meta.length>0,'Meta description',d.meta.length?d.meta.length+' characters. Say plainly what the page offers; length is a minor factor.':'No meta description.',d.meta.length?'Keep it to one clear sentence about the page.':'Write one clear sentence about what the page offers.','high');
  add(seo,!!d.kwl&&d.meta.toLowerCase().includes(d.kwl),'Keyword in meta description','The description should mention the main topic.',d.kw?'Add “'+d.kw+'” once to the description.':'Add a primary keyword.');
  add(seo,!!d.slug&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(d.slug),'Clean URL slug',d.slug?'Slug: '+d.slug:'No slug set.','Use short lowercase words separated by hyphens.');
  add(seo,d.words>=300,'Article depth',d.words+' words. Short news is fine when the story is short.','Add about '+Math.max(0,300-d.words)+' words of real substance; avoid padding.');
@@ -347,7 +347,7 @@ function insertFormat(type){
  const lineStart=value.lastIndexOf('\n',start-1)+1,lineEnd=value.indexOf('\n',end),endPos=lineEnd<0?value.length:lineEnd;
  let insert='',from=start,to=end;
  if(type==='h2'||type==='h3'){from=lineStart;to=endPos;insert=(type==='h2'?'## ':'### ')+(value.slice(from,to).replace(/^\s*(?:#{1,6}\s+|H[2-6]:\s*)/,'')||'Heading text')}
- else if(type==='quote'){from=lineStart;to=endPos;insert=value.slice(from,to).split('\n').map(x=>x.trim()?'> '+x.replace(/^>\s?/,''):'').join('\n')||'> Quote — Source'}
+ else if(type==='quote'){from=lineStart;to=endPos;insert=value.slice(from,to).split('\n').map(x=>x.trim()?'> '+x.replace(/^>\s?/,''):'').join('\n')||'> Quote: Source'}
  else if(type==='bullet'){from=lineStart;to=endPos;insert=value.slice(from,to).split('\n').map(x=>x.trim()?'- '+x.replace(/^(?:[-*•]|\d+[.)])\s+/,''):'').join('\n')||'- '}
  else if(type==='faq'){insert='## Frequently asked questions\n\n### '+(selected||'What should readers know')+'?\nA direct answer in one to three sentences.'}
  ta.setRangeText(insert,from,to,'select');ta.focus();saveDraft();
