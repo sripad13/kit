@@ -24,6 +24,12 @@
     esc: v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     loader(label = 'Working') { return '<span class="cw-loader" role="img" aria-label="' + CW.esc(label) + '"><i></i><i></i><i></i><i></i></span>'; },
     tone(score) { return score >= 85 ? 'pass' : score >= 50 ? 'warn' : 'fail'; },
+    minutes(m) { if (!m) return ''; return m < 60 ? '~' + m + ' min' : '~' + (Math.round(m / 6) / 10) + ' hr'; },
+    fixRow(f) {
+      const time = f.minutes ? '<span class="fix-time">' + CW.minutes(f.minutes) + '</span>' : '';
+      const tag = f.href ? '<a class="tag" href="' + CW.esc(f.href) + '">' + CW.esc(f.tag) + '</a>' : (f.tag ? '<span class="tag">' + CW.esc(f.tag) + '</span>' : '');
+      return '<div class="fixrow"><div><b>' + CW.esc(f.name) + '</b><p>' + CW.esc(f.text) + '</p></div>' + time + tag + '</div>';
+    },
     async post(path, body) {
       let res;
       try {

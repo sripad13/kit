@@ -102,7 +102,7 @@ function render(r) {
   $('fullLink').href = '/?url=' + encodeURIComponent(r.url);
   $('scale').innerHTML = BANDS.map(([g, range, label]) => '<div' + (g === r.grade ? ' class="on" aria-current="true"' : '') + '><b>' + g + '</b><span>' + range + '<br>' + label + '</span></div>').join('');
   $('layers').innerHTML = ORDER.map(k => { const l = r.layers[k]; return '<div class="layer tone-' + CW.tone(l.percent) + '"><span class="tile-label">' + CW.esc(l.label) + '</span><span class="pts">' + l.points + '<small>/' + l.weight + '</small></span><div class="bar"><i style="width:' + l.percent + '%"></i></div><p>' + l.passed + ' of ' + l.total + ' checks pass. ' + CW.esc(l.question) + '</p></div>'; }).join('');
-  $('fixes').innerHTML = r.fixes.length ? r.fixes.slice(0, 10).map(f => '<div class="fixrow"><div><b>' + CW.esc(f.name) + '</b><p>' + CW.esc(f.fix) + '</p></div><span class="tag">+' + f.impact + ' pts</span></div>').join('') : '<div class="empty">Nothing to fix. Every check passed.</div>';
+  $('fixes').innerHTML = r.fixes.length ? r.fixes.slice(0, 10).map(f => CW.fixRow({ name: f.name, text: f.fix, minutes: f.minutes, tag: '+' + f.impact + ' pts' })).join('') : '<div class="empty">Nothing to fix. Every check passed.</div>';
   $('checkCount').textContent = r.checks.filter(c => c.ok).length + ' of ' + r.checks.length + ' pass';
   $('checks').innerHTML = ORDER.map(k => { const items = r.checks.filter(c => c.layer === k), l = r.layers[k];
     return '<details class="fold"' + (items.some(c => !c.ok) && k === ORDER.find(x => r.checks.some(c => c.layer === x && !c.ok)) ? ' open' : '') + '><summary>' + CW.esc(l.label) + ' · ' + l.passed + '/' + l.total + '</summary><div class="checks">'

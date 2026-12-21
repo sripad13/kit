@@ -2,7 +2,7 @@
 // No network access: guards are checked before any fetch, and the agent audit runs against a mocked fetch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import kit, { auditAgentReadiness, agentGrade, isSafePublicTarget, robotsDecision, parseRobots, auditSeoPublicUrl, auditSiteUrl, auditWholeSite } from "../worker/kit-worker.js";
+import kit, { fixMinutes, auditAgentReadiness, agentGrade, isSafePublicTarget, robotsDecision, parseRobots, auditSeoPublicUrl, auditSiteUrl, auditWholeSite } from "../worker/kit-worker.js";
 
 const ORIGIN = "https://seo.falsewinger.com";
 const call = (path, { method = "GET", body, headers = {}, env = {} } = {}) =>
@@ -206,4 +206,10 @@ test("site crawl: each page lists the AI crawlers that robots.txt blocks", async
   assert.equal(report.crawler_coverage.pages_checked, report.pages.length);
   assert.equal(report.crawler_coverage.pages_blocked, 1);
   assert.deepEqual(report.crawler_coverage.by_crawler, [{ name: "GPTBot", pages_blocked: 1 }]);
+});
+
+test("ranked fixes carry a time-to-fix estimate", () => {
+  assert.equal(fixMinutes("technical"), 20);
+  assert.equal(fixMinutes("trust"), 60);
+  assert.equal(fixMinutes("unknown-kind"), 30);
 });

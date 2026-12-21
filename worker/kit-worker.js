@@ -505,7 +505,7 @@ async function auditSeoPublicUrl(raw) {
   };
   const score=items=>Math.round(items.filter(x=>x.ok).length/Math.max(1,items.length)*100);
   const categoryScores=Object.fromEntries(Object.entries(checks).map(([key,items])=>[key,score(items)]));
-  const priorityFixes=Object.entries(checks).flatMap(([category,items])=>items.filter(item=>!item.ok).map(item=>({category,name:item.name,detail:item.detail,priority:["technical","structured"].includes(category)?"high":["images","links","trust"].includes(category)?"medium":"normal"}))).sort((a,b)=>({high:0,medium:1,normal:2}[a.priority]-{high:0,medium:1,normal:2}[b.priority]));
+  const priorityFixes=Object.entries(checks).flatMap(([category,items])=>items.filter(item=>!item.ok).map(item=>({category,name:item.name,detail:item.detail,priority:["technical","structured"].includes(category)?"high":["images","links","trust"].includes(category)?"medium":"normal",minutes:fixMinutes(category)}))).sort((a,b)=>({high:0,medium:1,normal:2}[a.priority]-{high:0,medium:1,normal:2}[b.priority]));
   return {url:target.href,status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo)},categoryScores,priorityFixes,checks};
 }
 
@@ -515,6 +515,10 @@ async function auditSeoPublicUrl(raw) {
 // Agent-readiness audit: four layers (Discovery 20, Access 30, Usability 40, Payments 10),
 // each scored by the share of its checks that pass, graded A+ 95+, A 86+, B 70+, C 48+, D 28+, F below.
 // ---------------------------------------------------------------------------
+// Rough time to fix, in minutes, by kind of fix. An estimate for planning, not a promise.
+const FIX_MINUTES = { technical: 20, structured: 30, seo: 15, images: 15, links: 20, trust: 60, content: 45, aeo: 30, geo: 30, discovery: 30 };
+const AGENT_FIX_MINUTES = { discovery: 30, access: 45, usability: 120, payments: 240 };
+export function fixMinutes(category) { return FIX_MINUTES[category] ?? 30; }
 const AGENT_LAYERS = {
   discovery: { label: "Discovery", weight: 20, question: "Can an agent find and recommend the site?" },
   access: { label: "Access", weight: 30, question: "Can an agent fetch and understand what the product is, who it is for and what it costs?" },
@@ -743,7 +747,7 @@ async function auditAgentReadiness(raw) {
   }));
   const score = Math.round(Object.values(layers).reduce((n, l) => n + l.points, 0));
   const { grade, label } = agentGrade(score);
-  const fixes = checks.filter(c => !c.ok).map(c => ({ layer: c.layer, id: c.id, name: c.name, fix: c.fix, impact: AGENT_LAYERS[c.layer].weight / Math.max(1, layers[c.layer].total) }))
+  const fixes = checks.filter(c => !c.ok).map(c => ({ layer: c.layer, id: c.id, name: c.name, fix: c.fix, impact: AGENT_LAYERS[c.layer].weight / Math.max(1, layers[c.layer].total), minutes: AGENT_FIX_MINUTES[c.layer] ?? 30 }))
     .sort((a, b) => b.impact - a.impact).map(f => ({ ...f, impact: Math.round(f.impact * 10) / 10 }));
 
   return {

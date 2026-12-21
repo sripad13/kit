@@ -328,14 +328,14 @@ function render(r) {
   renderTiles(r);
 
   const fixes = [];
-  (r.page?.priorityFixes || []).forEach(f => fixes.push({ w: f.priority === 'high' ? 3 : f.priority === 'medium' ? 2 : 1.5, name: f.name, text: f.detail, tag: 'Page check', href: AREAS[0].href(r.url) }));
-  (r.agent?.fixes || []).forEach(f => fixes.push({ w: f.impact >= 4 ? 2.6 : 1.8, name: f.name, text: f.fix, tag: 'Agents', href: AREAS[3].href(r.url) }));
+  (r.page?.priorityFixes || []).forEach(f => fixes.push({ w: f.priority === 'high' ? 3 : f.priority === 'medium' ? 2 : 1.5, name: f.name, text: f.detail, tag: 'Page check', href: AREAS[0].href(r.url), minutes: f.minutes }));
+  (r.agent?.fixes || []).forEach(f => fixes.push({ w: f.impact >= 4 ? 2.6 : 1.8, name: f.name, text: f.fix, tag: 'Agents', href: AREAS[3].href(r.url), minutes: f.minutes }));
   (r.ai?.checks || []).filter(c => c.status !== 'pass' && c.category !== 'crawler').forEach(c => fixes.push({ w: ['html', 'files', 'structured'].includes(c.category) ? 2.4 : 1.6, name: c.label, text: c.detail, tag: 'AI search', href: AREAS[2].href(r.url) }));
   const seen = new Set();
   const top = fixes.sort((a, b) => b.w - a.w).filter(f => { const k = f.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
   r.top = top; r.fixTotal = fixes.length;
   $('fixCount').textContent = fixes.length ? 'Top ' + top.length + ' of ' + fixes.length + ' issues' : '';
-  $('fixes').innerHTML = top.length ? top.map(f => '<div class="fixrow"><div><b>' + CW.esc(f.name) + '</b><p>' + CW.esc(f.text) + '</p></div><a class="tag" href="' + f.href + '">' + f.tag + '</a></div>').join('') : '<div class="empty">' + (r.page || r.agent || r.ai ? 'Nothing failed. Keep checking after big changes.' : 'No results to rank.') + '</div>';
+  $('fixes').innerHTML = top.length ? top.map(f => CW.fixRow(f)).join('') : '<div class="empty">' + (r.page || r.agent || r.ai ? 'Nothing failed. Keep checking after big changes.' : 'No results to rank.') + '</div>';
 
   const crawlers = r.ai?.crawlers || [];
   const allowed = crawlers.filter(c => c.status === 'pass').length;
