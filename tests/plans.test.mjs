@@ -46,3 +46,24 @@ test("with the switch on and no session, a Premium route refuses before it does 
   assert.equal(res.status, 401);
   assert.equal((await res.json()).upgrade, false);
 });
+
+import { effectivePlan } from "../worker/plans.js";
+
+test("a Premium plan with an end date counts only until that date", () => {
+  const now = Date.parse("2026-12-22T00:00:00Z");
+  assert.equal(effectivePlan({ plan: "premium", plan_until: "2027-01-01T00:00:00Z" }, now), "premium");
+  assert.equal(effectivePlan({ plan: "premium", plan_until: "2026-12-01T00:00:00Z" }, now), "free");
+  assert.equal(effectivePlan({ plan: "premium", plan_until: null }, now), "premium");
+  assert.equal(effectivePlan({ plan: "free" }, now), "free");
+});
+
+test("requests under the extension prefix go to the bound worker; other paths do not", async () => {
+  const seen = [];
+  const env = { EXT_PREFIX: "abc123", EXT: { fetch: async r => { seen.push(new URL(r.url).pathname); return new Response("ext"); } } };
+  const ctx = { waitUntil() {} };
+  const hit = await kit.fetch(new Request("https://seo-api.falsewinger.com/abc123/anything"), env, ctx);
+  assert.equal(await hit.text(), "ext");
+  const miss = await kit.fetch(new Request("https://seo-api.falsewinger.com/abc1234"), env, ctx);
+  assert.equal(miss.status, 404);
+  assert.deepEqual(seen, ["/abc123/anything"]);
+});

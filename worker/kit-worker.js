@@ -1,5 +1,5 @@
 import { handleWorkspace, runScheduledChecks, currentUser, ensureWorkspaceSchema } from "./workspace.js";
-import { FEATURE_TIERS, premiumSwitchOn, gateDecision } from "./plans.js";
+import { FEATURE_TIERS, premiumSwitchOn, gateDecision, effectivePlan } from "./plans.js";
 import { extractPage, suggestTitle, suggestMeta, siteName, buildLlmsTxt, buildSitemapXml, robotsSuggestion, missingPages } from "./toolkit.js";
 // Citewize API: SEO, AEO, GEO and agent-readiness audits for seo.falsewinger.com.
 // Every check reads server-delivered HTML and well-known files only; scores are heuristic diagnostics,
@@ -809,7 +809,7 @@ async function planGate(request, env, feature) {
   const db = env.DB && typeof env.DB.prepare === "function" ? env.DB : null;
   let user = null;
   if (db) { await ensureWorkspaceSchema(db); user = await currentUser(request, db); }
-  return gateDecision({ on, feature, plan: user?.plan || "free", signedIn: !!user });
+  return gateDecision({ on, feature, plan: user ? effectivePlan(user) : "free", signedIn: !!user });
 }
 const toolPages = body => { const n = Math.floor(Number(body?.max_pages || TOOL_PAGES)); return Math.min(TOOL_PAGES, Math.max(3, Number.isFinite(n) ? n : TOOL_PAGES)); };
 const NON_HTML_PATH = /\.(?:pdf|jpg|jpeg|png|gif|webp|svg|xml|zip|mp4|mp3|css|js)(?:$|\?)/i;
@@ -942,6 +942,9 @@ export default {
       if (!allowed.has(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: cors(origin, env) });
     }
+    // Extension routes: a private worker bound as env.EXT, reached only under the secret path prefix env.EXT_PREFIX.
+    // Without the binding and the prefix this does nothing.
+    if (env.EXT && env.EXT_PREFIX && (url.pathname === "/" + env.EXT_PREFIX || url.pathname.startsWith("/" + env.EXT_PREFIX + "/"))) return env.EXT.fetch(request);
     if (!allowed.has(origin) && origin !== "") return reply({ error: "Origin not allowed." }, 403);
     try {
       if (request.method === "GET" && url.pathname === "/api/health") {
@@ -951,7 +954,7 @@ export default {
         const db = env.DB && typeof env.DB.prepare === "function" ? env.DB : null;
         let user = null;
         if (db) { await ensureWorkspaceSchema(db); user = await currentUser(request, db); }
-        return reply({ premium_gating: premiumSwitchOn(env), features: FEATURE_TIERS, plan: user ? (user.plan || "free") : null });
+        return reply({ premium_gating: premiumSwitchOn(env), features: FEATURE_TIERS, plan: user ? effectivePlan(user) : null });
       }
       if (request.method === "POST" && URL_AUDITS[url.pathname]) {
         const denied = await planGate(request, env, FEATURE_OF_ROUTE[url.pathname]);

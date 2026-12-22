@@ -25,3 +25,10 @@ export function gateDecision({ on, feature, plan, signedIn }) {
   if (plan !== "premium") return { status: 402, error: "This feature is part of Premium.", upgrade: true };
   return null;
 }
+
+// A plan with an end date (plan_until) counts as Premium only until that date. No end date means it stays.
+export function effectivePlan(user, nowMs = Date.now()) {
+  if (user?.plan !== "premium") return "free";
+  if (!user.plan_until) return "premium";
+  return Date.parse(user.plan_until) > nowMs ? "premium" : "free";
+}

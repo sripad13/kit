@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS agent_audit_history (
 CREATE INDEX IF NOT EXISTS idx_agent_audit_history_url ON agent_audit_history (url, audited_at DESC);
 
 -- Accounts, watched sites, daily checks and alerts (same statements as WORKSPACE_TABLES in workspace.js).
-CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL, created_at TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'free');
+CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL, created_at TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'free', plan_until TEXT);
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS watched_sites (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, url TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'mine', created_at TEXT NOT NULL, last_checked_at TEXT, UNIQUE (user_id, url));
 CREATE TABLE IF NOT EXISTS site_checks (id TEXT PRIMARY KEY, site_id TEXT NOT NULL, seo INTEGER, aeo INTEGER, checked_at TEXT NOT NULL);

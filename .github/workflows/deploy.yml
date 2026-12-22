@@ -112,3 +112,13 @@ jobs:
         run: |
           sleep 10
           curl -fsS https://seo-api.falsewinger.com/api/health || echo "::warning::seo-api.falsewinger.com is not answering yet; a new custom domain can take a few minutes."
+
+      - name: Sync extension prefix secret
+        env:
+          EXT_PREFIX: ${{ secrets.EXT_PREFIX }}
+        run: |
+          if [ -n "$EXT_PREFIX" ]; then
+            printf '%s' "$EXT_PREFIX" | npx wrangler secret put EXT_PREFIX --config wrangler.toml
+          else
+            echo "EXT_PREFIX is not set; the extension stays off."
+          fi
