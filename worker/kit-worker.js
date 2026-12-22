@@ -1,4 +1,5 @@
 import { handleWorkspace, runScheduledChecks } from "./workspace.js";
+import { extractPage, suggestTitle, suggestMeta, siteName, buildLlmsTxt, buildSitemapXml, robotsSuggestion, missingPages } from "./toolkit.js";
 // Citewize API: SEO, AEO, GEO and agent-readiness audits for seo.falsewinger.com.
 // Every check reads server-delivered HTML and well-known files only; scores are heuristic diagnostics,
 // not ranking, citation or indexing predictions.
@@ -249,10 +250,10 @@ async function discoverAuditPages(raw,maxPages){
  const groups=parseRobots(robotsText);
  const sitemapCandidates=[...robotsText.matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(m=>m[1]);
  sitemapCandidates.push(new URL("/sitemap.xml",origin).href);
- const sitemapQueue=[...new Set(sitemapCandidates)],visitedSitemaps=new Set(),found=new Set([target.href]),skipped=[];
+ const sitemapQueue=[...new Set(sitemapCandidates)],visitedSitemaps=new Set(),found=new Set([target.href]),skipped=[];let sitemapsOk=0;
  while(sitemapQueue.length&&visitedSitemaps.size<5&&found.size<maxPages*5){
   const sitemapUrl=sitemapQueue.shift();if(visitedSitemaps.has(sitemapUrl))continue;visitedSitemaps.add(sitemapUrl);
-  let xml="";try{const sitemapTarget=new URL(sitemapUrl);if(sitemapTarget.origin!==origin)continue;const response=await publicFetch(sitemapTarget,{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"});if(!response.ok)continue;xml=await readResponseText(response,1000000);}catch{continue;}
+  let xml="";try{const sitemapTarget=new URL(sitemapUrl);if(sitemapTarget.origin!==origin)continue;const response=await publicFetch(sitemapTarget,{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"});if(!response.ok)continue;xml=await readResponseText(response,1000000);}catch{continue;}sitemapsOk++;
   const locations=[...xml.matchAll(/<loc\b[^>]*>\s*([\s\S]*?)\s*<\/loc>/gi)].map(m=>decodeHtml(m[1].trim())).filter(Boolean);
   const isIndex=/<sitemapindex\b/i.test(xml);
   for(const location of locations){
@@ -267,7 +268,7 @@ async function discoverAuditPages(raw,maxPages){
   }
  }
  const urls=[...found].slice(0,maxPages);
- return {urls,discovered:found.size,skipped,sitemaps_checked:visitedSitemaps.size,robots_available:!!robotsText,robotsGroups:groups};
+ return {urls,discovered:found.size,skipped,sitemaps_checked:visitedSitemaps.size,robots_available:!!robotsText,robotsGroups:groups,robotsText,sitemapsOk};
 }
 function weightedPageScore(report){
  const categories=report.categories.filter(c=>!["crawler","files"].includes(c.id)&&c.total>0);
@@ -793,6 +794,71 @@ async function auditAgentReadiness(raw) {
 // ---------------------------------------------------------------------------
 // Request handling
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Site tools: llms.txt, sitemap.xml, robots.txt, title and meta suggestions, and missing pages.
+// One pass: the homepage, up to maxPages-1 sitemap pages and up to 5 homepage links (about 30 requests in all).
+// ---------------------------------------------------------------------------
+const TOOL_PAGES = 15;
+const toolPages = body => { const n = Math.floor(Number(body?.max_pages || TOOL_PAGES)); return Math.min(TOOL_PAGES, Math.max(3, Number.isFinite(n) ? n : TOOL_PAGES)); };
+const NON_HTML_PATH = /\.(?:pdf|jpg|jpeg|png|gif|webp|svg|xml|zip|mp4|mp3|css|js)(?:$|\?)/i;
+const pathOf = url => { const u = new URL(url); return u.pathname + u.search; };
+
+async function auditSiteTools(raw, maxPages = TOOL_PAGES) {
+  const safe = isSafePublicTarget(raw); if (safe.error) return { error: safe.error };
+  let home, homeResponse;
+  try { ({ response: homeResponse, url: home } = await fetchFollow(safe.url, { "User-Agent": "Citewize-Audit/1.0 (+https://seo.falsewinger.com)", "Accept": "text/html,application/xhtml+xml" }, 10000)); }
+  catch (error) { return { error: error.message || "The page could not be fetched." }; }
+  if (!homeResponse.ok) return { error: "The website returned HTTP " + homeResponse.status + "." };
+  const homeHtml = await readResponseText(homeResponse, 2 * 1024 * 1024);
+  const discovery = await discoverAuditPages(home.href, maxPages);
+  const sitemapUrl = discovery.sitemapsOk ? new URL("/sitemap.xml", home.origin).href : null;
+  const homePage = extractPage(homeHtml, home.href);
+  const sitemapPages = discovery.urls.filter(url => url !== home.href).slice(0, maxPages - 1);
+  const linkedPages = [...new Set([...homeHtml.matchAll(/<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1/gi)].map(m => {
+    try { const u = new URL(m[2], home); u.hash = ""; return u.origin === home.origin && /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; }
+  }).filter(Boolean))]
+    .filter(url => url !== home.href && !sitemapPages.includes(url) && !NON_HTML_PATH.test(pathOf(url)) && robotsDecision(discovery.robotsGroups, "Citewize-Audit", pathOf(url)).allowed)
+    .slice(0, 5);
+
+  const fetchPage = async (url, source) => {
+    try {
+      const { response, url: final } = await fetchFollow(url, { "User-Agent": "Citewize-Audit/1.0 (+https://seo.falsewinger.com)", "Accept": "text/html,application/xhtml+xml" }, 8000);
+      if (!response.ok) { if (response.body) await response.body.cancel().catch(() => {}); return { url, final: final.href, status: response.status, source }; }
+      const isHtml = /text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "");
+      if (!isHtml) { if (response.body) await response.body.cancel().catch(() => {}); return { url, final: final.href, status: 200, source, isPage: false }; }
+      const html = await readResponseText(response, 1024 * 1024);
+      return { ...extractPage(html, final.href), url, final: final.href, status: 200, source, isPage: true };
+    } catch (error) { return { url, final: url, status: 0, source, error: error.message }; }
+  };
+  const queued = [...sitemapPages.map(url => [url, "sitemap"]), ...linkedPages.map(url => [url, "homepage link"])];
+  const fetched = await mapLimit(queued, 3, ([url, source]) => fetchPage(url, source));
+  const homeEntry = { ...homePage, url: home.href, final: home.href, status: 200, source: "homepage", isPage: true };
+  const entries = [homeEntry, ...fetched.filter(Boolean)];
+  const pages = entries.filter(e => e.status === 200 && e.isPage && new URL(e.final).origin === home.origin);
+  const indexable = pages.filter(e => e.indexable !== false);
+  const missing = missingPages(entries.filter(e => e !== homeEntry).map(e => ({ url: e.url, status: e.status, source: e.source })));
+  const name = siteName(homePage.title, home.hostname);
+  const suggestions = pages.flatMap(e => {
+    const title = suggestTitle(e, name), meta = suggestMeta(e);
+    return title || meta ? [{ url: e.final, title, meta }] : [];
+  });
+  return {
+    url: home.href, hostname: home.hostname, audited_at: new Date().toISOString(),
+    summary: { pages_checked: entries.length, pages_ok: pages.length, missing: missing.length, indexable: indexable.length, suggestions: suggestions.length, sitemap_found: !!sitemapUrl },
+    llms_txt: buildLlmsTxt({ name, summary: homePage.description, pages: indexable.map(e => ({ title: e.title, url: e.final, description: e.description })) }),
+    sitemap_xml: buildSitemapXml(indexable.map(e => e.final)),
+    robots: robotsSuggestion({ robotsText: discovery.robotsText, sitemapUrl }),
+    missing_pages: missing,
+    suggestions,
+    limitations: [
+      "Checks the homepage, up to " + (maxPages - 1) + " sitemap pages and up to 5 homepage links. A larger site is sampled, not fully crawled.",
+      "The llms.txt and sitemap are drafts from the pages checked. Your CMS sitemap is the full list; compare before replacing it.",
+      "Title and meta suggestions come from each page's own H1 and opening sentence. Read each one before using it.",
+      "robots.txt advice only adds lines. It never removes or rewrites an existing rule."
+    ]
+  };
+}
+
 const CACHE_SECONDS = 900; // a repeat check of the same URL within 15 minutes is served from cache and not counted
 const MAX_SITE_PAGES = 20; // keeps a site crawl under 50 outbound requests (Workers Free limit); raise on Workers Paid
 const sitePages = body => { const n = Math.floor(Number(body?.max_pages || MAX_SITE_PAGES)); return Math.min(MAX_SITE_PAGES, Math.max(1, Number.isFinite(n) ? n : MAX_SITE_PAGES)); };
@@ -800,7 +866,8 @@ const URL_AUDITS = {
   "/api/seo/url-audit": { bucket: "seo-url", limit: 5, name: "Page check", run: url => auditSeoPublicUrl(url) },
   "/api/ai-audit": { bucket: "audit", limit: 5, name: "AI search check", history: "ai", run: url => auditSiteUrl(url) },
   "/api/agent-audit": { bucket: "agent", limit: 5, name: "Agents check", history: "agent", run: url => auditAgentReadiness(url) },
-  "/api/ai-audit/site": { bucket: "site", limit: 5, name: "Site crawl", run: (url, body) => auditWholeSite(url, sitePages(body)), key: body => String(sitePages(body)) }
+  "/api/ai-audit/site": { bucket: "site", limit: 5, name: "Site crawl", run: (url, body) => auditWholeSite(url, sitePages(body)), key: body => String(sitePages(body)) },
+  "/api/seo/site-tools": { bucket: "tools", limit: 5, name: "Site tools", run: (url, body) => auditSiteTools(url, toolPages(body)), key: body => String(toolPages(body)) }
 };
 
 // History keeps only what the history lists show (no full report), never fails the check, and drops rows older than 90 days.
@@ -910,4 +977,4 @@ export default {
   }
 };
 
-export { auditAgentReadiness, agentGrade, isSafePublicTarget, robotsDecision, parseRobots, auditPrepublishDraft, auditSeoPublicUrl, auditSiteUrl, fetchFollow,auditWholeSite };
+export { auditAgentReadiness, agentGrade, isSafePublicTarget, robotsDecision, parseRobots, auditPrepublishDraft, auditSeoPublicUrl, auditSiteUrl, fetchFollow,auditWholeSite,auditSiteTools };

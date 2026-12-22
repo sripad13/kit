@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site tools · Citewize</title>
+<meta name="description" content="Find missing pages, draft llms.txt and sitemap.xml, check robots.txt, and get title and meta suggestions for a site.">
+<meta name="theme-color" content="#FF4B1F">
+<meta property="og:title" content="Site tools · Citewize">
+<meta property="og:description" content="Missing pages, llms.txt, sitemap.xml, robots.txt and title and meta suggestions in one pass.">
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261214-3">
+<script src="/assets/cw/citewize.js?v=20261214-3"></script>
+<style>
+.files{display:grid;gap:10px}
+.files pre{margin:0;max-height:340px;overflow:auto;padding:14px;border-radius:12px;background:var(--sunk);border:1px solid var(--line);font:500 12.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px}
+.sug{font-size:14px}
+.sug b{word-break:break-all}
+.sug .fieldname{font:600 12px/1 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sug .new{font-weight:600}
+.sug .why{color:var(--muted);margin:4px 0 0}
+.step-note{margin:0;color:var(--muted);font-size:14.5px}
+</style>
+</head>
+<body>
+<main>
+  <section class="cw-hero compact" aria-labelledby="t">
+    <div class="cw-wrap" data-enter>
+      <span class="cw-eyebrow">Site tools</span>
+      <h1 class="cw-title" id="t">Find what is missing from a site, and draft the files.</h1>
+      <p class="cw-lede">One pass over the homepage, up to 14 sitemap pages and 5 homepage links. You get the missing pages, a draft llms.txt and sitemap.xml, robots.txt advice, and title and meta suggestions.</p>
+      <form class="cw-form" id="form" novalidate>
+        <label class="sr-only" for="url">Site address</label>
+        <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com" required>
+        <label class="sr-only" for="limit">Pages to check</label>
+        <select class="cw-input" id="limit"><option value="8">8 pages</option><option value="15" selected>15 pages</option></select>
+        <button class="btn btn-ink" id="run" type="submit">Run site tools <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+      <div class="cw-meta"><span>Homepage plus up to 14 pages</span><span>Same site only</span><span>Drafts, not changes to your site</span></div>
+      <div class="cw-status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="cw-section" id="report" hidden aria-labelledby="rTitle">
+    <div class="cw-wrap cw-stack">
+      <div class="card">
+        <div class="card-head"><span class="mono small muted" id="date"></span></div>
+        <div class="score-hero"><div><h2 class="score-verdict" id="rTitle">–</h2><p class="muted" id="rSummary" style="margin:0"></p></div></div>
+      </div>
+      <div class="grid-4 stats" id="stats"></div>
+
+      <div class="card"><div class="card-head"><h2>Missing pages</h2><span class="sub" id="missingMeta"></span></div>
+        <div id="missing"></div>
+        <p class="muted small" style="margin:14px 0 0">Listed when a sitemap address or a homepage link does not load as a page. Fix the link, redirect it, or remove it from the sitemap.</p></div>
+
+      <div class="card"><div class="card-head"><h2>llms.txt</h2><span class="sub">Save as /llms.txt at the site root</span></div>
+        <div class="files"><pre id="llms"></pre><div class="btn-row"><button class="btn btn-sm" type="button" id="copyLlms">Copy</button><button class="btn btn-sm" type="button" id="dlLlms">Download llms.txt</button></div></div></div>
+
+      <div class="card"><div class="card-head"><h2>sitemap.xml</h2><span class="sub" id="sitemapMeta"></span></div>
+        <div class="files"><pre id="sitemap"></pre><div class="btn-row"><button class="btn btn-sm" type="button" id="copySitemap">Copy</button><button class="btn btn-sm" type="button" id="dlSitemap">Download sitemap.xml</button></div></div>
+        <p class="muted small" style="margin:14px 0 0">Built from the pages checked here. If your CMS already makes a sitemap, keep it: it lists every page.</p></div>
+
+      <div class="card"><div class="card-head"><h2>robots.txt</h2><span class="sub" id="robotsMeta"></span></div>
+        <div id="robots"></div></div>
+
+      <div class="card"><div class="card-head"><h2>Title and meta suggestions</h2><span class="sub" id="sugMeta"></span></div>
+        <div id="suggestions"></div>
+        <p class="muted small" style="margin:14px 0 0">Drafted from each page's own H1 and opening sentence. Read each one before you use it.</p></div>
+
+      <div class="card"><div class="card-head"><h2>Limits</h2></div><div class="small" id="limits"></div></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let current = null;
+const esc = v => CW.esc(v == null ? '' : String(v));
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function copy(text, button) {
+  try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+  catch { button.textContent = 'Copy failed'; }
+  setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+}
+function render(r) {
+  current = r;
+  $('report').hidden = false;
+  $('date').textContent = (r.hostname || '') + ' · ' + new Date(r.audited_at).toLocaleString();
+  const s = r.summary;
+  $('rTitle').textContent = s.missing ? s.missing + ' missing page' + (s.missing === 1 ? '' : 's') + ' to fix' : 'No missing pages found';
+  $('rSummary').textContent = s.pages_ok + ' of ' + s.pages_checked + ' pages loaded as pages. ' + (s.sitemap_found ? 'A sitemap was found.' : 'No sitemap was found.');
+  $('stats').innerHTML = [['Pages checked', s.pages_checked], ['Missing', s.missing], ['Suggestions', s.suggestions], ['In sitemap draft', s.indexable]]
+    .map(([l, v]) => '<div class="tile"><span class="tile-label">' + l + '</span><span class="tile-value" style="font-size:clamp(34px,4vw,46px)">' + esc(v) + '</span></div>').join('');
+
+  $('missingMeta').textContent = r.missing_pages.length ? r.missing_pages.length + ' found' : 'none';
+  $('missing').innerHTML = r.missing_pages.length
+    ? '<div class="tablewrap"><table class="cw-table"><thead><tr><th>Address</th><th>Problem</th><th>Found in</th></tr></thead><tbody>' +
+      r.missing_pages.map(m => '<tr><td><a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.url) + '</a></td><td>' + esc(m.problem) + '</td><td>' + esc(m.source) + '</td></tr>').join('') +
+      '</tbody></table></div>'
+    : '<p class="muted">Every address checked loaded as a page.</p>';
+
+  $('llms').textContent = r.llms_txt;
+  $('sitemapMeta').textContent = s.indexable + ' URLs';
+  $('sitemap').textContent = r.sitemap_xml;
+
+  const rb = r.robots;
+  $('robotsMeta').textContent = rb.status === 'ok' ? 'ok' : 'advice';
+  $('robots').innerHTML = rb.text
+    ? '<p class="small" style="margin:0 0 10px">' + esc(rb.reason) + '</p><div class="files"><pre>' + esc(rb.text) + '</pre><div class="btn-row"><button class="btn btn-sm" type="button" id="copyRobots">Copy</button></div></div>'
+    : '<p class="small" style="margin:0">' + esc(rb.reason) + '</p>';
+
+  const sug = r.suggestions;
+  $('sugMeta').textContent = sug.length ? sug.length + ' page' + (sug.length === 1 ? '' : 's') : 'none';
+  $('suggestions').innerHTML = sug.length
+    ? '<div class="checks">' + sug.map(x => '<div class="check sug"><div><b>' + esc(x.url) + '</b>' +
+        (x.title ? '<p class="why"><span class="fieldname">Title</span> ' + esc(x.title.current || 'none') + ' → <span class="new">' + esc(x.title.suggested || '–') + '</span></p><p class="why">' + esc(x.title.reason) + '</p>' : '') +
+        (x.meta ? '<p class="why"><span class="fieldname">Meta description</span> <span class="new">' + esc(x.meta.suggested || '–') + '</span></p><p class="why">' + esc(x.meta.reason) + '</p>' : '') +
+        '</div></div>').join('') + '</div>'
+    : '<p class="muted">Every page checked already has a title of 40 to 60 characters and a meta description.</p>';
+
+  $('limits').innerHTML = r.limitations.map(x => '<p class="muted">' + esc(x) + '</p>').join('');
+  const copyRobots = $('copyRobots'); if (copyRobots) copyRobots.addEventListener('click', () => copy(rb.text, copyRobots));
+}
+async function run() {
+  const url = CW.normaliseUrl($('url').value);
+  if (!url) { CW.status('#status', 'Enter a web address, like yoursite.com.', 'error'); return; }
+  $('url').value = url; $('run').disabled = true;
+  CW.status('#status', 'Reading the homepage, sitemap and pages. This can take up to a minute…', 'busy');
+  try {
+    const r = await CW.post('/api/seo/site-tools', { url, max_pages: Number($('limit').value) });
+    render(r);
+    CW.status('#status', 'Done. ' + r.summary.missing + ' missing page' + (r.summary.missing === 1 ? '' : 's') + ' found.');
+    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
+  } catch (e) { CW.status('#status', e.message, 'error'); }
+  finally { $('run').disabled = false; }
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); run(); });
+$('copyLlms').addEventListener('click', e => current && copy(current.llms_txt, e.currentTarget));
+$('copySitemap').addEventListener('click', e => current && copy(current.sitemap_xml, e.currentTarget));
+$('dlLlms').addEventListener('click', () => current && download('llms.txt', current.llms_txt, 'text/plain'));
+$('dlSitemap').addEventListener('click', () => current && download('sitemap.xml', current.sitemap_xml, 'application/xml'));
+const initial = new URLSearchParams(location.search).get('url');
+if (initial) { $('url').value = initial; }
+</script>
+</body>
+</html>
