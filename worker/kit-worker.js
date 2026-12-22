@@ -1,4 +1,5 @@
-import { handleWorkspace, runScheduledChecks } from "./workspace.js";
+import { handleWorkspace, runScheduledChecks, currentUser, ensureWorkspaceSchema } from "./workspace.js";
+import { FEATURE_TIERS, premiumSwitchOn, gateDecision } from "./plans.js";
 import { extractPage, suggestTitle, suggestMeta, siteName, buildLlmsTxt, buildSitemapXml, robotsSuggestion, missingPages } from "./toolkit.js";
 // Citewize API: SEO, AEO, GEO and agent-readiness audits for seo.falsewinger.com.
 // Every check reads server-delivered HTML and well-known files only; scores are heuristic diagnostics,
@@ -799,6 +800,17 @@ async function auditAgentReadiness(raw) {
 // One pass: the homepage, up to maxPages-1 sitemap pages and up to 5 homepage links (about 30 requests in all).
 // ---------------------------------------------------------------------------
 const TOOL_PAGES = 15;
+// Which feature each paid-capable route belongs to. Routes not listed are free.
+const FEATURE_OF_ROUTE = { "/api/ai-audit/site": "site-crawl", "/api/seo/site-tools": "site-tools" };
+// Checked before the cache, so a free account never receives a cached Premium result.
+async function planGate(request, env, feature) {
+  const on = premiumSwitchOn(env);
+  if (!on || !feature) return null;
+  const db = env.DB && typeof env.DB.prepare === "function" ? env.DB : null;
+  let user = null;
+  if (db) { await ensureWorkspaceSchema(db); user = await currentUser(request, db); }
+  return gateDecision({ on, feature, plan: user?.plan || "free", signedIn: !!user });
+}
 const toolPages = body => { const n = Math.floor(Number(body?.max_pages || TOOL_PAGES)); return Math.min(TOOL_PAGES, Math.max(3, Number.isFinite(n) ? n : TOOL_PAGES)); };
 const NON_HTML_PATH = /\.(?:pdf|jpg|jpeg|png|gif|webp|svg|xml|zip|mp4|mp3|css|js)(?:$|\?)/i;
 const pathOf = url => { const u = new URL(url); return u.pathname + u.search; };
@@ -935,7 +947,15 @@ export default {
       if (request.method === "GET" && url.pathname === "/api/health") {
         return reply({ ok: true, service: "citewize-api", database: env.DB && typeof env.DB.prepare === "function" ? "connected" : "not configured" });
       }
+      if (request.method === "GET" && url.pathname === "/api/plan") {
+        const db = env.DB && typeof env.DB.prepare === "function" ? env.DB : null;
+        let user = null;
+        if (db) { await ensureWorkspaceSchema(db); user = await currentUser(request, db); }
+        return reply({ premium_gating: premiumSwitchOn(env), features: FEATURE_TIERS, plan: user ? (user.plan || "free") : null });
+      }
       if (request.method === "POST" && URL_AUDITS[url.pathname]) {
+        const denied = await planGate(request, env, FEATURE_OF_ROUTE[url.pathname]);
+        if (denied) return reply({ error: denied.error, upgrade: denied.upgrade }, denied.status);
         const [status, data] = await runUrlAudit(request, env, ctx, url.pathname, URL_AUDITS[url.pathname]);
         return reply(data, status);
       }

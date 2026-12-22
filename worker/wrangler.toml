@@ -20,6 +20,9 @@ crons = ["0 6 * * *"]
 # Extra allowed browser origins, comma-separated (defaults are in kit-worker.js).
 [vars]
 ALLOWED_ORIGINS = ""
+# Premium gating: "off" = every feature is free (now). "on" = Site crawl, Site tools and Dashboard need a Premium account.
+# To switch: change this to "on", commit and push (the deploy workflow redeploys the Worker).
+PREMIUM_GATING = "off"
 
 # The D1 binding (DB -> kit-audits) is added at deploy time by the workflow.
 # To pin a database instead, uncomment and fill in:

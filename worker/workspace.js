@@ -1,9 +1,10 @@
 // Accounts, watched sites, scheduled re-checks and alerts for Citewize.
 // Sign-in is Google only. The session cookie holds a random token; the database holds only its SHA-256 hash.
 // Dependencies (the page audit, the URL check, rate limits, the JSON reply) are passed in, so this file has no import cycle.
+import { gateDecision, premiumSwitchOn } from "./plans.js";
 
 export const WORKSPACE_TABLES = [
-  "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL, created_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL, created_at TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'free')",
   "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS watched_sites (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, url TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'mine', created_at TEXT NOT NULL, last_checked_at TEXT, UNIQUE (user_id, url))",
   "CREATE TABLE IF NOT EXISTS site_checks (id TEXT PRIMARY KEY, site_id TEXT NOT NULL, seo INTEGER, aeo INTEGER, checked_at TEXT NOT NULL)",
@@ -22,13 +23,17 @@ let tablesReady = null;
 
 // Sites added before roles existed get the column here; a database that already has it reports a duplicate column, which is fine.
 const ROLE_COLUMN = "ALTER TABLE watched_sites ADD COLUMN role TEXT NOT NULL DEFAULT 'mine'";
+// Accounts made before plans existed are free. Granting Premium is an UPDATE on this column until billing is connected.
+const PLAN_COLUMN = "ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'";
 export const SITE_ROLES = ["mine", "competitor"];
 
 export async function ensureWorkspaceSchema(db) {
   if (!tablesReady) {
     tablesReady = (async () => {
       await db.batch(WORKSPACE_TABLES.map(sql => db.prepare(sql)));
-      try { await db.prepare(ROLE_COLUMN).run(); } catch (error) { if (!/duplicate column/i.test(error.message || "")) throw error; }
+      for (const sql of [ROLE_COLUMN, PLAN_COLUMN]) {
+        try { await db.prepare(sql).run(); } catch (error) { if (!/duplicate column/i.test(error.message || "")) throw error; }
+      }
     })().catch(error => { tablesReady = null; throw error; });
   }
   await tablesReady;
@@ -126,10 +131,10 @@ async function googleCallback(request, env, db) {
   return redirect(SITE_URL + "/dashboard/?signed_in=1", [cookie(COOKIE, token, SESSION_DAYS * 86400), cookie(STATE_COOKIE, "", 0)]);
 }
 
-async function currentUser(request, db) {
+export async function currentUser(request, db) {
   const token = readCookie(request, COOKIE);
   if (!token) return null;
-  return await db.prepare("SELECT u.id, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?")
+  return await db.prepare("SELECT u.id, u.email, u.plan FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?")
     .bind(await sha256Hex(token), Date.now()).first();
 }
 
@@ -219,12 +224,14 @@ export async function handleWorkspace(request, env, url, deps) {
   }
 
   const user = await currentUser(request, db);
-  if (method === "GET" && path === "/api/me") return user ? reply({ email: user.email }) : reply({ error: "Sign in first." }, 401);
+  if (method === "GET" && path === "/api/me") return user ? reply({ email: user.email, plan: user.plan || "free" }) : reply({ error: "Sign in first." }, 401);
   if (!user) return reply({ error: "Sign in first." }, 401);
 
   if (method === "GET" && path === "/api/sites") return reply(await listAll(db, user.id));
 
   if (method === "POST" && path === "/api/sites") {
+    const denied = gateDecision({ on: premiumSwitchOn(env), feature: "dashboard", plan: user.plan, signedIn: true });
+    if (denied) return reply({ error: denied.error, upgrade: denied.upgrade }, denied.status);
     const body = await request.json().catch(() => null);
     let raw = String(body?.url || "").trim().slice(0, 2048);
     if (raw && !/^https?:\/\//i.test(raw)) raw = "https://" + raw;
