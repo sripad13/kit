@@ -1,6 +1,6 @@
 import { handleWorkspace, runScheduledChecks, currentUser, ensureWorkspaceSchema } from "./workspace.js";
 import { FEATURE_TIERS, premiumSwitchOn, gateDecision, effectivePlan } from "./plans.js";
-import { extractPage, suggestTitle, suggestMeta, siteName, buildLlmsTxt, buildSitemapXml, robotsSuggestion, missingPages } from "./toolkit.js";
+import { extractPage, suggestTitle, suggestMeta, siteName, buildLlmsTxt, buildSitemapXml, robotsSuggestion, missingPages , buildListingKit } from "./toolkit.js";
 // Citewize API: SEO, AEO, GEO and agent-readiness audits for seo.falsewinger.com.
 // Every check reads server-delivered HTML and well-known files only; scores are heuristic diagnostics,
 // not ranking, citation or indexing predictions.
@@ -801,7 +801,7 @@ async function auditAgentReadiness(raw) {
 // ---------------------------------------------------------------------------
 const TOOL_PAGES = 15;
 // Which feature each paid-capable route belongs to. Routes not listed are free.
-const FEATURE_OF_ROUTE = { "/api/ai-audit/site": "site-crawl", "/api/seo/site-tools": "site-tools" };
+const FEATURE_OF_ROUTE = { "/api/ai-audit/site": "site-crawl", "/api/seo/site-tools": "site-tools", "/api/seo/listing-kit": "listing-kit" };
 // Checked before the cache, so a free account never receives a cached Premium result.
 async function planGate(request, env, feature) {
   const on = premiumSwitchOn(env);
@@ -871,6 +871,18 @@ async function auditSiteTools(raw, maxPages = TOOL_PAGES) {
   };
 }
 
+// Listing copy and a directory checklist for one site. Reads the homepage only; submits nothing.
+async function listingKitFor(raw, category) {
+  const safe = isSafePublicTarget(raw); if (safe.error) return { error: safe.error };
+  let home, response;
+  try { ({ response, url: home } = await fetchFollow(safe.url, { "User-Agent": "Citewize-Audit/1.0 (+https://seo.falsewinger.com)", "Accept": "text/html,application/xhtml+xml" }, 10000)); }
+  catch (error) { return { error: error.message || "The page could not be fetched." }; }
+  if (!response.ok) return { error: "The website returned HTTP " + response.status + "." };
+  const html = await readResponseText(response, 2 * 1024 * 1024);
+  const page = extractPage(html, home.href);
+  return { url: home.href, hostname: home.hostname, audited_at: new Date().toISOString(), ...buildListingKit(page, siteName(page.title, home.hostname), category) };
+}
+
 const CACHE_SECONDS = 900; // a repeat check of the same URL within 15 minutes is served from cache and not counted
 const MAX_SITE_PAGES = 20; // keeps a site crawl under 50 outbound requests (Workers Free limit); raise on Workers Paid
 const sitePages = body => { const n = Math.floor(Number(body?.max_pages || MAX_SITE_PAGES)); return Math.min(MAX_SITE_PAGES, Math.max(1, Number.isFinite(n) ? n : MAX_SITE_PAGES)); };
@@ -879,7 +891,8 @@ const URL_AUDITS = {
   "/api/ai-audit": { bucket: "audit", limit: 5, name: "AI search check", history: "ai", run: url => auditSiteUrl(url) },
   "/api/agent-audit": { bucket: "agent", limit: 5, name: "Agents check", history: "agent", run: url => auditAgentReadiness(url) },
   "/api/ai-audit/site": { bucket: "site", limit: 5, name: "Site crawl", run: (url, body) => auditWholeSite(url, sitePages(body)), key: body => String(sitePages(body)) },
-  "/api/seo/site-tools": { bucket: "tools", limit: 5, name: "Site tools", run: (url, body) => auditSiteTools(url, toolPages(body)), key: body => String(toolPages(body)) }
+  "/api/seo/site-tools": { bucket: "tools", limit: 5, name: "Site tools", run: (url, body) => auditSiteTools(url, toolPages(body)), key: body => String(toolPages(body)) },
+  "/api/seo/listing-kit": { bucket: "tools", limit: 5, name: "Listing kit", run: (url, body) => listingKitFor(url, String(body?.category || "software")), key: body => String(body?.category || "software") }
 };
 
 // History keeps only what the history lists show (no full report), never fails the check, and drops rows older than 90 days.

@@ -67,3 +67,12 @@ test("requests under the extension prefix go to the bound worker; other paths do
   assert.equal(miss.status, 404);
   assert.deepEqual(seen, ["/abc123/anything"]);
 });
+
+import { FEATURE_TIERS as TIERS, gateDecision as gate } from "../worker/plans.js";
+
+test("the listing kit is a Premium feature: free accounts are refused when gating is on", () => {
+  assert.equal(TIERS["listing-kit"], "premium");
+  assert.equal(gate({ on: true, feature: "listing-kit", plan: "free", signedIn: true }).status, 402);
+  assert.equal(gate({ on: true, feature: "listing-kit", plan: "premium", signedIn: true }), null);
+  assert.equal(gate({ on: false, feature: "listing-kit", plan: "free", signedIn: true }), null);
+});

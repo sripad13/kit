@@ -157,3 +157,92 @@ export function missingPages(entries) {
         : "HTTP " + entry.status,
     }));
 }
+
+// Listing kit: copy drafted only from the page's own text, and a checklist of directories by kind of business.
+// Nothing here submits anything. The user reads each directory's rules and submits by hand.
+export const LISTING_KINDS = {
+  software: { label: "Software or app", directories: [
+    { name: "Product Hunt", note: "Launch listing. Check its current launch rules before posting." },
+    { name: "G2", note: "Software reviews directory. Needs a company account." },
+    { name: "Capterra", note: "Software directory. Needs a vendor account." },
+    { name: "AlternativeTo", note: "Lists apps as alternatives to others." },
+    { name: "Crunchbase", note: "Company profile, useful for press and investors." }
+  ] },
+  local: { label: "Local business", directories: [
+    { name: "Google Business Profile", note: "Usually needs verification at a real address. Do not list an address you do not serve." },
+    { name: "Bing Places", note: "Microsoft's local listing. Verification is usually required." },
+    { name: "Apple Business Connect", note: "Apple Maps listing. Needs an Apple account." },
+    { name: "Yelp", note: "Local reviews directory. Claim your existing listing if one exists." },
+    { name: "Facebook page", note: "A business page with the same name, address and hours." }
+  ] },
+  ecommerce: { label: "Online store", directories: [
+    { name: "Google Merchant Center", note: "For shopping listings, through a product feed. Check the feed rules." },
+    { name: "Microsoft Merchant Center", note: "The Bing equivalent of the Google feed." },
+    { name: "Pinterest business account", note: "Product pins from your own site." },
+    { name: "Trustpilot", note: "Reviews from real customers only. Never invite fake reviews." }
+  ] },
+  service: { label: "Agency or service", directories: [
+    { name: "Google Business Profile", note: "Only if you meet clients at a location or serve a set area." },
+    { name: "LinkedIn company page", note: "Your business page, with the same name and website as your site." },
+    { name: "Clutch", note: "Agency directory. Needs past client references to be useful." },
+    { name: "Bing Places", note: "Local listing if clients visit you." }
+  ] },
+  creator: { label: "Creator or media", directories: [
+    { name: "YouTube channel About page", note: "Link your site and keep the description the same as your site's." },
+    { name: "LinkedIn page", note: "For creators with a business or publication." },
+    { name: "Apple Podcasts and Spotify", note: "Only if you publish a podcast. Submit the feed once." }
+  ] },
+  course: { label: "Course or training", directories: [
+    { name: "Google Business Profile", note: "Only if you teach in person at a location." },
+    { name: "LinkedIn company page", note: "Your training business page." },
+    { name: "Trustpilot", note: "Reviews from real students only." },
+    { name: "The marketplace you already teach on", note: "Keep one consistent description across all of them." }
+  ] }
+};
+
+const firstSentence = text => String(text ?? "").split(/(?<=[.!?])\s+/)[0].trim();
+const titleCore = text => String(text ?? "").split(/\s[|–—·:-]\s|\s\|\s/)[0].trim();
+
+// Sentences joined up to a length. Falls back to a word cut if the first sentence is already too long.
+function describe(text, max) {
+  let out = "";
+  for (const sentence of String(text ?? "").split(/(?<=[.!?])\s+/)) {
+    const next = out ? out + " " + sentence : sentence;
+    if (next.length > max) break;
+    out = next;
+  }
+  return out || trimToWords(String(text ?? "").trim(), max);
+}
+
+export function buildListingKit(page, name = "", category = "software") {
+  const key = LISTING_KINDS[category] ? category : "software";
+  const kind = LISTING_KINDS[key];
+  const candidates = [page.h1, titleCore(page.title), firstSentence(page.description), firstSentence(page.firstParagraph)]
+    .map(text => trimToWords(String(text ?? "").trim(), 60))
+    .filter(text => text.length >= 12);
+  const taglines = [...new Set(candidates)].slice(0, 3);
+  const sources = [...new Set([page.description, page.firstParagraph].filter(Boolean))];
+  const joined = sources.join(" ");
+  const limitations = [];
+  if (!sources.length) limitations.push("The homepage has no description or opening paragraph to draw from. Write the copy yourself.");
+  else if (joined.length < 200) limitations.push("The homepage has little text, so the longer descriptions are short. Add detail before you submit.");
+  if (!taglines.length) limitations.push("No headline or title found. Write a tagline yourself.");
+  limitations.push(
+    "Copy is drafted only from this page. Check every fact (prices, locations, claims) before you use it.",
+    "Submit each listing yourself. Read each directory's rules first; many need an account, a verified email or a business address.",
+    "This tool does not create accounts or submit forms anywhere."
+  );
+  return {
+    name,
+    category: key,
+    category_label: kind.label,
+    taglines,
+    descriptions: {
+      short: sources.length ? describe(page.description || page.firstParagraph, 160) : "",
+      medium: sources.length ? describe(joined, 300) : "",
+      long: sources.length ? describe(joined, 600) : ""
+    },
+    directories: kind.directories,
+    limitations
+  };
+}

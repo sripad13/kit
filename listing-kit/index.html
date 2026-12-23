@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listing kit · Citewize</title>
+<meta name="description" content="Draft taglines and descriptions from your homepage, and get a checklist of directories to submit to by hand.">
+<meta name="theme-color" content="#FF4B1F">
+<meta property="og:title" content="Listing kit · Citewize">
+<meta property="og:description" content="Taglines, descriptions in three lengths, and a directory checklist drafted from your own homepage.">
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261214-3">
+<script src="/assets/cw/citewize.js?v=20261214-3"></script>
+<style>
+.copy-block{display:grid;gap:8px;margin-top:10px}
+.copy-block p{margin:0;font-size:15px}
+.copy-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--sunk)}
+.copy-row .label{font:600 12px/1 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.copy-row .text{flex:1 1 320px;margin:0;font-size:15px}
+.dir{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.dir li{padding:12px;border:1px solid var(--line);border-radius:12px}
+.dir b{display:block}
+.dir span{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <section class="cw-hero compact" aria-labelledby="t">
+    <div class="cw-wrap" data-enter>
+      <span class="cw-eyebrow">Listing kit</span>
+      <h1 class="cw-title" id="t">Draft your listing copy from your own homepage.</h1>
+      <p class="cw-lede">Taglines and descriptions in three lengths, written only from what your homepage says, plus a checklist of directories for your kind of business. You submit each one yourself.</p>
+      <form class="cw-form" id="form" novalidate>
+        <label class="sr-only" for="url">Site address</label>
+        <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com" required>
+        <label class="sr-only" for="kind">Kind of business</label>
+        <select class="cw-input" id="kind">
+          <option value="software">Software or app</option>
+          <option value="local">Local business</option>
+          <option value="ecommerce">Online store</option>
+          <option value="service">Agency or service</option>
+          <option value="creator">Creator or media</option>
+          <option value="course">Course or training</option>
+        </select>
+        <button class="btn btn-ink" id="run" type="submit">Draft the copy <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+      <div class="cw-meta"><span>Homepage only</span><span>Nothing is submitted</span><span>Drafts to read and edit</span></div>
+      <div class="cw-status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="cw-section" id="report" hidden aria-labelledby="rTitle">
+    <div class="cw-wrap cw-stack">
+      <div class="card">
+        <div class="card-head"><span class="mono small muted" id="date"></span></div>
+        <div class="score-hero"><div><h2 class="score-verdict" id="rTitle">–</h2><p class="muted" id="rSummary" style="margin:0"></p></div></div>
+      </div>
+
+      <div class="card"><div class="card-head"><h2>Taglines</h2><span class="sub">Up to 60 characters</span></div>
+        <div id="taglines"></div></div>
+
+      <div class="card"><div class="card-head"><h2>Descriptions</h2><span class="sub">Short, medium and long</span></div>
+        <div id="descriptions"></div></div>
+
+      <div class="card"><div class="card-head"><h2>Directories to submit to</h2><span class="sub" id="kindLabel"></span></div>
+        <ul class="dir" id="directories"></ul>
+        <p class="muted small" style="margin:14px 0 0">Check each directory's current rules before you submit. Many need an account, a verified email or a business address. Submit by hand.</p></div>
+
+      <div class="card"><div class="card-head"><h2>Before you use it</h2></div><div class="small" id="limits"></div></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => CW.esc(v == null ? '' : String(v));
+async function copy(text, button) {
+  try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+  catch { button.textContent = 'Copy failed'; }
+  setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+}
+function row(label, text) {
+  return '<div class="copy-row"><div><div class="label">' + esc(label) + ' · ' + text.length + ' characters</div><p class="text">' + esc(text) + '</p></div>' +
+    '<button class="btn btn-sm copy-btn" type="button" data-copy="' + esc(text) + '">Copy</button></div>';
+}
+function render(r) {
+  $('report').hidden = false;
+  $('date').textContent = (r.hostname || '') + ' · ' + new Date(r.audited_at).toLocaleString();
+  $('rTitle').textContent = r.taglines.length ? r.taglines.length + ' tagline' + (r.taglines.length === 1 ? '' : 's') + ' and three descriptions drafted' : 'Not enough text to draft copy';
+  $('rSummary').textContent = 'Drafted from ' + r.hostname + ' for ' + r.category_label.toLowerCase() + '.';
+
+  $('taglines').innerHTML = r.taglines.length
+    ? '<div class="copy-block">' + r.taglines.map((t, i) => row('Tagline ' + (i + 1), t)).join('') + '</div>'
+    : '<p class="muted">No headline or title to draft from.</p>';
+
+  const d = r.descriptions;
+  const parts = [['Short', d.short], ['Medium', d.medium], ['Long', d.long]].filter(([, t]) => t);
+  $('descriptions').innerHTML = parts.length
+    ? '<div class="copy-block">' + parts.map(([l, t]) => row(l, t)).join('') + '</div>'
+    : '<p class="muted">No description text to draft from.</p>';
+
+  $('kindLabel').textContent = r.category_label;
+  $('directories').innerHTML = r.directories.map(x => '<li><b>' + esc(x.name) + '</b><span>' + esc(x.note) + '</span></li>').join('');
+  $('limits').innerHTML = r.limitations.map(x => '<p class="muted">' + esc(x) + '</p>').join('');
+  document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', () => copy(b.dataset.copy, b)));
+}
+async function run() {
+  const url = CW.normaliseUrl($('url').value);
+  if (!url) { CW.status('#status', 'Enter a web address, like yoursite.com.', 'error'); return; }
+  $('url').value = url; $('run').disabled = true;
+  CW.status('#status', 'Reading your homepage…', 'busy');
+  try {
+    const r = await CW.post('/api/seo/listing-kit', { url, category: $('kind').value });
+    render(r);
+    CW.status('#status', 'Done. Read every line before you use it.');
+    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
+  } catch (e) { CW.status('#status', e.message, 'error'); }
+  finally { $('run').disabled = false; }
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); run(); });
+const initial = new URLSearchParams(location.search).get('url');
+if (initial) { $('url').value = initial; }
+</script>
+</body>
+</html>

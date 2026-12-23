@@ -10,6 +10,7 @@ export const FEATURE_TIERS = {
   "agents": "free",
   "site-crawl": "premium",
   "site-tools": "premium",
+  "listing-kit": "premium",
   "dashboard": "premium",
   "pdf-report": "premium"
 };
