@@ -1,10 +1,12 @@
-/* Newzine: Medium for headings, SemiBold for article titles, Regular for body text */
-@font-face{font-family:'Newzine';src:url('/assets/cw/fonts/Newzine-Regular.woff2?v=20261218-2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Newzine';src:url('/assets/cw/fonts/Newzine-Medium.woff2?v=20261218-2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:'Newzine';src:url('/assets/cw/fonts/Newzine-SemiBold.woff2?v=20261218-2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+/* Azetica (SIL OFL 1.1, see fonts/Azetica-LICENSE.txt): Medium for headings, SemiBold for article titles, Regular for body text */
+@font-face{font-family:'Azetica';src:url('/assets/cw/fonts/Azetica-Light.woff2') format('woff2');font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:'Azetica';src:url('/assets/cw/fonts/Azetica-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Azetica';src:url('/assets/cw/fonts/Azetica-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Azetica';src:url('/assets/cw/fonts/Azetica-SemiBold.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Azetica';src:url('/assets/cw/fonts/Azetica-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
 
 /* Citewize design system: one file for every page.
-   Brand: signal vermilion on warm paper, ink type. Type: Newzine (Medium for headings, SemiBold for article titles, Regular for body). Data: JetBrains Mono.
+   Brand: signal vermilion on warm paper, ink type. Type: Azetica (Medium for headings, SemiBold for article titles, Regular for body). Data: JetBrains Mono.
 
    Rules this file follows:
    1. Concentric radius: a nested radius is the outer radius minus the inset.
@@ -18,8 +20,8 @@
   --ink:#16120F; --ink-2:#2A2420; --paper:#FBF8F3; --surface:#FFFFFF; --sunk:#F3EEE6;
   --line:#E6DFD4; --line-strong:#16120F; --muted:#6B6259; --muted-2:#8C8279;
   --pass:#0F7B55; --pass-bg:#E2F3EA; --warn:#A85F00; --warn-bg:#FCEFD9; --fail:#B3122E; --fail-bg:#FBE3E7;
-  --display:'Newzine',Georgia,serif;
-  --text:'Newzine',Georgia,serif;
+  --display:'Azetica',Georgia,serif;
+  --text:'Azetica',Georgia,serif;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   /* Concentric radius scale: outer = inner + inset */
   --r-s:8px; --r:12px; --r-l:20px; --r-xl:24px;

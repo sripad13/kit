@@ -1,0 +1,8 @@
+Azetica (Light, Regular, Medium, SemiBold, Bold)
+
+Licence: SIL Open Font License, Version 1.1. Full text: https://openfontlicense.org
+
+Copyright notice from the font files:
+Based on Hanken Grotesk (Copyright 2021 The Hanken Grotesk Project Authors), Geist (Copyright 2024 The Geist Project Authors) and Onest (Copyright 2021 The Onest Project Authors).
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.

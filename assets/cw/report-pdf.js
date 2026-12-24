@@ -1,4 +1,4 @@
-/* Citewize PDF reports (Newzine: Medium headings, SemiBold titles, Regular body). Every page builds a plain "spec" from its results and calls CW.pdf.download(spec, filename).
+/* Citewize PDF reports (Azetica: Medium headings, SemiBold titles, Regular body). Every page builds a plain "spec" from its results and calls CW.pdf.download(spec, filename).
    The PDF library, fonts and logo are loaded from this site only when a report is downloaded. */
 (() => {
   const BASE = '/assets/cw/';
@@ -23,8 +23,8 @@
     if (!ready) ready = (async () => {
       if (!window.jspdf) await loadScript(BASE + 'vendor/jspdf.umd.min.js');
       const [display, regular, bold, mono, mark] = await Promise.all([
-        b64(BASE + 'fonts/Newzine-Medium.ttf'), b64(BASE + 'fonts/Newzine-Regular.ttf'),
-        b64(BASE + 'fonts/Newzine-SemiBold.ttf'), b64(BASE + 'fonts/JetBrainsMono-Medium.ttf'), b64(BASE + 'mark.png')
+        b64(BASE + 'fonts/Azetica-Medium.ttf'), b64(BASE + 'fonts/Azetica-Regular.ttf'),
+        b64(BASE + 'fonts/Azetica-SemiBold.ttf'), b64(BASE + 'fonts/JetBrainsMono-Medium.ttf'), b64(BASE + 'mark.png')
       ]);
       return { display, regular, bold, mono, mark };
     })().catch(e => { ready = null; throw e; });
@@ -61,7 +61,7 @@
     const fill = c => doc.setFillColor(...c), stroke = c => doc.setDrawColor(...c), color = c => { cur.rgb = c; doc.setTextColor(...c); };
     const font = (f, size, style = 'normal') => { cur = { ...cur, f, size, style }; doc.setFont(f, style); doc.setFontSize(size); };
     const lh = size => size * 1.35;
-    const FAMILY = { Display: "500 {s}px 'Newzine',Georgia,serif", Text: "{w} {s}px 'Newzine',Georgia,serif", Mono: "500 {s}px 'JetBrains Mono',ui-monospace,monospace" };
+    const FAMILY = { Display: "500 {s}px 'Azetica',Georgia,serif", Text: "{w} {s}px 'Azetica',Georgia,serif", Mono: "500 {s}px 'JetBrains Mono',ui-monospace,monospace" };
     const ctx2d = document.createElement('canvas').getContext('2d');
     const cssFont = (scale = 1) => FAMILY[cur.f].replace('{w}', cur.style === 'bold' ? 600 : 400).replace('{s}', cur.size * scale);
     const TW = t => { t = clean(t); if (!needsCanvas(t)) return doc.getTextWidth(t); ctx2d.font = cssFont(); return ctx2d.measureText(t).width; };
