@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Listing kit · Citewize</title>
-<meta name="description" content="Draft taglines and descriptions from your homepage, and get a checklist of directories to submit to by hand.">
+<meta name="description" content="Draft listing copy from your homepage, keep one card of business details, and get the directories worth doing in your country.">
 <meta name="theme-color" content="#FF4B1F">
 <meta property="og:title" content="Listing kit · Citewize">
-<meta property="og:description" content="Taglines, descriptions in three lengths, and a directory checklist drafted from your own homepage.">
+<meta property="og:description" content="Listing copy, a business details card and a short directory list for your country.">
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
@@ -19,6 +19,19 @@
 .copy-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--sunk)}
 .copy-row .label{font:600 12px/1 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
 .copy-row .text{flex:1 1 320px;margin:0;font-size:15px}
+.nap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.nap label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.nap .line{display:flex;gap:8px}
+.nap .line input{flex:1 1 auto;min-width:0}
+.nap .line .btn{flex:0 0 auto;min-height:48px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.rules{margin:0;padding-left:20px;display:grid;gap:8px}
+.dir-h{font-size:15px;margin:18px 0 8px}
+.dir a{font-weight:600}
+.cw-form{flex-wrap:wrap}
+.cw-form #url{flex:1 1 100%}
+.cw-form select.cw-input{flex:1 1 180px}
+@media (max-width:640px){.nap{grid-template-columns:1fr}.cw-form #url,.cw-form select.cw-input{flex:0 0 auto}}
 .dir{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .dir li{padding:12px;border:1px solid var(--line);border-radius:12px}
 .dir b{display:block}
@@ -31,8 +44,8 @@
   <section class="cw-hero compact" aria-labelledby="t">
     <div class="cw-wrap" data-enter>
       <span class="cw-eyebrow">Listing kit</span>
-      <h1 class="cw-title" id="t">Draft your listing copy from your own homepage.</h1>
-      <p class="cw-lede">Taglines and descriptions in three lengths, written only from what your homepage says, plus a checklist of directories for your kind of business. You submit each one yourself.</p>
+      <h1 class="cw-title" id="t">Get your business listed, with the same details everywhere.</h1>
+      <p class="cw-lede">Copy drafted from your homepage, one card for your business details, and a short list of directories worth doing in your country. You submit each one yourself.</p>
       <form class="cw-form" id="form" novalidate>
         <label class="sr-only" for="url">Site address</label>
         <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com" required>
@@ -45,7 +58,13 @@
           <option value="creator">Creator or media</option>
           <option value="course">Course or training</option>
         </select>
-        <button class="btn btn-ink" id="run" type="submit">Draft the copy <span class="arrow" aria-hidden="true">→</span></button>
+        <label class="sr-only" for="country">Country</label>
+        <select class="cw-input" id="country">
+          <option value="in">India</option>
+          <option value="us">United States</option>
+          <option value="other">Another country</option>
+        </select>
+        <button class="btn btn-ink" id="run" type="submit">Build the kit <span class="arrow" aria-hidden="true">→</span></button>
       </form>
       <div class="cw-meta"><span>Homepage only</span><span>Nothing is submitted</span><span>Drafts to read and edit</span></div>
       <div class="cw-status" id="status" role="status" aria-live="polite"></div>
@@ -65,9 +84,18 @@
       <div class="card"><div class="card-head"><h2>Descriptions</h2><span class="sub">Short, medium and long</span></div>
         <div id="descriptions"></div></div>
 
-      <div class="card"><div class="card-head"><h2>Directories to submit to</h2><span class="sub" id="kindLabel"></span></div>
-        <ul class="dir" id="directories"></ul>
-        <p class="muted small" style="margin:14px 0 0">Check each directory's current rules before you submit. Many need an account, a verified email or a business address. Submit by hand.</p></div>
+      <div class="card"><div class="card-head"><h2>Your business details</h2><span class="sub">Copy from here every time</span></div>
+        <p class="muted small" style="margin:0 0 16px">Write each one exactly as it appears on your site and your sign, then use the same version on every listing. Saved in this browser only, not sent to us.</p>
+        <div class="nap field" id="nap"></div>
+        <p class="muted small" id="napNote" role="status"></p>
+        <div class="btn-row"><button class="btn btn-sm" type="button" id="copyAll">Copy all</button><button class="btn btn-sm" type="button" id="clearNap">Clear details</button></div></div>
+
+      <div class="card"><div class="card-head"><h2>Where to list it</h2><span class="sub" id="kindLabel"></span></div>
+        <div id="directories"></div>
+        <p class="muted small" style="margin:14px 0 0">Do the first group before the rest. Sign-up steps and prices change, so read each site's page before you submit or pay.</p>
+        <div class="btn-row"><button class="btn btn-sm" type="button" id="dlSheet">Download tracking sheet (CSV)</button></div></div>
+
+      <div class="card"><div class="card-head"><h2>Rules that keep you safe</h2></div><ul class="rules" id="rules"></ul></div>
 
       <div class="card"><div class="card-head"><h2>Before you use it</h2></div><div class="small" id="limits"></div></div>
     </div>
@@ -77,18 +105,61 @@
 const $ = id => document.getElementById(id);
 const esc = v => CW.esc(v == null ? '' : String(v));
 async function copy(text, button) {
+  const label = button.dataset.label || (button.dataset.label = button.textContent);
   try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
   catch { button.textContent = 'Copy failed'; }
-  setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+  setTimeout(() => { button.textContent = label; }, 1600);
+}
+let current = null;
+const NAP = [['name', 'Business name'], ['street', 'Street address'], ['city', 'City, state and postcode'], ['phone', 'Phone'], ['website', 'Website'], ['email', 'Email'], ['category', 'Main category'], ['hours', 'Opening hours'], ['area', 'Service area, if you travel']];
+const napKey = () => 'cw_business_details:' + current.hostname; // one card per site
+const napValue = k => $('nap_' + k).value.trim();
+function loadNap() { try { return JSON.parse(localStorage.getItem(napKey())) || {}; } catch { return {}; } }
+function saveNap() { try { localStorage.setItem(napKey(), JSON.stringify(Object.fromEntries(NAP.map(([k]) => [k, $('nap_' + k).value])))); } catch {} }
+$('nap').innerHTML = NAP.map(([k, l]) => '<div><label for="nap_' + k + '">' + l + '</label><div class="line"><input id="nap_' + k + '" type="text" maxlength="200" autocomplete="off"><button class="btn btn-sm" type="button" data-nap="' + k + '" aria-label="Copy ' + l.toLowerCase() + '">Copy</button></div></div>').join('');
+$('nap').addEventListener('input', saveNap);
+$('nap').addEventListener('click', e => { const b = e.target.closest('[data-nap]'); if (b && napValue(b.dataset.nap)) copy(napValue(b.dataset.nap), b); });
+$('copyAll').addEventListener('click', e => {
+  const text = NAP.filter(([k]) => napValue(k)).map(([k, l]) => l + ': ' + napValue(k)).join('\n');
+  if (text) copy(text, e.currentTarget);
+});
+$('clearNap').addEventListener('click', () => {
+  NAP.forEach(([k]) => { $('nap_' + k).value = ''; });
+  try { localStorage.removeItem(napKey()); } catch {}
+  $('napNote').textContent = 'Details cleared from this browser.';
+});
+// What the user saved for this site wins over what the site's own data says.
+function fillNap(r) {
+  const site = new URL(r.url).origin + '/', saved = loadNap(), b = r.business || {};
+  const found = { ...b, website: site };
+  NAP.forEach(([k]) => { $('nap_' + k).value = saved[k] ?? found[k] ?? ''; });
+  $('napNote').textContent = b.street || b.phone ? 'Filled in from the business data on your site. Check every line.' : 'Your site does not state an address or phone in its structured data, so fill those in yourself.';
+  saveNap();
+}
+const csvCell = v => { let t = String(v); if (/^[=+@\t\r-]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+function trackingSheet(r) {
+  const rows = [['Site', 'Sign-up page', 'Date submitted', 'Your listing address', 'Details match your card?', 'Rechecked after 30 days']];
+  r.directories.forEach(d => rows.push([d.name, d.url, '', '', '', '']));
+  return '\uFEFF' + rows.map(x => x.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+$('dlSheet').addEventListener('click', () => {
+  if (!current) return;
+  const url = URL.createObjectURL(new Blob([trackingSheet(current)], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'listing-tracker.csv'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+function dirList(title, items) {
+  return items.length ? '<h3 class="dir-h">' + title + '</h3><ul class="dir">' + items.map(x => '<li>' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.name) + '</a>' : '<b>' + esc(x.name) + '</b>') + '<br><span>' + esc(x.note) + '</span></li>').join('') + '</ul>' : '';
 }
 function row(label, text) {
   return '<div class="copy-row"><div><div class="label">' + esc(label) + ' · ' + text.length + ' characters</div><p class="text">' + esc(text) + '</p></div>' +
     '<button class="btn btn-sm copy-btn" type="button" data-copy="' + esc(text) + '">Copy</button></div>';
 }
 function render(r) {
+  current = r;
   $('report').hidden = false;
   $('date').textContent = (r.hostname || '') + ' · ' + new Date(r.audited_at).toLocaleString();
-  $('rTitle').textContent = r.taglines.length ? r.taglines.length + ' tagline' + (r.taglines.length === 1 ? '' : 's') + ' and three descriptions drafted' : 'Not enough text to draft copy';
+  $('rTitle').textContent = r.taglines.length ? r.taglines.length + ' tagline' + (r.taglines.length === 1 ? '' : 's') + ' drafted, plus descriptions' : 'Not enough text to draft copy';
   $('rSummary').textContent = 'Drafted from ' + r.hostname + ' for ' + r.category_label.toLowerCase() + '.';
 
   $('taglines').innerHTML = r.taglines.length
@@ -96,13 +167,15 @@ function render(r) {
     : '<p class="muted">No headline or title to draft from.</p>';
 
   const d = r.descriptions;
-  const parts = [['Short', d.short], ['Medium', d.medium], ['Long', d.long]].filter(([, t]) => t);
+  const parts = [['Short', d.short], ['Medium', d.medium], ['Long', d.long]].filter(([, t], i, all) => t && all.findIndex(x => x[1] === t) === i);
   $('descriptions').innerHTML = parts.length
     ? '<div class="copy-block">' + parts.map(([l, t]) => row(l, t)).join('') + '</div>'
     : '<p class="muted">No description text to draft from.</p>';
 
-  $('kindLabel').textContent = r.category_label;
-  $('directories').innerHTML = r.directories.map(x => '<li><b>' + esc(x.name) + '</b><span>' + esc(x.note) + '</span></li>').join('');
+  fillNap(r);
+  $('kindLabel').textContent = r.category_label + ' · ' + r.country_label;
+  $('directories').innerHTML = dirList('Do these first', r.directories.filter(d => d.group === 'first')) + dirList('Then these', r.directories.filter(d => d.group !== 'first'));
+  $('rules').innerHTML = r.rules.map(x => '<li>' + esc(x) + '</li>').join('');
   $('limits').innerHTML = r.limitations.map(x => '<p class="muted">' + esc(x) + '</p>').join('');
   document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', () => copy(b.dataset.copy, b)));
 }
@@ -112,7 +185,7 @@ async function run() {
   $('url').value = url; $('run').disabled = true;
   CW.status('#status', 'Reading your homepage…', 'busy');
   try {
-    const r = await CW.post('/api/seo/listing-kit', { url, category: $('kind').value });
+    const r = await CW.post('/api/seo/listing-kit', { url, category: $('kind').value, country: $('country').value });
     render(r);
     CW.status('#status', 'Done. Read every line before you use it.');
     try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}

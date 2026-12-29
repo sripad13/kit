@@ -161,44 +161,102 @@ export function missingPages(entries) {
 // Listing kit: copy drafted only from the page's own text, and a checklist of directories by kind of business.
 // Nothing here submits anything. The user reads each directory's rules and submits by hand.
 export const LISTING_KINDS = {
-  software: { label: "Software or app", directories: [
-    { name: "Product Hunt", note: "Launch listing. Check its current launch rules before posting." },
-    { name: "G2", note: "Software reviews directory. Needs a company account." },
-    { name: "Capterra", note: "Software directory. Needs a vendor account." },
-    { name: "AlternativeTo", note: "Lists apps as alternatives to others." },
-    { name: "Crunchbase", note: "Company profile, useful for press and investors." }
-  ] },
-  local: { label: "Local business", directories: [
-    { name: "Google Business Profile", note: "Usually needs verification at a real address. Do not list an address you do not serve." },
-    { name: "Bing Places", note: "Microsoft's local listing. Verification is usually required." },
-    { name: "Apple Business Connect", note: "Apple Maps listing. Needs an Apple account." },
-    { name: "Yelp", note: "Local reviews directory. Claim your existing listing if one exists." },
-    { name: "Facebook page", note: "A business page with the same name, address and hours." }
-  ] },
-  ecommerce: { label: "Online store", directories: [
-    { name: "Google Merchant Center", note: "For shopping listings, through a product feed. Check the feed rules." },
-    { name: "Microsoft Merchant Center", note: "The Bing equivalent of the Google feed." },
-    { name: "Pinterest business account", note: "Product pins from your own site." },
-    { name: "Trustpilot", note: "Reviews from real customers only. Never invite fake reviews." }
-  ] },
-  service: { label: "Agency or service", directories: [
-    { name: "Google Business Profile", note: "Only if you meet clients at a location or serve a set area." },
-    { name: "LinkedIn company page", note: "Your business page, with the same name and website as your site." },
-    { name: "Clutch", note: "Agency directory. Needs past client references to be useful." },
-    { name: "Bing Places", note: "Local listing if clients visit you." }
-  ] },
-  creator: { label: "Creator or media", directories: [
-    { name: "YouTube channel About page", note: "Link your site and keep the description the same as your site's." },
-    { name: "LinkedIn page", note: "For creators with a business or publication." },
-    { name: "Apple Podcasts and Spotify", note: "Only if you publish a podcast. Submit the feed once." }
-  ] },
-  course: { label: "Course or training", directories: [
-    { name: "Google Business Profile", note: "Only if you teach in person at a location." },
-    { name: "LinkedIn company page", note: "Your training business page." },
-    { name: "Trustpilot", note: "Reviews from real students only." },
-    { name: "The marketplace you already teach on", note: "Keep one consistent description across all of them." }
-  ] }
+  software: { label: "Software or app" },
+  local: { label: "Local business" },
+  ecommerce: { label: "Online store" },
+  service: { label: "Agency or service" },
+  creator: { label: "Creator or media" },
+  course: { label: "Course or training" }
 };
+export const LISTING_COUNTRIES = { in: "India", us: "United States", other: "Another country" };
+
+// Well-known sites only, in the order to do them. `kinds`: who it suits. `countries`: left out when it is not tied to one.
+// `group`: "first" = the maps and pages customers check most; "next" = trade, review and country sites.
+const DIRECTORIES = [
+  { name: "Google Business Profile", url: "https://www.google.com/business/", group: "first", kinds: ["local", "service", "course"], note: "Only if customers visit you or you travel to them. Expect a verification step." },
+  { name: "Bing Places", url: "https://www.bingplaces.com/", group: "first", kinds: ["local", "service", "course"], note: "Your listing on Bing Maps. Only for a real location or service area." },
+  { name: "Apple Business", url: "https://business.apple.com/", group: "first", kinds: ["local", "service"], note: "Your place on Apple Maps. It replaced Apple Business Connect in 2026. Check that it covers your country." },
+  { name: "Facebook page", url: "https://www.facebook.com/pages/create", group: "first", kinds: ["local", "ecommerce", "course", "creator"], note: "Use the same name, contact details and hours as your site." },
+  { name: "LinkedIn page", url: "https://www.linkedin.com/company/setup/new/", group: "first", kinds: ["software", "service", "course", "creator"], note: "A company page with your real name and website." },
+
+  { name: "Justdial", url: "https://www.justdial.com/Free-Listing", group: "next", kinds: ["local", "service", "course"], countries: ["in"], note: "Local search for Indian cities. A free listing exists; expect sales calls for paid plans." },
+  { name: "Sulekha", url: "https://www.sulekha.com/", group: "next", kinds: ["local", "service", "course"], countries: ["in"], note: "Service providers by city. Check the terms before you pay for leads." },
+  { name: "IndiaMART", url: "https://seller.indiamart.com/", group: "next", kinds: ["local", "ecommerce"], countries: ["in"], note: "For makers and suppliers who sell to other businesses. Free seller account available." },
+  { name: "TradeIndia", url: "https://www.tradeindia.com/", group: "next", kinds: ["ecommerce"], countries: ["in"], note: "Business-to-business marketplace. Skip it if you sell only to consumers." },
+  { name: "ExportersIndia", url: "https://www.exportersindia.com/", group: "next", kinds: ["ecommerce"], countries: ["in"], note: "For manufacturers and exporters." },
+  { name: "Mappls (MapmyIndia)", url: "https://mappls.com/", group: "next", kinds: ["local"], countries: ["in"], note: "Indian maps app. Search for your place, then use its add-a-place option if it is missing." },
+
+  { name: "Yelp for Business", url: "https://biz.yelp.com/", group: "next", kinds: ["local", "service"], countries: ["us", "other"], note: "Claim your page if one already exists. Outside the US, check that Yelp covers your country." },
+  { name: "Better Business Bureau", url: "https://www.bbb.org/en/us/get-listed", group: "next", kinds: ["local", "service"], countries: ["us"], note: "US and Canada. A basic listing is separate from paid accreditation." },
+  { name: "Nextdoor", url: "https://business.nextdoor.com/", group: "next", kinds: ["local"], countries: ["us"], note: "Neighbourhood recommendations for local trades and shops." },
+  { name: "Yellow Pages", url: "https://www.yellowpages.com/", group: "next", kinds: ["local"], countries: ["us"], note: "Search for your business first; it may already be listed." },
+  { name: "MapQuest", url: "https://www.mapquest.com/", group: "next", kinds: ["local"], countries: ["us"], note: "Check that your place shows the right address and hours." },
+  { name: "Your chamber of commerce", url: "", group: "next", kinds: ["local", "service"], countries: ["us", "other"], note: "Membership is often paid. Join for the network, not for a link." },
+
+  { name: "Foursquare", url: "https://foursquare.com/products/business-listings/", group: "next", kinds: ["local"], note: "Its place data is used by other apps. Search first, then claim or add." },
+  { name: "OpenStreetMap", url: "https://www.openstreetmap.org/", group: "next", kinds: ["local"], note: "The open map many apps build on. Add plain facts only, no advertising text." },
+  { name: "Tripadvisor", url: "https://www.tripadvisor.com/GetListedNew", group: "next", kinds: ["local"], note: "Only for hotels, food and things to do." },
+
+  { name: "Product Hunt", url: "https://www.producthunt.com/", group: "next", kinds: ["software"], note: "For a launch. Read its current launch rules before you post." },
+  { name: "G2", url: "https://www.g2.com/", group: "next", kinds: ["software"], note: "Software reviews. Reviews must come from real users." },
+  { name: "Capterra", url: "https://www.capterra.com/", group: "next", kinds: ["software"], note: "Software directory. Needs a vendor account." },
+  { name: "AlternativeTo", url: "https://alternativeto.net/", group: "next", kinds: ["software"], note: "People look here for replacements for an app they know." },
+  { name: "Crunchbase", url: "https://www.crunchbase.com/", group: "next", kinds: ["software"], note: "Company profile that press and investors check." },
+
+  { name: "Google Merchant Center", url: "https://merchants.google.com/", group: "first", kinds: ["ecommerce"], note: "Puts products in Google Shopping. Needs accurate prices and stock." },
+  { name: "Microsoft Merchant Center", url: "https://ads.microsoft.com/", group: "next", kinds: ["ecommerce"], note: "The Bing version. It sits inside Microsoft Advertising." },
+  { name: "Pinterest business account", url: "https://business.pinterest.com/", group: "next", kinds: ["ecommerce", "creator"], note: "Pins that link back to your own pages." },
+  { name: "Trustpilot", url: "https://business.trustpilot.com/", group: "next", kinds: ["ecommerce", "course"], note: "Invite every real customer, not only the happy ones." },
+  { name: "Clutch", url: "https://clutch.co/", group: "next", kinds: ["service"], note: "Agency directory. Useful once past clients will vouch for you." },
+  { name: "YouTube channel", url: "https://www.youtube.com/", group: "first", kinds: ["creator"], note: "Link your site in the channel details and use the same description." },
+  { name: "Apple Podcasts", url: "https://podcastsconnect.apple.com/", group: "next", kinds: ["creator"], note: "Only if you publish a podcast. Submit the feed once." },
+  { name: "Spotify for Creators", url: "https://creators.spotify.com/", group: "next", kinds: ["creator"], note: "Only if you publish a podcast." }
+];
+
+export const LISTING_RULES = [
+  "Look for your business on the site first. If a listing exists, claim it; a second one confuses customers.",
+  "Use your real business name. Do not add a city or keywords to it.",
+  "Use a real address. If you travel to customers, set a service area instead.",
+  "Never buy reviews, write your own, or have staff post them without saying who they are.",
+  "Do not pay a site only for a link. Skip any site that looks empty or off-topic.",
+  "A few correct listings are worth more than hundreds of small ones. No listing guarantees a ranking."
+];
+
+export function listingDirectories(category, country) {
+  return DIRECTORIES
+    .filter(d => d.kinds.includes(category) && (!d.countries || d.countries.includes(country)))
+    .sort((x, y) => (x.group === "first" ? 0 : 1) - (y.group === "first" ? 0 : 1))
+    .map(({ name, url, note, group }) => ({ name, url, note, group }));
+}
+
+// Business details the site already states in its JSON-LD. Only copies what is there; blank when it is not.
+export function extractBusiness(html) {
+  const nodes = [];
+  const walk = (value, depth) => {
+    if (!value || typeof value !== "object" || depth > 6 || nodes.length > 200) return;
+    if (Array.isArray(value)) { value.forEach(v => walk(v, depth + 1)); return; }
+    nodes.push(value);
+    walk(value["@graph"], depth + 1);
+    walk(value.publisher, depth + 1);
+  };
+  for (const m of String(html ?? "").matchAll(/<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+    try { walk(JSON.parse(m[1]), 0); } catch { /* broken JSON-LD is reported by the page check */ }
+  }
+  const text = v => typeof v === "string" || typeof v === "number" ? decodeText(v).slice(0, 200) : "";
+  const country = v => text(v && typeof v === "object" ? v.name : v);
+  const typed = nodes.filter(n => [].concat(n["@type"] || []).some(t => /Business|Organization|Store|Restaurant|Hotel|Clinic|Dentist|Physician|Attorney|Corporation|School/i.test(String(t))));
+  const best = typed.find(n => n.address && n.telephone) || typed.find(n => n.address || n.telephone) || typed[0];
+  if (!best) return { name: "", street: "", city: "", phone: "", email: "" };
+  const address = [].concat(best.address || [])[0];
+  const parts = address && typeof address === "object" ? address : {};
+  return {
+    name: text(best.name),
+    street: typeof address === "string" ? text(address) : text(parts.streetAddress),
+    city: [text(parts.addressLocality), text(parts.addressRegion), text(parts.postalCode), country(parts.addressCountry)].filter(Boolean).join(", "),
+    phone: text([].concat(best.telephone || [])[0]),
+    email: text([].concat(best.email || [])[0]).replace(/^mailto:/i, "")
+  };
+}
 
 const firstSentence = text => String(text ?? "").split(/(?<=[.!?])\s+/)[0].trim();
 const titleCore = text => String(text ?? "").split(/\s[|–—·:-]\s|\s\|\s/)[0].trim();
@@ -214,8 +272,9 @@ function describe(text, max) {
   return out || trimToWords(String(text ?? "").trim(), max);
 }
 
-export function buildListingKit(page, name = "", category = "software") {
-  const key = LISTING_KINDS[category] ? category : "software";
+export function buildListingKit(page, name = "", category = "software", country = "other") {
+  const key = Object.hasOwn(LISTING_KINDS, category) ? category : "software";
+  const place = Object.hasOwn(LISTING_COUNTRIES, country) ? country : "other";
   const kind = LISTING_KINDS[key];
   const candidates = [page.h1, titleCore(page.title), firstSentence(page.description), firstSentence(page.firstParagraph)]
     .map(text => trimToWords(String(text ?? "").trim(), 60))
@@ -236,13 +295,16 @@ export function buildListingKit(page, name = "", category = "software") {
     name,
     category: key,
     category_label: kind.label,
+    country: place,
+    country_label: LISTING_COUNTRIES[place],
     taglines,
     descriptions: {
       short: sources.length ? describe(page.description || page.firstParagraph, 160) : "",
       medium: sources.length ? describe(joined, 300) : "",
       long: sources.length ? describe(joined, 600) : ""
     },
-    directories: kind.directories,
+    directories: listingDirectories(key, place),
+    rules: LISTING_RULES,
     limitations
   };
 }

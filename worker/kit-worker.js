@@ -1,6 +1,6 @@
 import { handleWorkspace, runScheduledChecks, currentUser, ensureWorkspaceSchema } from "./workspace.js";
 import { FEATURE_TIERS, premiumSwitchOn, gateDecision, effectivePlan } from "./plans.js";
-import { extractPage, suggestTitle, suggestMeta, siteName, buildLlmsTxt, buildSitemapXml, robotsSuggestion, missingPages , buildListingKit } from "./toolkit.js";
+import { extractPage, suggestTitle, suggestMeta, siteName, buildLlmsTxt, buildSitemapXml, robotsSuggestion, missingPages , buildListingKit, extractBusiness, LISTING_KINDS, LISTING_COUNTRIES } from "./toolkit.js";
 // Citewize API: SEO, AEO, GEO and agent-readiness audits for seo.falsewinger.com.
 // Every check reads server-delivered HTML and well-known files only; scores are heuristic diagnostics,
 // not ranking, citation or indexing predictions.
@@ -872,7 +872,8 @@ async function auditSiteTools(raw, maxPages = TOOL_PAGES) {
 }
 
 // Listing copy and a directory checklist for one site. Reads the homepage only; submits nothing.
-async function listingKitFor(raw, category) {
+const kitOptions = body => [Object.hasOwn(LISTING_KINDS, String(body?.category)) ? body.category : "software", Object.hasOwn(LISTING_COUNTRIES, String(body?.country)) ? body.country : "other"];
+async function listingKitFor(raw, category, country) {
   const safe = isSafePublicTarget(raw); if (safe.error) return { error: safe.error };
   let home, response;
   try { ({ response, url: home } = await fetchFollow(safe.url, { "User-Agent": "Citewize-Audit/1.0 (+https://seo.falsewinger.com)", "Accept": "text/html,application/xhtml+xml" }, 10000)); }
@@ -880,7 +881,7 @@ async function listingKitFor(raw, category) {
   if (!response.ok) return { error: "The website returned HTTP " + response.status + "." };
   const html = await readResponseText(response, 2 * 1024 * 1024);
   const page = extractPage(html, home.href);
-  return { url: home.href, hostname: home.hostname, audited_at: new Date().toISOString(), ...buildListingKit(page, siteName(page.title, home.hostname), category) };
+  return { url: home.href, hostname: home.hostname, audited_at: new Date().toISOString(), ...buildListingKit(page, siteName(page.title, home.hostname), category, country), business: extractBusiness(html) };
 }
 
 const CACHE_SECONDS = 900; // a repeat check of the same URL within 15 minutes is served from cache and not counted
@@ -892,7 +893,7 @@ const URL_AUDITS = {
   "/api/agent-audit": { bucket: "agent", limit: 5, name: "Agents check", history: "agent", run: url => auditAgentReadiness(url) },
   "/api/ai-audit/site": { bucket: "site", limit: 5, name: "Site crawl", run: (url, body) => auditWholeSite(url, sitePages(body)), key: body => String(sitePages(body)) },
   "/api/seo/site-tools": { bucket: "tools", limit: 5, name: "Site tools", run: (url, body) => auditSiteTools(url, toolPages(body)), key: body => String(toolPages(body)) },
-  "/api/seo/listing-kit": { bucket: "tools", limit: 5, name: "Listing kit", run: (url, body) => listingKitFor(url, String(body?.category || "software")), key: body => String(body?.category || "software") }
+  "/api/seo/listing-kit": { bucket: "tools", limit: 5, name: "Listing kit", run: (url, body) => listingKitFor(url, ...kitOptions(body)), key: body => kitOptions(body).join("-") }
 };
 
 // History keeps only what the history lists show (no full report), never fails the check, and drops rows older than 90 days.

@@ -2,7 +2,7 @@
 // Listing kit: copy drafted only from the page, length limits, and the directory checklist by kind.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildListingKit, LISTING_KINDS, extractPage } from "../worker/toolkit.js";
+import { buildListingKit, LISTING_KINDS, LISTING_COUNTRIES, listingDirectories, extractBusiness, extractPage } from "../worker/toolkit.js";
 
 const acme = extractPage(`<html><head><title>Acme Notes | Shared notes for teams</title>
 <meta name="description" content="Acme Notes keeps team notes in one place. Search them, link them to tasks and share them with a link. Free to start."></head>
@@ -30,7 +30,6 @@ test("the directory checklist follows the kind of business, and an unknown kind 
   assert.equal(local.category, "local");
   assert.ok(local.directories.some(d => d.name === "Google Business Profile"));
   assert.equal(buildListingKit(acme, "Acme", "not-a-kind").category, "software");
-  for (const key of Object.keys(LISTING_KINDS)) assert.ok(LISTING_KINDS[key].directories.length >= 3, key);
 });
 
 test("a page with no text gives empty descriptions and says so", () => {
@@ -40,4 +39,31 @@ test("a page with no text gives empty descriptions and says so", () => {
   assert.equal(kit.descriptions.long, "");
   assert.ok(kit.limitations.some(l => /no description/i.test(l)));
   assert.ok(kit.limitations.some(l => /does not create accounts/i.test(l)));
+});
+
+test("every kind has a list in every country, with unique names, https links and the main sites first", () => {
+  for (const kind of Object.keys(LISTING_KINDS)) for (const country of Object.keys(LISTING_COUNTRIES)) {
+    const list = listingDirectories(kind, country), label = kind + "/" + country;
+    assert.ok(list.length >= 4 && list.length <= 15, label + " has " + list.length);
+    assert.equal(new Set(list.map(d => d.name)).size, list.length, label);
+    assert.equal(list[0].group, "first", label);
+    for (const d of list) assert.ok(d.url === "" || d.url.startsWith("https://"), d.name);
+  }
+});
+
+test("country sites show only in their own country, and an unknown country falls back", () => {
+  const names = c => listingDirectories("local", c).map(d => d.name);
+  assert.ok(names("in").includes("Justdial") && !names("in").includes("Better Business Bureau"));
+  assert.ok(names("us").includes("Better Business Bureau") && !names("us").includes("Justdial"));
+  assert.ok(!names("other").includes("Justdial"));
+  assert.equal(buildListingKit(acme, "Acme", "local", "atlantis").country, "other");
+  assert.equal(buildListingKit(acme, "Acme", "constructor", "constructor").category, "software");
+});
+
+test("business details come from the site's JSON-LD, and are blank when it has none or it is broken", () => {
+  const ld = o => '<script type="application/ld+json">' + (typeof o === "string" ? o : JSON.stringify(o)) + "</script>";
+  assert.deepEqual(extractBusiness(ld({ "@graph": [{ "@type": "WebSite", name: "Site" }, { "@type": "Dentist", name: "Bright &amp; Co", telephone: "+91 80 5550 0100", email: "mailto:hi@bright.test",
+    address: { streetAddress: "MG Road", addressLocality: "Bengaluru", addressRegion: "KA", postalCode: "560001", addressCountry: { name: "India" } } }] })),
+    { name: "Bright & Co", street: "MG Road", city: "Bengaluru, KA, 560001, India", phone: "+91 80 5550 0100", email: "hi@bright.test" });
+  for (const html of ["<p>none</p>", ld("{broken"), ld({ "@type": "Article", name: "x" }), ld("null")]) assert.equal(extractBusiness(html).name, "");
 });
