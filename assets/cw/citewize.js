@@ -28,7 +28,7 @@
     fixRow(f) {
       const time = f.minutes ? '<span class="fix-time">' + CW.minutes(f.minutes) + '</span>' : '';
       const tag = f.href ? '<a class="tag" href="' + CW.esc(f.href) + '">' + CW.esc(f.tag) + '</a>' : (f.tag ? '<span class="tag">' + CW.esc(f.tag) + '</span>' : '');
-      return '<div class="fixrow"><div><b>' + CW.esc(f.name) + '</b><p>' + CW.esc(f.text) + '</p></div>' + time + tag + '</div>';
+      return '<div class="fixrow"><div><b>' + CW.esc(f.name) + (CW.guide && CW.guide.optional(f.name) ? ' <span class="opt">Optional</span>' : '') + '</b><p>' + CW.esc(f.text) + '</p>' + (f.also && f.also.length ? '<p class="also">The same fix covers: ' + CW.esc(f.also.join(', ')) + '</p>' : '') + (CW.guide ? CW.guide.html(f.name, f.category) : '') + '</div>' + (time || tag ? '<div class="fix-side">' + time + tag + '</div>' : '') + '</div>';
     },
     async post(path, body) {
       let res;

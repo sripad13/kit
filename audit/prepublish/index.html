@@ -11,9 +11,10 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261225-1">
-<script src="/assets/cw/citewize.js?v=20261214-3"></script>
-<script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-1">
+<script src="/assets/cw/citewize.js?v=20261229-1"></script>
+<script src="/assets/cw/fix-guide.js?v=20261229-1"></script>
+<script src="/assets/cw/report-pdf.js?v=20261229-1" defer></script>
 <style>
 .work{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
 .work .sticky{position:sticky;top:88px}
@@ -80,7 +81,8 @@ function render(r) {
   $('summary').textContent = r.passed_count + ' of ' + r.checks_count + ' checks pass · ' + r.word_count + ' words';
   $('cats').innerHTML = r.categories.map(c => '<div class="meter tone-' + CW.tone(c.score) + '"><div class="meter-top"><b>' + CW.esc(c.label) + '</b><strong>' + c.score + '</strong></div><div class="bar"><i style="width:' + c.score + '%"></i></div></div>').join('');
   const checks = [...r.checks].sort((a, b) => (a.status === 'pass') - (b.status === 'pass'));
-  $('checks').innerHTML = checks.map(c => { const ok = c.status === 'pass'; return '<div class="check tone-' + (ok ? 'pass' : 'warn') + '"><span class="check-icon" aria-label="' + (ok ? 'Pass' : 'Review') + '">' + (ok ? '✓' : '!') + '</span><div><b>' + CW.esc(c.label) + '</b><p>' + CW.esc(c.detail) + '</p></div></div>'; }).join('');
+  CW.guide.start('', '');
+  $('checks').innerHTML = checks.map(c => { const ok = c.status === 'pass'; return '<div class="check tone-' + (ok ? 'pass' : 'warn') + '"><span class="check-icon" aria-label="' + (ok ? 'Pass' : 'Review') + '">' + (ok ? '✓' : '!') + '</span><div><b>' + CW.esc(c.label) + '</b><p>' + CW.esc(c.detail) + '</p>' + (ok ? '' : CW.guide.html(c.label)) + '</div></div>'; }).join('');
   $('schema').textContent = JSON.stringify(r.suggested_jsonld, null, 2);
   if (window.matchMedia('(max-width:980px)').matches) $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -103,7 +105,7 @@ $('download').addEventListener('click', () => {
     score: { value: r.score, verdict: r.score >= 85 ? 'Ready to publish' : r.score >= 65 ? 'A few changes first' : 'Needs work before it goes live', note: r.passed_count + ' of ' + r.checks_count + ' checks pass · ' + r.word_count + ' words' },
     sections: [
       { type: 'meters', title: 'Scores', items: r.categories.map(c => ({ label: c.label, score: c.score, note: c.passed + ' of ' + c.total + ' pass' })) },
-      { type: 'checks', title: 'Checks', sub: 'Needs work first', groups: [{ items: checks.map(c => ({ tone: c.status === 'pass' ? 'pass' : 'warn', title: c.label, text: c.detail })) }] },
+      { type: 'checks', title: 'Checks', sub: 'Needs work first', groups: [{ items: checks.map(c => ({ tone: c.status === 'pass' ? 'pass' : 'warn', title: c.label, text: c.detail + (c.status === 'pass' ? '' : ' ' + CW.guide.text(c.label)) })) }] },
       { type: 'code', title: 'NewsArticle JSON-LD', sub: 'Paste into the page head', text: JSON.stringify(r.suggested_jsonld, null, 2) },
       { type: 'notes', title: 'Limits', items: r.limitations || [] }
     ]

@@ -11,9 +11,10 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261225-1">
-<script src="/assets/cw/citewize.js?v=20261214-3"></script>
-<script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-1">
+<script src="/assets/cw/citewize.js?v=20261229-1"></script>
+<script src="/assets/cw/fix-guide.js?v=20261229-1"></script>
+<script src="/assets/cw/report-pdf.js?v=20261229-1" defer></script>
 <style>
 .cats2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
 @media (max-width:980px){.cats2{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -65,6 +66,7 @@
       </div>
       <div class="grid-4 stats" id="stats"></div>
       <div class="card"><div class="card-head"><h2>Across the site</h2></div><div class="cats2 meter-list" id="categories"></div></div>
+      <div class="card"><div class="card-head"><h2>What to fix across the site</h2><span class="sub" id="fixMeta"></span></div><div class="fixes" id="fixes"></div></div>
       <div class="card"><div class="card-head"><h2>Pages, weakest first</h2><span class="sub" id="pageMeta"></span></div>
         <div class="tablewrap"><table class="cw-table"><thead><tr><th>Page</th><th>Score</th><th>Issues</th><th class="hide-sm">Words</th><th class="hide-sm">HTTP</th></tr></thead><tbody id="pages"></tbody></table></div>
         <p class="muted small" style="margin:16px 0 0">Page scores cover content, structure, metadata, answers and citations. Crawler access and site files are checked once, on the homepage.</p></div>
@@ -88,6 +90,17 @@ function render(r) {
   $('stats').innerHTML = [['Pages scored', r.pages_crawled], ['Pages AI crawlers miss', r.crawler_coverage ? r.crawler_coverage.pages_blocked : '–'], ['Checks to review', r.warning_count], ['Skipped', (r.skipped_pages || []).length]]
     .map(([l, v]) => '<div class="tile"><span class="tile-label">' + l + '</span><span class="tile-value" style="font-size:clamp(34px,4vw,46px)">' + CW.esc(v) + '</span></div>').join('');
   $('categories').innerHTML = r.categories.map(c => '<div class="meter tone-' + CW.tone(c.score) + '"><div class="meter-top"><b>' + CW.esc(c.label) + '</b><strong>' + c.score + '</strong></div><div class="bar"><i style="width:' + c.score + '%"></i></div><small>' + c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% weight</small></div>').join('');
+  // The same check runs on every page, so count how many pages fail it and fix the widest problems first.
+  const tally = new Map();
+  (r.checks || []).filter(c => c.status !== 'pass' && c.category !== 'crawler').forEach(c => { const t = tally.get(c.label) || { name: c.label, category: c.category, n: 0 }; t.n++; tally.set(c.label, t); });
+  const issues = [...tally.values()].sort((a, b) => b.n - a.n).map(t => ({ ...t, text: t.category === 'files' ? 'A site-wide file is missing: robots.txt or the sitemap.' : 'Fails on ' + t.n + ' of ' + r.pages_crawled + ' pages. Open a page in the table below to see its details.', tag: t.category === 'files' ? 'Site' : t.n + (t.n === 1 ? ' page' : ' pages') }));
+  const shut = (r.crawler_summary || []).filter(c => c.status !== 'pass').map(c => c.name);
+  if (shut.length) issues.unshift({ name: 'Let blocked AI crawlers in', category: 'crawler', text: 'Blocked or failing: ' + shut.join(', ') + '.', tag: 'Site' });
+  CW.guide.start(r.url, r.platform);
+  r.issues = CW.guide.merge(issues);
+  $('fixMeta').textContent = r.issues.length ? r.issues.length + ' to fix, widest first' : '';
+  $('fixes').innerHTML = r.issues.length ? CW.guide.picker() + r.issues.map(CW.fixRow).join('') : '<div class="empty">Nothing failed. Check again after big changes.</div>';
+  CW.guide.refresh();
   const pages = [...r.pages].sort((a, b) => a.score - b.score);
   $('pageMeta').textContent = pages.length + ' pages · limit ' + r.page_limit;
   $('pages').innerHTML = pages.map(p => '<tr><td><a href="/audit/?url=' + encodeURIComponent(p.url) + '">' + CW.esc(p.title || p.url) + '</a><div class="muted">' + CW.esc(p.url) + '</div>' + (p.ai_blocked && p.ai_blocked.length ? '<div class="small" style="color:var(--warn)">Blocked for: ' + CW.esc(p.ai_blocked.join(', ')) + '</div>' : '') + '</td><td><span class="pscore" style="color:var(--' + CW.tone(p.score) + ')">' + CW.esc(p.score) + '</span></td><td>' + CW.esc(p.warning_count) + '</td><td class="hide-sm">' + CW.esc(p.word_count) + '</td><td class="mono hide-sm">' + CW.esc(p.status) + '</td></tr>').join('');
@@ -119,6 +132,7 @@ $('export').addEventListener('click', () => {
     tiles: [{ label: 'Pages scored', value: r.pages_crawled, max: false }, { label: 'AI crawlers miss', value: r.crawler_coverage ? r.crawler_coverage.pages_blocked : '–', max: false }, { label: 'Checks to review', value: r.warning_count, max: false }, { label: 'Skipped', value: sk.length, max: false }],
     sections: [
       { type: 'meters', title: 'Across the site', items: r.categories.map(c => ({ label: c.label, score: c.score, note: c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% weight' })) },
+      { type: 'fixes', title: 'What to fix across the site', sub: 'Widest first', items: (r.issues || []).map(f => ({ title: f.name, text: f.text, extra: CW.guide.text(f.name, f.category), tag: f.tag })), empty: 'Nothing failed.' },
       { type: 'table', title: 'Pages, weakest first', sub: pages.length + ' pages · limit ' + r.page_limit, columns: ['Page', 'Score', 'Issues', 'Words', 'HTTP'], widths: [.6, .1, .1, .1, .1], rows: pages.map(p => [{ text: p.title || p.url, sub: p.url, bold: true }, { text: String(p.score), tone: CW.pdf.toneOf(p.score), bold: true }, String(p.warning_count), String(p.word_count), String(p.status)]) },
       (r.crawler_summary || []).length && { type: 'chips', title: 'AI crawlers', sub: 'Checked on the homepage', items: r.crawler_summary.map(c => ({ label: c.name, tone: c.status === 'pass' ? 'pass' : 'fail' })) },
       { type: 'notes', title: 'Skipped and limits', items: (sk.length ? sk.map(x => x.url + ': ' + x.reason) : ['No pages were skipped.']).concat(r.limitations || []) }

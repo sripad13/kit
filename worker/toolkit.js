@@ -308,3 +308,15 @@ export function buildListingKit(page, name = "", category = "software", country 
     limitations
   };
 }
+
+// The site's platform, from markup only that platform writes. Blank when unsure: the user can pick it on the report.
+export function detectPlatform(html) {
+  const s = String(html ?? "");
+  const generator = (s.match(/<meta\b[^>]*name\s*=\s*["']generator["'][^>]*>/gi) || []).join(" ");
+  if (/wix\.com/i.test(generator) || /static\.parastorage\.com/i.test(s)) return "wix";
+  if (/SQUARESPACE_CONTEXT|assets\.squarespace\.com/i.test(s)) return "squarespace";
+  if (/webflow/i.test(generator) || /\bdata-wf-(?:site|page)\s*=/i.test(s)) return "webflow";
+  if (/["'(=][^"'\s]*\/cdn\/shop\/|cdn\.shopify\.com\/s\/files|Shopify\.theme\b/i.test(s)) return "shopify";
+  if (/wordpress/i.test(generator) || /["'(=][^"'\s]*\/wp-(?:content|includes)\//i.test(s)) return "wordpress";
+  return "";
+}

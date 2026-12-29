@@ -11,9 +11,10 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261225-1">
-<script src="/assets/cw/citewize.js?v=20261214-3"></script>
-<script src="/assets/cw/report-pdf.js?v=20261214-3" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-1">
+<script src="/assets/cw/citewize.js?v=20261229-1"></script>
+<script src="/assets/cw/fix-guide.js?v=20261229-1"></script>
+<script src="/assets/cw/report-pdf.js?v=20261229-1" defer></script>
 <style>
 .facts{display:grid;gap:0}
 .facts div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14.5px}
@@ -95,16 +96,6 @@
 const $ = id => document.getElementById(id);
 const LOCAL = 'cw-ai-history-v1';
 let current = null, currentUrl = '';
-const ADVICE = {
-  aeo: 'Use question headings readers actually ask, answer each in two or three sentences, and add FAQ markup only where the page really is a FAQ.',
-  geo: 'Name the author and publisher, show publish and update dates, link primary sources and link to your About or editorial standards page.',
-  crawler: 'Check the matching User-agent group in robots.txt. If you want this crawler to read the page, allow it and run the check again.',
-  html: 'Serve the main text and headings in the first HTML response so they do not depend on JavaScript.',
-  structured: 'Add JSON-LD that matches the page, such as Article, NewsArticle, Organization or BreadcrumbList.',
-  files: 'Publish robots.txt and an XML sitemap. An llms.txt guide to the site is optional but helps.',
-  metadata: 'Give the page a unique title, a meta description and a canonical URL.',
-  trust: 'Serve over HTTPS, remove unintended noindex tags and give informative images alt text.'
-};
 const localHistory = () => { try { return JSON.parse(CW.store.get(LOCAL, '[]')); } catch { return []; } };
 function saveLocal(r) { const all = localHistory(); all.unshift({ url: r.url, score: r.score, audited_at: r.audited_at }); CW.store.set(LOCAL, JSON.stringify(all.slice(0, 40))); }
 async function loadHistory(url) {
@@ -129,12 +120,15 @@ function render(r) {
   $('checkCount').textContent = r.checks_count + ' checks · ' + r.categories.length + ' categories';
   $('categories').innerHTML = r.categories.map(c => '<div class="meter tone-' + CW.tone(c.score) + '"><div class="meter-top"><b>' + CW.esc(c.label) + '</b><strong>' + c.score + '</strong></div><div class="bar"><i style="width:' + c.score + '%"></i></div><small>' + c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% of the score</small></div>').join('');
   const order = { crawler: 1, html: 2, structured: 3, files: 4, metadata: 5, geo: 6, aeo: 7, trust: 8 };
-  const TITLES = { crawler: 'Let blocked AI crawlers in', html: 'Put the content in the HTML', structured: 'Add JSON-LD that matches the page', files: 'Publish robots.txt and a sitemap', metadata: 'Complete the page metadata', geo: 'Make the page easy to cite', aeo: 'Answer questions directly', trust: 'Fix trust and accessibility basics' };
-  const groups = {};
-  r.checks.filter(c => c.status !== 'pass').forEach(c => (groups[c.category] = groups[c.category] || []).push(c.label));
-  const recs = Object.keys(groups).sort((a, b) => (order[a] || 9) - (order[b] || 9));
-  r.recs = recs.map(cat => ({ title: TITLES[cat] || cat, text: ADVICE[cat] || '', extra: 'Failing: ' + groups[cat].join(', '), tag: groups[cat].length + (groups[cat].length === 1 ? ' check' : ' checks') }));
-  $('recommendations').innerHTML = recs.length ? recs.map(cat => '<div class="fixrow"><div><b>' + CW.esc(TITLES[cat] || cat) + '</b><p>' + CW.esc(ADVICE[cat] || '') + '</p><p class="small"><strong>Failing:</strong> ' + CW.esc(groups[cat].join(', ')) + '</p></div><span class="tag">' + groups[cat].length + ' ' + (groups[cat].length === 1 ? 'check' : 'checks') + '</span></div>').join('') : '<div class="empty">Nothing failed. Check again after big changes.</div>';
+  const short = Object.fromEntries(r.categories.map(c => [c.id, c.label]));
+  const failed = r.checks.filter(c => c.status !== 'pass' && c.category !== 'crawler').map(c => ({ name: c.label, text: c.detail, category: c.category, tag: short[c.category] || c.category }));
+  const shut = crawlers.filter(c => c.status !== 'pass').map(c => c.name);
+  if (shut.length) failed.push({ name: 'Let blocked AI crawlers in', text: 'Blocked or failing: ' + shut.join(', ') + '.', category: 'crawler', tag: shut.length + (shut.length === 1 ? ' crawler' : ' crawlers') });
+  CW.guide.start(r.url, r.platform);
+  const recs = CW.guide.merge(failed.sort((x, y) => (order[x.category] || 9) - (order[y.category] || 9)));
+  r.recs = recs;
+  $('recommendations').innerHTML = recs.length ? CW.guide.picker() + recs.map(CW.fixRow).join('') : '<div class="empty">Nothing failed. Check again after big changes.</div>';
+  CW.guide.refresh();
   $('crawlerSummary').textContent = ok + ' of ' + crawlers.length + ' can read this page';
   $('crawlerRows').innerHTML = crawlers.map(c => '<tr><td><b>' + CW.esc(c.name) + '</b></td><td>' + (!c.robots_allowed ? 'Blocked' : CW.esc(c.robots_rule)) + '</td><td class="mono hide-sm">' + CW.esc(c.http_status ?? '–') + '</td><td><span class="pill tone-' + (c.status === 'pass' ? 'pass' : 'fail') + '">' + (c.status === 'pass' ? 'Can read' : 'Blocked') + '</span></td></tr>').join('');
   const cats = [...new Set(r.checks.map(c => c.category))];
@@ -175,7 +169,7 @@ $('exportBtn').addEventListener('click', () => {
     tiles: [{ label: 'Checks passed', value: r.passed_count, suffix: '/' + r.checks_count, max: false }, { label: 'Crawlers allowed', value: ok, suffix: '/' + crawlers.length, max: false }, { label: 'Words in HTML', value: Number(r.word_count || 0).toLocaleString() }, { label: 'Response time', value: r.response_time_ms, suffix: 'ms', max: false }],
     sections: [
       { type: 'meters', title: 'Category scores', sub: r.checks_count + ' checks · ' + r.categories.length + ' categories', items: r.categories.map(c => ({ label: c.label, score: c.score, note: c.passed + ' of ' + c.total + ' pass · ' + c.weight + '% of the score' })) },
-      { type: 'fixes', title: 'Fix these first', sub: 'From failed checks', items: r.recs || [], empty: 'Nothing failed.' },
+      { type: 'fixes', title: 'Fix these first', sub: 'From failed checks', items: (r.recs || []).map(f => ({ title: f.name, text: f.text, extra: CW.guide.text(f.name, f.category), tag: f.tag })), empty: 'Nothing failed.' },
       { type: 'table', title: 'AI crawlers', sub: ok + ' of ' + crawlers.length + ' can read this page', columns: ['Crawler', 'robots.txt', 'HTTP', 'Result'], widths: [.3, .38, .12, .2], rows: crawlers.map(c => [{ text: c.name, bold: true }, c.robots_allowed ? c.robots_rule : 'Blocked', String(c.http_status ?? '-'), { text: c.status === 'pass' ? 'Can read' : 'Blocked', tone: c.status === 'pass' ? 'pass' : 'fail', bold: true }]) },
       { type: 'checks', title: 'Every other check', sub: 'Crawlers are listed above', groups: [...new Set(r.checks.map(c => c.category))].filter(cat => cat !== 'crawler').map(cat => ({ title: labels[cat] || cat, items: r.checks.filter(c => c.category === cat).map(c => ({ ok: c.status === 'pass', title: c.label, text: c.detail })) })) },
       { type: 'facts', title: 'Page', items: [['Site', r.hostname], ['Title', r.title || 'No title found'], ['Words', Number(r.word_count || 0).toLocaleString()], ['Schema', schema], ['robots.txt', r.robots?.available ? 'Found' : 'Missing'], ['Sitemap', r.files?.sitemap_available ? 'Found' : 'Missing'], ['llms.txt', r.files?.llms_available ? 'Found' : 'Missing']] },

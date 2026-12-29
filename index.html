@@ -12,9 +12,10 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261225-1">
-<script src="/assets/cw/citewize.js?v=20261217-1"></script>
-<script src="/assets/cw/report-pdf.js?v=20261217-1" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-1">
+<script src="/assets/cw/citewize.js?v=20261229-1"></script>
+<script src="/assets/cw/fix-guide.js?v=20261229-1"></script>
+<script src="/assets/cw/report-pdf.js?v=20261229-1" defer></script>
 <style>
 /* Tools: one ruled list, a number, a name, a line, and a tag */
 .tool-list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
@@ -335,13 +336,16 @@ function render(r) {
 
   const fixes = [];
   (r.page?.priorityFixes || []).forEach(f => fixes.push({ w: f.priority === 'high' ? 3 : f.priority === 'medium' ? 2 : f.priority === 'normal' ? 1.5 : 1, name: f.name, text: f.detail, tag: 'Page check', href: AREAS[0].href(r.url), minutes: f.minutes }));
-  (r.agent?.fixes || []).forEach(f => fixes.push({ w: f.impact >= 4 ? 2.6 : 1.8, name: f.name, text: f.fix, tag: 'Agents', href: AREAS[3].href(r.url), minutes: f.minutes }));
+  (r.agent?.fixes || []).forEach(f => fixes.push({ w: 1.7, name: f.name, text: f.fix, tag: 'Agents', href: AREAS[3].href(r.url), minutes: f.minutes }));
   (r.ai?.checks || []).filter(c => c.status !== 'pass' && c.category !== 'crawler').forEach(c => fixes.push({ w: ['html', 'files', 'structured'].includes(c.category) ? 2.4 : 1.6, name: c.label, text: c.detail, tag: 'AI search', href: AREAS[2].href(r.url) }));
-  const seen = new Set();
-  const top = fixes.sort((a, b) => b.w - a.w).filter(f => { const k = f.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
-  r.top = top; r.fixTotal = fixes.length;
-  $('fixCount').textContent = fixes.length ? 'Top ' + top.length + ' of ' + fixes.length + ' issues' : '';
-  $('fixes').innerHTML = top.length ? top.map(f => CW.fixRow(f)).join('') : '<div class="empty">' + (r.page || r.agent || r.ai ? 'Nothing failed. Keep checking after big changes.' : 'No results to rank.') + '</div>';
+  const blocked = (r.ai?.crawlers || []).filter(c => c.status !== 'pass').map(c => c.name);
+  if (blocked.length) fixes.push({ w: 2.5, name: 'AI crawlers cannot read this page', category: 'crawler', text: 'Blocked or failing: ' + blocked.join(', ') + '.', tag: 'AI search', href: AREAS[2].href(r.url) });
+  CW.guide.start(r.url, r.page?.platform || r.ai?.platform || r.agent?.platform);
+  const ranked = CW.guide.merge(fixes.map(f => CW.guide.optional(f.name) ? { ...f, w: 0 } : f).sort((a, b) => b.w - a.w)), top = ranked.slice(0, 8), rest = ranked.slice(8);
+  r.top = top; r.fixAll = ranked;
+  $('fixCount').textContent = ranked.length ? ranked.length + (ranked.length === 1 ? ' thing' : ' things') + ' to fix, most important first' : '';
+  $('fixes').innerHTML = top.length ? CW.guide.picker() + top.map(f => CW.fixRow(f)).join('') + (rest.length ? '<details class="more-fixes"><summary>Show the other ' + rest.length + '</summary>' + rest.map(f => CW.fixRow(f)).join('') + '</details>' : '') : '<div class="empty">' + (r.page || r.agent || r.ai ? 'Nothing failed. Keep checking after big changes.' : 'No results to rank.') + '</div>';
+  CW.guide.refresh();
 
   const crawlers = r.ai?.crawlers || [];
   const allowed = crawlers.filter(c => c.status === 'pass').length;
@@ -400,7 +404,7 @@ $('export').addEventListener('click', () => {
     score: { value: o ?? '–', verdict: verdict(o), note: 'The average of the four scores below.' },
     tiles: [tileOf('Search', r.page?.scores?.seo, 'Titles, indexing, structure'), tileOf('Answers', r.page?.scores?.aeo, 'Questions, direct answers'), tileOf('Citations', citations(r), 'Author, dates, sources'), tileOf('Agents', r.agent?.score, r.agent ? 'Grade ' + r.agent.grade + ' · ' + r.agent.grade_label : 'Not available')],
     sections: [
-      { type: 'fixes', title: 'Fix these first', sub: r.fixTotal ? 'Top ' + (r.top || []).length + ' of ' + r.fixTotal + ' issues' : '', items: (r.top || []).map(f => ({ title: f.name, text: f.text, tag: f.tag })), empty: 'Nothing failed.' },
+      { type: 'fixes', title: 'Fix these first', sub: (r.fixAll || []).length + ' in all, most important first', items: (r.fixAll || []).map(f => ({ title: f.name, text: f.text, extra: CW.guide.text(f.name, f.category), tag: f.tag })), empty: 'Nothing failed.' },
       crawlers.length && { type: 'chips', title: 'AI crawlers', sub: crawlers.filter(c => c.status === 'pass').length + ' of ' + crawlers.length + ' can read this page', items: crawlers.map(c => ({ label: c.name, tone: c.status === 'pass' ? 'pass' : 'fail' })) },
       r.ai && { type: 'facts', title: 'Site files', items: [['robots.txt', r.ai.robots?.available ? 'Found' : 'Missing'], ['Sitemap', r.ai.files?.sitemap_available ? 'Found' : 'Missing'], ['llms.txt', r.ai.files?.llms_available ? 'Found' : 'Missing']] },
       Object.keys(r.errors).length && { type: 'notes', title: 'Checks that did not finish', items: Object.values(r.errors) },
