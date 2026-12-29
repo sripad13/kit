@@ -8,15 +8,16 @@ import { detectPlatform } from "../worker/toolkit.js";
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const window = { CW: { esc: v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";") } };
 new Function("window", "document", read("../assets/cw/fix-guide.js"))(window, undefined);
-const guide = window.CW.guide, worker = read("../worker/kit-worker.js");
+const guide = window.CW.guide, worker = read("../worker/kit-worker.js"), experience = read("../worker/experience.js");
 
 test("every check name in the Worker has a fix", () => {
   const names = [
+    ...[...experience.matchAll(/, name: "([^"]+)", detail/g)].map(m => m[1]),
     ...[...worker.matchAll(/\{ok:.*?,name:"([^"]+)"/g)].map(m => m[1]),
     ...[...worker.matchAll(/\badd\("[a-z]+","([^"]+)",/g)].map(m => m[1]),
     ...[...worker.matchAll(/\badd\("[a-z]+", "[a-z0-9-]+", "([^"]+)",/g)].map(m => m[1])
   ];
-  assert.ok(names.length > 110, "found only " + names.length + " checks; the patterns no longer match the Worker");
+  assert.ok(names.length > 126, "found only " + names.length + " checks; the patterns no longer match the Worker");
   assert.deepEqual([...new Set(names.filter(n => !guide.topicOf(n)))], []);
 });
 

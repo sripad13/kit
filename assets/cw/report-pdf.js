@@ -149,10 +149,11 @@
 
     // ---- Tiles ----
     if (spec.tiles && spec.tiles.length) {
-      const n = spec.tiles.length, gap = 10, tw = (CW_ - gap * (n - 1)) / n, th = 78;
+      const n = spec.tiles.length > 4 ? 3 : spec.tiles.length, gap = 10, tw = (CW_ - gap * (n - 1)) / n, th = 78;
       ensure(th + 16);
       spec.tiles.forEach((t, i) => {
-        const x = M + i * (tw + gap), pct = typeof t.bar === 'number' ? t.bar : (typeof t.value === 'number' && t.max !== false ? t.value : null), tone = pct == null ? null : toneOf(pct);
+        if (i && i % n === 0) { y += th + gap; ensure(th + 16); }
+        const x = M + (i % n) * (tw + gap), pct = typeof t.bar === 'number' ? t.bar : (typeof t.value === 'number' && t.max !== false ? t.value : null), tone = pct == null ? null : toneOf(pct);
         fill(C.white); stroke(C.line); doc.setLineWidth(0.8); doc.roundedRect(x, y, tw, th, 10, 10, 'FD');
         font('Mono', 7.5); color(C.muted); T(clean(t.label).toUpperCase(), x + 12, y + 18);
         font('Display', 22); color(C.ink); const v = clean(t.value ?? '–'); T(v, x + 12, y + 44);

@@ -285,3 +285,4 @@ details.more-fixes>summary{cursor:pointer;font-weight:600;min-height:44px;displa
 .fix-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .fixrow .opt{font:600 11.5px/1 var(--mono);color:var(--muted);margin-left:6px}
 @media (max-width:640px){.fix-side{grid-column:2;flex-direction:row;align-items:center}}
+@media (min-width:981px){.grid-4.six{grid-template-columns:repeat(3,minmax(0,1fr))}}

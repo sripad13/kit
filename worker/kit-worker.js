@@ -1,4 +1,5 @@
 import { handleWorkspace, runScheduledChecks, currentUser, ensureWorkspaceSchema } from "./workspace.js";
+import { aioChecks, sxoChecks, aioScore } from "./experience.js";
 import { FEATURE_TIERS, premiumSwitchOn, gateDecision, effectivePlan } from "./plans.js";
 import { extractPage, suggestTitle, suggestMeta, siteName, buildLlmsTxt, buildSitemapXml, robotsSuggestion, missingPages , buildListingKit, extractBusiness, detectPlatform, LISTING_KINDS, LISTING_COUNTRIES } from "./toolkit.js";
 // Citewize API: SEO, AEO, GEO and agent-readiness audits for seo.falsewinger.com.
@@ -359,9 +360,10 @@ function fixVerdict(fixes){
 }
 async function auditSeoPublicUrl(raw) {
   const safe=isSafePublicTarget(raw);if(safe.error)return {error:safe.error};
-  let target,response;
+  let target,response;const started=Date.now();
   try{({response,url:target}=await fetchFollow(safe.url,{"User-Agent":"Citewize-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},12000));}
   catch(error){return {error:error.message||"The page could not be fetched."};}
+  const responseMs=Date.now()-started;
   if(!response?.ok)return {error:"The website returned HTTP "+(response?.status||"unknown")+"."};
   const type=response.headers.get("content-type")||"";
   if(!/text\/html|application\/xhtml\+xml/i.test(type))return {error:"The URL did not return an HTML page."};
@@ -537,11 +539,13 @@ async function auditSeoPublicUrl(raw) {
       {ok:!!llmsText.trim(),name:"llms.txt content",detail:llmsText.trim()?"llms.txt contains "+llmsText.trim().length+" characters.":"No readable llms.txt content found.",tier:"fluff"}
     ]
   };
+  checks.aio=aioChecks({html,robotsMeta:meta("robots")+","+meta("googlebot"),robotsHeader:response.headers.get("x-robots-tag")||"",googlebotAllowed:robotsPolicy.allowed,googlebotRule:robotsPolicy.rule,wordCount});
+  checks.sxo=sxoChecks({html,title,h1:h1Text,images,responseMs,wordCount});
   const score=items=>Math.round(items.filter(x=>x.ok).length/Math.max(1,items.length)*100);
-  const categoryScores=Object.fromEntries(Object.entries(checks).map(([key,items])=>[key,score(items)]));
+  const categoryScores=Object.fromEntries(Object.entries(checks).map(([key,items])=>[key,key==="aio"?aioScore(items):score(items)]));
   const priorityFixes=Object.entries(checks).flatMap(([category,items])=>items.filter(item=>!item.ok).map(item=>{const tier=item.tier||CATEGORY_TIER[category]||"compounding";return {category,name:item.name,detail:item.detail,tier,priority:TIER_PRIORITY[tier],minutes:fixMinutes(category)};})).sort((a,b)=>TIER_ORDER[a.tier]-TIER_ORDER[b.tier]);
   const verdict=fixVerdict(priorityFixes);
-  return {url:target.href,platform:detectPlatform(html),status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo)},categoryScores,verdict,priorityFixes,checks};
+  return {url:target.href,platform:detectPlatform(html),status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo),aio:aioScore(checks.aio),sxo:score(checks.sxo)},categoryScores,verdict,priorityFixes,checks};
 }
 
 
@@ -551,7 +555,7 @@ async function auditSeoPublicUrl(raw) {
 // each scored by the share of its checks that pass, graded A+ 95+, A 86+, B 70+, C 48+, D 28+, F below.
 // ---------------------------------------------------------------------------
 // Rough time to fix, in minutes, by kind of fix. An estimate for planning, not a promise.
-const FIX_MINUTES = { technical: 20, structured: 30, seo: 15, images: 15, links: 20, trust: 60, content: 45, aeo: 30, geo: 30, discovery: 30 };
+const FIX_MINUTES = { technical: 20, structured: 30, seo: 15, images: 15, links: 20, trust: 60, content: 45, aeo: 30, geo: 30, aio: 20, sxo: 30, discovery: 30 };
 const AGENT_FIX_MINUTES = { discovery: 30, access: 45, usability: 120, payments: 240 };
 export function fixMinutes(category) { return FIX_MINUTES[category] ?? 30; }
 const AGENT_LAYERS = {

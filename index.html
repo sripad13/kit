@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Citewize · Check how your site gets found and quoted</title>
-<meta name="description" content="Paste one address. Citewize scores search, AI answers, citations and agents, then ranks the fixes. Free for any single page.">
+<meta name="description" content="Paste one address. Citewize scores search, AI answers, visitor experience and agents, then ranks the fixes. Free for any single page.">
 <meta name="theme-color" content="#FF4B1F">
 <meta property="og:title" content="Citewize · Check how well your site gets found and quoted">
-<meta property="og:description" content="One address, four scores and the fixes ranked. Free for any single page.">
+<meta property="og:description" content="One address, six scores and the fixes ranked. Free for any single page.">
 <meta property="og:type" content="website">
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-1">
-<script src="/assets/cw/citewize.js?v=20261229-1"></script>
-<script src="/assets/cw/fix-guide.js?v=20261229-1"></script>
-<script src="/assets/cw/report-pdf.js?v=20261229-1" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-2">
+<script src="/assets/cw/citewize.js?v=20261229-2"></script>
+<script src="/assets/cw/fix-guide.js?v=20261229-2"></script>
+<script src="/assets/cw/report-pdf.js?v=20261229-2" defer></script>
 <style>
 /* Tools: one ruled list, a number, a name, a line, and a tag */
 .tool-list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
@@ -122,7 +122,7 @@
     <div class="hero-veil" aria-hidden="true"></div>
     <div class="cw-wrap hero-inner" data-enter>
       <h1 class="cw-title" id="heroTitle">Know how your site shows up in search and AI.</h1>
-      <p class="cw-lede">Paste a site. Citewize scores search, AI answers, citations and agents, then ranks the fixes.</p>
+      <p class="cw-lede">Paste a site. Citewize scores search, AI answers, AI Overviews, visitor experience and agents, then ranks the fixes.</p>
       <form class="cw-form" id="form" novalidate>
         <label class="sr-only" for="url">Your website or a competitor</label>
         <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="Enter your website or a competitor" required>
@@ -151,7 +151,7 @@
           <button class="btn btn-sm" id="export" type="button" disabled>Download PDF</button>
         </div>
       </div>
-      <div class="grid-4" id="tiles"></div>
+      <div class="grid-4 six" id="tiles"></div>
       <div class="split">
         <div class="card">
           <div class="card-head"><h2>Fix these first</h2><span class="sub" id="fixCount"></span></div>
@@ -169,7 +169,7 @@
   <section class="cw-section" id="sitesSection" hidden aria-labelledby="sitesTitle">
     <div class="cw-wrap">
       <div class="cw-sectionhead"><div><h2 class="cw-h2" id="sitesTitle">Your sites</h2><p>Every check you run is kept in this browser, so you can see scores move.</p></div><button class="btn btn-sm" id="clearSites" type="button">Clear list</button></div>
-      <div class="card"><div class="tablewrap"><table class="cw-table sites"><thead><tr><th>Site</th><th>Checked</th><th>Overall</th><th>Search</th><th>Answers</th><th>Citations</th><th>Agents</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="sites"></tbody></table></div></div>
+      <div class="card"><div class="tablewrap"><table class="cw-table sites"><thead><tr><th>Site</th><th>Checked</th><th>Overall</th><th>Search</th><th>Answers</th><th>Citations</th><th>AI Overviews</th><th>Experience</th><th>Agents</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="sites"></tbody></table></div></div>
     </div>
   </section>
 
@@ -178,7 +178,7 @@
       <div class="cw-sectionhead"><div><h2 class="cw-h2" id="compareTitle">Guessing or knowing</h2><p>Most teams only learn a page is invisible after the traffic has gone.</p></div></div>
       <div class="ba">
         <div class="card ba-col"><span class="cw-eyebrow">Without Citewize</span><p>Titles and answers written by hunch. A stray robots.txt rule blocks AI crawlers. A competitor pulls ahead and nobody notices.</p></div>
-        <div class="card ba-col on"><span class="cw-eyebrow">With Citewize</span><p>Scores for search, answers, citations and agents on every page. The fixes that matter, ranked. Competitors watched daily, with an alert when a score drops.</p></div>
+        <div class="card ba-col on"><span class="cw-eyebrow">With Citewize</span><p>Six scores on every page, from search and AI answers to what visitors experience. The fixes that matter, ranked. Competitors watched daily, with an alert when a score drops.</p></div>
       </div>
     </div>
   </section>
@@ -196,7 +196,7 @@
       </div>
       <div class="facts">
         <div><b>17</b><span>AI crawlers tested</span></div>
-        <div><b>4</b><span>scores for every page</span></div>
+        <div><b>6</b><span>scores for every page</span></div>
         <div><b>5</b><span>points that trigger an alert</span></div>
       </div>
     </div>
@@ -283,6 +283,8 @@ const AREAS = [
   { id: 'seo', label: 'Search', href: u => '/optimize/?url=' + encodeURIComponent(u), note: 'Titles, indexing, structure' },
   { id: 'aeo', label: 'Answers', href: u => '/optimize/?url=' + encodeURIComponent(u) + '#cat-ai', note: 'Questions and direct answers' },
   { id: 'geo', label: 'Citations', href: u => '/audit/?url=' + encodeURIComponent(u), note: 'Author, dates, sources, names' },
+  { id: 'aio', label: 'AI Overviews', href: u => '/optimize/?url=' + encodeURIComponent(u) + '#cat-aio', note: 'AIO: may Google quote it' },
+  { id: 'sxo', label: 'Experience', href: u => '/optimize/?url=' + encodeURIComponent(u) + '#cat-sxo', note: 'SXO: what visitors meet' },
   { id: 'agents', label: 'Agents', href: u => '/agents/?url=' + encodeURIComponent(u), note: 'Find, read, act and pay' }
 ];
 let current = null;
@@ -318,7 +320,7 @@ function renderTiles(r) {
 // Citations comes from the AI search check's GEO category: author and publisher schema, dates, sources and transparency links.
 const citations = r => r.ai?.categories?.find(c => c.id === 'geo')?.score ?? r.page?.scores?.geo;
 function overallOf(r) {
-  const vals = [r.page?.scores?.seo, r.page?.scores?.aeo, citations(r), r.agent?.score].filter(v => typeof v === 'number');
+  const vals = [r.page?.scores?.seo, r.page?.scores?.aeo, citations(r), r.page?.scores?.aio, r.page?.scores?.sxo, r.agent?.score].filter(v => typeof v === 'number');
   return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
 }
 function render(r) {
@@ -336,7 +338,7 @@ function render(r) {
 
   const fixes = [];
   (r.page?.priorityFixes || []).forEach(f => fixes.push({ w: f.priority === 'high' ? 3 : f.priority === 'medium' ? 2 : f.priority === 'normal' ? 1.5 : 1, name: f.name, text: f.detail, tag: 'Page check', href: AREAS[0].href(r.url), minutes: f.minutes }));
-  (r.agent?.fixes || []).forEach(f => fixes.push({ w: 1.7, name: f.name, text: f.fix, tag: 'Agents', href: AREAS[3].href(r.url), minutes: f.minutes }));
+  (r.agent?.fixes || []).forEach(f => fixes.push({ w: 1.7, name: f.name, text: f.fix, tag: 'Agents', href: AREAS.at(-1).href(r.url), minutes: f.minutes }));
   (r.ai?.checks || []).filter(c => c.status !== 'pass' && c.category !== 'crawler').forEach(c => fixes.push({ w: ['html', 'files', 'structured'].includes(c.category) ? 2.4 : 1.6, name: c.label, text: c.detail, tag: 'AI search', href: AREAS[2].href(r.url) }));
   const blocked = (r.ai?.crawlers || []).filter(c => c.status !== 'pass').map(c => c.name);
   if (blocked.length) fixes.push({ w: 2.5, name: 'AI crawlers cannot read this page', category: 'crawler', text: 'Blocked or failing: ' + blocked.join(', ') + '.', tag: 'AI search', href: AREAS[2].href(r.url) });
@@ -357,7 +359,7 @@ function renderSites() {
   const all = sites();
   $('sitesSection').hidden = !all.length;
   const cell = v => typeof v === 'number' ? '<span class="num" style="color:var(--' + CW.tone(v) + ')">' + v + '</span>' : '<span class="muted">–</span>';
-  $('sites').innerHTML = all.slice(0, 12).map((s, i) => '<tr><td>' + CW.esc(CW.host(s.url)) + '<div class="muted">' + CW.esc(s.url) + '</div></td><td class="small">' + CW.esc(new Date(s.at).toLocaleDateString()) + '</td><td data-l="Overall">' + cell(s.overall) + '</td><td data-l="Search">' + cell(s.seo) + '</td><td data-l="Answers">' + cell(s.aeo) + '</td><td data-l="Citations">' + cell(s.geo) + '</td><td data-l="Agents">' + cell(s.agents) + '</td><td><button class="btn btn-sm" type="button" data-site="' + i + '">Check again</button></td></tr>').join('');
+  $('sites').innerHTML = all.slice(0, 12).map((s, i) => '<tr><td>' + CW.esc(CW.host(s.url)) + '<div class="muted">' + CW.esc(s.url) + '</div></td><td class="small">' + CW.esc(new Date(s.at).toLocaleDateString()) + '</td><td data-l="Overall">' + cell(s.overall) + '</td><td data-l="Search">' + cell(s.seo) + '</td><td data-l="Answers">' + cell(s.aeo) + '</td><td data-l="Citations">' + cell(s.geo) + '</td><td data-l="AI Overviews">' + cell(s.aio) + '</td><td data-l="Experience">' + cell(s.sxo) + '</td><td data-l="Agents">' + cell(s.agents) + '</td><td><button class="btn btn-sm" type="button" data-site="' + i + '">Check again</button></td></tr>').join('');
   document.querySelectorAll('[data-site]').forEach(b => b.onclick = () => { const s = all[Number(b.dataset.site)]; $('url').value = s.url; run(s.url); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 }
 async function run(raw) {
@@ -387,7 +389,7 @@ async function run(raw) {
   else if (failed.length) CW.status('#status', 'Done, but one check did not finish: ' + failed[0]);
   else CW.status('#status', '');
   if (failed.length < 3) {
-    saveSite({ url, at: r.at, overall: overallOf(r), seo: r.page?.scores?.seo, aeo: r.page?.scores?.aeo, geo: citations(r), agents: r.agent?.score });
+    saveSite({ url, at: r.at, overall: overallOf(r), seo: r.page?.scores?.seo, aeo: r.page?.scores?.aeo, geo: citations(r), aio: r.page?.scores?.aio, sxo: r.page?.scores?.sxo, agents: r.agent?.score });
     renderSites();
     try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
   }
@@ -400,9 +402,9 @@ $('export').addEventListener('click', () => {
   const r = current, o = overallOf(r), crawlers = r.ai?.crawlers || [];
   const tileOf = (label, v, note) => ({ label, value: typeof v === 'number' ? v : '–', suffix: typeof v === 'number' ? '/100' : '', note });
   CW.pdf.download({
-    kind: 'Overview report', title: 'Search, answers, citations and agents', subject: r.url, date: r.at,
-    score: { value: o ?? '–', verdict: verdict(o), note: 'The average of the four scores below.' },
-    tiles: [tileOf('Search', r.page?.scores?.seo, 'Titles, indexing, structure'), tileOf('Answers', r.page?.scores?.aeo, 'Questions, direct answers'), tileOf('Citations', citations(r), 'Author, dates, sources'), tileOf('Agents', r.agent?.score, r.agent ? 'Grade ' + r.agent.grade + ' · ' + r.agent.grade_label : 'Not available')],
+    kind: 'Overview report', title: 'Search, AI and visitor experience', subject: r.url, date: r.at,
+    score: { value: o ?? '–', verdict: verdict(o), note: 'The average of the scores below.' },
+    tiles: [tileOf('Search', r.page?.scores?.seo, 'Titles, indexing, structure'), tileOf('Answers', r.page?.scores?.aeo, 'Questions, direct answers'), tileOf('Citations', citations(r), 'Author, dates, sources'), tileOf('AI Overviews', r.page?.scores?.aio, 'May Google quote it'), tileOf('Experience', r.page?.scores?.sxo, 'After the click'), tileOf('Agents', r.agent?.score, r.agent ? 'Grade ' + r.agent.grade + ' · ' + r.agent.grade_label : 'Not available')],
     sections: [
       { type: 'fixes', title: 'Fix these first', sub: (r.fixAll || []).length + ' in all, most important first', items: (r.fixAll || []).map(f => ({ title: f.name, text: f.text, extra: CW.guide.text(f.name, f.category), tag: f.tag })), empty: 'Nothing failed.' },
       crawlers.length && { type: 'chips', title: 'AI crawlers', sub: crawlers.filter(c => c.status === 'pass').length + ' of ' + crawlers.length + ' can read this page', items: crawlers.map(c => ({ label: c.name, tone: c.status === 'pass' ? 'pass' : 'fail' })) },
