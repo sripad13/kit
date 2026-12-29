@@ -6,7 +6,7 @@ import { decodeText } from "./toolkit.js";
 
 const count = text => (String(text).match(/\S+/g) || []).length;
 const keywords = text => new Set(String(text).toLowerCase().match(/\p{L}{4,}/gu) || []);
-const CTA = /\b(buy|shop|order|book|reserve|subscribe|sign ?up|register|join|donate|apply|download|try|start|get started|get (?:a |your )?(?:quote|demo|started)|request|contact|call|enquire|inquire|add to (?:cart|bag)|schedule|visit us|directions|whatsapp)\b/i;
+const CTA = /\b(buy|shop|order|book|reserve|subscribe|sign ?up|register|join|donate|apply|download|try|start|get started|get (?:a |your )?(?:quote|demo|started)|request|contact|call|enquire|inquire|add to (?:cart|bag)|schedule|check|visit us|directions|whatsapp)\b/i;
 
 export function aioChecks({ html, robotsMeta = "", robotsHeader = "", googlebotAllowed = true, googlebotRule = "", wordCount = 0 }) {
   // One rule per comma. A rule addressed to another crawler ("bingbot: noindex") does not count here.

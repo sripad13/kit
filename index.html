@@ -6,16 +6,25 @@
 <title>Citewize · Check how your site gets found and quoted</title>
 <meta name="description" content="Paste one address. Citewize scores search, AI answers, visitor experience and agents, then ranks the fixes. Free for any single page.">
 <meta name="theme-color" content="#FF4B1F">
-<meta property="og:title" content="Citewize · Check how well your site gets found and quoted">
+<meta property="og:title" content="Citewize · Check how your site gets found and quoted">
 <meta property="og:description" content="One address, six scores and the fixes ranked. Free for any single page.">
 <meta property="og:type" content="website">
+<!-- own-seo -->
+<link rel="canonical" href="https://seo.falsewinger.com/">
+<meta property="og:url" content="https://seo.falsewinger.com/">
+<meta property="og:site_name" content="Citewize">
+<meta property="og:image" content="https://seo.falsewinger.com/brand/citewize-share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://seo.falsewinger.com/#org", "name": "Citewize", "url": "https://seo.falsewinger.com/", "logo": "https://seo.falsewinger.com/assets/cw/mark.png"}, {"@type": "WebSite", "@id": "https://seo.falsewinger.com/#site", "name": "Citewize", "url": "https://seo.falsewinger.com/", "publisher": {"@id": "https://seo.falsewinger.com/#org"}}, {"@type": "WebApplication", "name": "Citewize", "url": "https://seo.falsewinger.com/", "description": "Paste one address. Citewize scores search, AI answers, visitor experience and agents, then ranks the fixes. Free for any single page.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "publisher": {"@id": "https://seo.falsewinger.com/#org"}, "offers": {"@type": "Offer", "name": "Free checks for any single page", "price": "0", "priceCurrency": "USD", "url": "https://seo.falsewinger.com/#plans"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What do the scores measure?", "acceptedAnswer": {"@type": "Answer", "text": "Diagnostics from the HTML a page serves and its public files, such as robots.txt, the sitemap and llms.txt. They do not measure rankings, citations or indexing."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. Free checks run without one. Your recent checks are kept in this browser only."}}, {"@type": "Question", "name": "Does Citewize run JavaScript?", "acceptedAnswer": {"@type": "Answer", "text": "No. Checks read the HTML the server returns. Content that appears only after JavaScript runs is read as missing."}}, {"@type": "Question", "name": "Why did a check fail with HTTP 429?", "acceptedAnswer": {"@type": "Answer", "text": "Some sites block automated checkers. Citewize reports the refusal as an error and does not keep it, so you can run the check again later."}}, {"@type": "Question", "name": "What does Citewize keep on its servers?", "acceptedAnswer": {"@type": "Answer", "text": "For each check, only the URL, the score, the grade and the date, for 90 days. Full reports are not stored, and results are cached for 15 minutes."}}]}]}</script>
+<!-- /own-seo -->
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-2">
-<script src="/assets/cw/citewize.js?v=20261229-2"></script>
-<script src="/assets/cw/fix-guide.js?v=20261229-2"></script>
-<script src="/assets/cw/report-pdf.js?v=20261229-2" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-4">
+<script src="/assets/cw/citewize.js?v=20261229-4"></script>
+<script src="/assets/cw/fix-guide.js?v=20261229-4"></script>
+<script src="/assets/cw/report-pdf.js?v=20261229-4" defer></script>
 <style>
 /* Tools: one ruled list, a number, a name, a line, and a tag */
 .tool-list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
@@ -99,7 +108,7 @@
 .cw-hero .cw-eyebrow{justify-content:center;color:var(--paper)}
 .cw-hero .cw-title{max-width:none;margin:0 auto 20px;font-size:clamp(34px,4.1vw,68px);line-height:1;color:var(--paper)}
 .cw-hero .cw-lede{margin:0 auto;max-width:none;font-size:clamp(17px,1.5vw,21px);color:rgba(251,248,243,.82)}
-@media (min-width:761px){.cw-hero .cw-title,.cw-hero .cw-lede{white-space:nowrap}}
+@media (min-width:761px){.cw-hero .cw-title{white-space:nowrap}.cw-hero .cw-lede{max-width:760px;margin-left:auto;margin-right:auto;text-wrap:balance}}
 .cw-hero .cw-form{display:flex;gap:8px;max-width:660px;margin:36px auto 0;padding:6px;border-radius:999px;background:rgba(251,248,243,.07);border:1px solid rgba(251,248,243,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s var(--ease),background .2s var(--ease)}
 .cw-hero .cw-form:focus-within{border-color:var(--brand);background:rgba(251,248,243,.1)}
 .cw-hero .cw-input{flex:1;min-width:0;min-height:52px;border:0;background:transparent;color:var(--paper);font-size:17px;padding:0 18px}
@@ -122,7 +131,7 @@
     <div class="hero-veil" aria-hidden="true"></div>
     <div class="cw-wrap hero-inner" data-enter>
       <h1 class="cw-title" id="heroTitle">Know how your site shows up in search and AI.</h1>
-      <p class="cw-lede">Paste a site. Citewize scores search, AI answers, AI Overviews, visitor experience and agents, then ranks the fixes.</p>
+      <p class="cw-lede">Citewize is a free website checker. Paste an address to see how well search, AI answers, Google's AI Overviews, visitors and AI agents can use the page, and what to fix first.</p>
       <form class="cw-form" id="form" novalidate>
         <label class="sr-only" for="url">Your website or a competitor</label>
         <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="Enter your website or a competitor" required>
@@ -247,7 +256,7 @@
 
   <section class="cw-section" id="who" aria-labelledby="whoTitle">
     <div class="cw-wrap">
-      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="whoTitle">Built for the people who answer for results</h2></div></div>
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="whoTitle">Who is Citewize for?</h2></div></div>
       <div class="grid-3">
         <article class="card feat"><h3>Founders</h3><p>Check whether your product can be found and quoted before you launch.</p></article>
         <article class="card feat"><h3>Marketing and SEO teams</h3><p>Track your pages and your rivals' in one place, and act on what moved.</p></article>
@@ -258,7 +267,7 @@
 
   <section class="cw-section" id="faq" aria-labelledby="faqTitle">
     <div class="cw-wrap">
-      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="faqTitle">Questions</h2></div></div>
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="faqTitle">Questions</h2><p>More on the scores and their limits is on the <a href="/about/">About page</a>.</p></div></div>
       <div class="faq">
         <details><summary>What do the scores measure?</summary><p>Diagnostics from the HTML a page serves and its public files, such as robots.txt, the sitemap and llms.txt. They do not measure rankings, citations or indexing.</p></details>
         <details><summary>Do I need an account?</summary><p>No. Free checks run without one. Your recent checks are kept in this browser only.</p></details>

@@ -1,0 +1,20 @@
+# Citewize
+
+> Citewize is a free website checker. Paste an address to see how well search engines, AI answers, Google's AI Overviews, visitors and AI agents can use a page, with ranked fixes and steps for each platform.
+
+It reads the HTML a page serves. It does not measure rankings, traffic or real citations.
+
+## Tools
+
+- [Overview](https://seo.falsewinger.com/): Paste one address, get six scores and a ranked list of fixes.
+- [Page check: search, AI and experience scores](https://seo.falsewinger.com/optimize/): Checks one live page or a draft: titles, indexing, content, structured data, AI Overviews and visitor experience.
+- [AI search check: can AI read and quote you?](https://seo.falsewinger.com/audit/): Tests 17 AI crawlers against one page, plus readable HTML, structured data and publisher signals.
+- [Site crawl: score up to 20 pages at once](https://seo.falsewinger.com/audit/site/): Scores up to 20 pages from a sitemap and lists the widest problems first.
+- [Draft check: test an article before you publish](https://seo.falsewinger.com/audit/prepublish/): Checks a draft article's headline, structure, answers and sources before publishing.
+- [Agent check: can AI agents use your site?](https://seo.falsewinger.com/agents/): Grades whether an AI agent can find, read, use and pay on a site, from A+ to F.
+- [Site tools: sitemap, llms.txt and missing pages](https://seo.falsewinger.com/site-tools/): Finds missing pages and drafts llms.txt, sitemap.xml, robots.txt, titles and descriptions.
+- [Listing kit: business listings, done by hand](https://seo.falsewinger.com/listing-kit/): Drafts listing copy and suggests directories by country. It submits nothing.
+
+## About
+
+- [How it works and its limits](https://seo.falsewinger.com/about/): How the six scores work, what they cannot see, and what is stored.

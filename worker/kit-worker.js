@@ -1,4 +1,5 @@
 import { handleWorkspace, runScheduledChecks, currentUser, ensureWorkspaceSchema } from "./workspace.js";
+import { isArticlePage } from "./page-type.js";
 import { aioChecks, sxoChecks, aioScore } from "./experience.js";
 import { FEATURE_TIERS, premiumSwitchOn, gateDecision, effectivePlan } from "./plans.js";
 import { extractPage, suggestTitle, suggestMeta, siteName, buildLlmsTxt, buildSitemapXml, robotsSuggestion, missingPages , buildListingKit, extractBusiness, detectPlatform, LISTING_KINDS, LISTING_COUNTRIES } from "./toolkit.js";
@@ -216,6 +217,7 @@ async function auditSiteUrl(raw,options={}){
  add("metadata","SEO and social metadata",!!title&&!!description&&!!canonical,"Title: "+(title?"present":"missing")+". Description: "+(description?"present":"missing")+". Canonical: "+(canonical?"present":"missing")+".",{title,meta_description:description,canonical});
  add("trust","Secure delivery and index directives",target.protocol==="https:"&&!/noindex/i.test(robotsMeta),"HTTPS: "+(target.protocol==="https:"?"yes":"no")+". Robots meta: "+(robotsMeta||"not specified")+".",{robots_meta:robotsMeta});
  add("trust","Accessible image descriptions",images.length===0||missingAlt===0,missingAlt+" of "+images.length+" images lack alt attributes.",{image_count:images.length,images_missing_alt:missingAlt});
+ const article=isArticlePage({html,url:target,schemaTypes});
  const questionHeadings=(html.match(/<h[2-6]\b[^>]*>[^<]*(?:\?|\bwhat\b|\bwhy\b|\bhow\b|\bwhen\b|\bwhere\b|\bwho\b|\bwhich\b)[^<]*<\/h[2-6]>/gi)||[]).length;
  const answerBlocks=[...html.matchAll(/<h[2-6]\b[^>]*>[\s\S]*?<\/h[2-6]>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi)].filter(m=>{const n=m[1].replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().split(" ").length;return n>=25&&n<=110;}).length;
  const hasFaqSchema=schemaTypes.some(type=>String(type).toLowerCase()==="faqpage");
@@ -226,7 +228,7 @@ async function auditSiteUrl(raw,options={}){
  add("aeo","Concise answer blocks",answerBlocks>0,answerBlocks+" heading-following paragraph(s) contain a concise answer-length response.",{answer_blocks:answerBlocks});
  add("aeo","FAQ structure",faqMarkup,"FAQPage schema or visible FAQ/accordion markup "+(faqMarkup?"detected":"not detected")+".",{faq_schema:hasFaqSchema});
  add("aeo","Definitions and explanatory markup",definitionSignals>0,definitionSignals+" definition-style signals found (dfn, dt, abbr or explicit definitions).",{definition_signals:definitionSignals});
- add("aeo","Speakable content hints",speakable,"SpeakableSpecification "+(speakable?"detected":"not detected")+". This is an optional, limited-use schema signal.",{speakable});
+ if(article)add("aeo","Speakable content hints",speakable,"SpeakableSpecification "+(speakable?"detected":"not detected")+". This is an optional, limited-use schema signal.",{speakable});
  const authorMeta=metaContent("author")||metaContent("article:author")||metaContent("parsely-author");
  const authorSchema=/\"author\"\s*:\s*(?:\{[^}]*\"@type\"\s*:\s*\"Person\"|\"[^"]+\"|\[)/i.test(html);
  const dateSignals=metaContent("article:published_time")||metaContent("date")||metaContent("article:modified_time")||/\"datePublished\"|\"dateModified\"|<time\b[^>]*datetime=/i.test(html);
@@ -235,14 +237,15 @@ async function auditSiteUrl(raw,options={}){
  const publisherSchema=schemaTypes.some(type=>["Organization","NewsMediaOrganization","Person"].includes(String(type)));
  const transparencyLinks=/(?:about|contact|editorial|ethics|standards|authors|team)/i.test(html.match(/<a\b[^>]*href=[\"'][^\"']+[\"'][^>]*>[\s\S]*?<\/a>/gi)?.join(" ")||"");
  const entitySignals=!!metaContent("og:site_name")||publisherSchema||/\"sameAs\"\s*:/i.test(html);
- add("geo","Author and publisher identity",!!(authorMeta||authorSchema)&&publisherSchema,"Author "+(authorMeta||authorSchema?"identified":"not clearly identified")+"; publisher/person schema "+(publisherSchema?"present":"not detected")+".",{author:authorMeta||null,author_schema:authorSchema,publisher_schema:publisherSchema});
- add("geo","Publication and update dates",!!dateSignals,"Publication or modification date signals "+(dateSignals?"detected":"not detected")+".",{date_signals:Boolean(dateSignals)});
- add("geo","Source citations and references",citationSignals,outboundLinks.length+" external links detected; "+(citationSignals?"citation/reference signals found":"clear source-reference signals not detected")+".",{external_links:outboundLinks.length});
+ if(article)add("geo","Author and publisher identity",!!(authorMeta||authorSchema)&&publisherSchema,"Author "+(authorMeta||authorSchema?"identified":"not clearly identified")+"; publisher/person schema "+(publisherSchema?"present":"not detected")+".",{author:authorMeta||null,author_schema:authorSchema,publisher_schema:publisherSchema});
+ else add("geo","Publisher identity",publisherSchema,"Organization or person markup "+(publisherSchema?"found":"not found")+". It tells AI search who stands behind the page.");
+ if(article)add("geo","Publication and update dates",!!dateSignals,"Publication or modification date signals "+(dateSignals?"detected":"not detected")+".",{date_signals:Boolean(dateSignals)});
+ if(article)add("geo","Source citations and references",citationSignals,outboundLinks.length+" external links detected; "+(citationSignals?"citation/reference signals found":"clear source-reference signals not detected")+".",{external_links:outboundLinks.length});
  add("geo","Publisher transparency signals",transparencyLinks,"About, contact, editorial standards or author/team links "+(transparencyLinks?"detected":"not detected")+".",{transparency_links:transparencyLinks});
  add("geo","Entity and organisation context",entitySignals,"Publisher/site identity signals "+(entitySignals?"detected":"not detected")+" via site name, publisher schema or sameAs references.",{entity_signals:entitySignals});
  const categories=Object.entries(AUDIT_WEIGHTS).map(([key,weight])=>{const rows=checks.filter(c=>c.category===key),passed=rows.filter(c=>c.status==="pass").length;return {id:key,label:({crawler:"AI crawler access",html:"Readable HTML content",structured:"Structured data",files:"AI crawl files and sitemap",metadata:"SEO metadata",trust:"Trust and accessibility",aeo:"Answer Engine Optimisation (AEO)",geo:"Generative Engine Optimisation (GEO)"})[key],weight,passed,total:rows.length,score:rows.length?Math.round(passed/rows.length*100):0};});
  const score=Math.round(categories.reduce((sum,c)=>sum+c.weight*c.score/100,0));
- return {url:target.href,hostname:target.hostname,platform:detectPlatform(html),status:pageResponse.status,response_time_ms:responseTime,content_type:contentType,content_bytes:new TextEncoder().encode(html).length,title,meta_description:description,canonical,word_count:wordCount,script_count:scripts,robots_meta:robotsMeta,score,max_score:100,checks_count:checks.length,passed_count:checks.filter(c=>c.status==="pass").length,warning_count:checks.filter(c=>c.status!=="pass").length,categories,checks,crawlers:crawlerResults,robots:{available:robotsAvailable,status:robotsResponse?.status||null,excerpt:robotsText.slice(0,2000)},files:{sitemap_available:!!effectiveSitemapResponse?.ok,llms_available:!!llmsResponse?.ok},audited_at:new Date().toISOString(),limitations:["Crawler checks use representative User-Agent headers and the site's published robots.txt rules; they do not prove that a provider has indexed or will cite the page.","The audit reads the HTML the page serves to Citewize. It does not execute JavaScript or verify browser-rendered content.","A robots.txt allow rule is not a guarantee of crawl access, indexing or AI-search visibility."]};
+ return {url:target.href,hostname:target.hostname,platform:detectPlatform(html),page_type:article?"article":"page",status:pageResponse.status,response_time_ms:responseTime,content_type:contentType,content_bytes:new TextEncoder().encode(html).length,title,meta_description:description,canonical,word_count:wordCount,script_count:scripts,robots_meta:robotsMeta,score,max_score:100,checks_count:checks.length,passed_count:checks.filter(c=>c.status==="pass").length,warning_count:checks.filter(c=>c.status!=="pass").length,categories,checks,crawlers:crawlerResults,robots:{available:robotsAvailable,status:robotsResponse?.status||null,excerpt:robotsText.slice(0,2000)},files:{sitemap_available:!!effectiveSitemapResponse?.ok,llms_available:!!llmsResponse?.ok},audited_at:new Date().toISOString(),limitations:["Crawler checks use representative User-Agent headers and the site's published robots.txt rules; they do not prove that a provider has indexed or will cite the page.","The audit reads the HTML the page serves to Citewize. It does not execute JavaScript or verify browser-rendered content.","A robots.txt allow rule is not a guarantee of crawl access, indexing or AI-search visibility."]};
 }
 
 async function discoverAuditPages(raw,maxPages){
@@ -469,7 +472,7 @@ async function auditSeoPublicUrl(raw) {
       {ok:!/<table\b/i.test(html)||/<table\b[\s\S]*?<th\b/i.test(html),name:"Data table",detail:/<table\b[\s\S]*?<th\b/i.test(html)?"A table with a header row is present.":html.match(/<table\b/i)?"A table is present but has no header cells (th).":"No table found. Use one for pricing, specs or comparisons.",tier:"compounding"},
       {ok:answerParagraph,name:"Extractable answer paragraphs",detail:answerParagraph?"A 20–90 word paragraph was found.":"No concise extractable answer paragraph detected."},
       {ok:headings.some(h=>[2,3].includes(h.level)),name:"Semantic subheadings",detail:"H2/H3 sections "+(headings.some(h=>[2,3].includes(h.level))?"are present.":"are missing.")},
-      {ok:uniqueSchemas.some(x=>["Article","NewsArticle","BlogPosting","FAQPage","QAPage","HowTo"].includes(x)),name:"Relevant structured data",detail:uniqueSchemas.length?uniqueSchemas.join(", "):"No JSON-LD schema types detected."}
+      {ok:(isArticlePage({html,url:target,schemaTypes:uniqueSchemas})?uniqueSchemas.some(x=>["Article","NewsArticle","BlogPosting","FAQPage","QAPage","HowTo"].includes(x)):uniqueSchemas.length>0),name:"Relevant structured data",detail:uniqueSchemas.length?uniqueSchemas.join(", "):"No JSON-LD schema types detected."}
     ],
     geo:[
       {ok:/\b(according to|said|told|reported by|confirmed by|announced by|source:|via )\b/i.test(text),name:"Source attribution",detail:"Attribute reporting, quotes and claims to identifiable sources."},
@@ -539,13 +542,22 @@ async function auditSeoPublicUrl(raw) {
       {ok:!!llmsText.trim(),name:"llms.txt content",detail:llmsText.trim()?"llms.txt contains "+llmsText.trim().length+" characters.":"No readable llms.txt content found.",tier:"fluff"}
     ]
   };
+  // An author, dates and Article markup matter on an article. On a homepage, shop or service page they are not problems.
+  const article=isArticlePage({html,url:target,schemaTypes:uniqueSchemas});
+  if(!article){
+    const drop=(key,names)=>{checks[key]=checks[key].filter(c=>!names.includes(c.name));};
+    drop("structured",["Article / NewsArticle schema","Schema headline","Schema author identity","Schema publisher identity","Schema publication date","Schema modification date","Schema canonical entity"]);
+    drop("trust",["Author attribution","Publication date transparency","Update transparency"]);
+    drop("geo",["Source attribution","Temporal context"]);
+    drop("links",["External references"]);
+  }
   checks.aio=aioChecks({html,robotsMeta:meta("robots")+","+meta("googlebot"),robotsHeader:response.headers.get("x-robots-tag")||"",googlebotAllowed:robotsPolicy.allowed,googlebotRule:robotsPolicy.rule,wordCount});
   checks.sxo=sxoChecks({html,title,h1:h1Text,images,responseMs,wordCount});
   const score=items=>Math.round(items.filter(x=>x.ok).length/Math.max(1,items.length)*100);
   const categoryScores=Object.fromEntries(Object.entries(checks).map(([key,items])=>[key,key==="aio"?aioScore(items):score(items)]));
   const priorityFixes=Object.entries(checks).flatMap(([category,items])=>items.filter(item=>!item.ok).map(item=>{const tier=item.tier||CATEGORY_TIER[category]||"compounding";return {category,name:item.name,detail:item.detail,tier,priority:TIER_PRIORITY[tier],minutes:fixMinutes(category)};})).sort((a,b)=>TIER_ORDER[a.tier]-TIER_ORDER[b.tier]);
   const verdict=fixVerdict(priorityFixes);
-  return {url:target.href,platform:detectPlatform(html),status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo),aio:aioScore(checks.aio),sxo:score(checks.sxo)},categoryScores,verdict,priorityFixes,checks};
+  return {url:target.href,platform:detectPlatform(html),pageType:article?"article":"page",status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo),aio:aioScore(checks.aio),sxo:score(checks.sxo)},categoryScores,verdict,priorityFixes,checks};
 }
 
 

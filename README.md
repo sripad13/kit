@@ -6,7 +6,7 @@ Check how search engines, answer engines, AI citations and AI agents read a site
 |---|---|---|
 | `/` | Overview | One URL → Search, Answers, Citations and Agents scores, top fixes, AI crawler access, and a list of your checked sites (kept in the browser) |
 | `/optimize/` | Page check | One live page or a draft: on-page and technical SEO, content, schema, answer and citation signals, search preview; plus Content brief, Trust review, Schema and Language versions tools |
-| `/audit/` | AI search | 35 weighted checks incl. 17 AI crawler probes, readable HTML, discovery files, AEO and GEO; history |
+| `/audit/` | AI search | Up to 35 weighted checks incl. 17 AI crawler probes, readable HTML, discovery files, AEO and GEO; history |
 | `/audit/site/` | Site crawl | Up to 20 sitemap pages scored together and page by page |
 | `/audit/prepublish/` | Draft check | Article draft checklist and suggested NewsArticle JSON-LD; nothing stored |
 | `/agents/` | Agents | Discovery 20 / Access 30 / Usability 40 / Payments 10, graded A+ to F |
