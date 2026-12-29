@@ -119,6 +119,18 @@ async function fetchFollow(url,headers={},timeout=10000){
   target=next.url;
  }
 }
+// robots.txt, sitemaps and llms.txt. Follows redirects (WordPress sends /sitemap.xml to /wp-sitemap.xml), and treats a web page
+// served with status 200 as "no such file": single-page apps answer every address that way.
+async function fetchSiteFile(url,headers={},timeout=7000,{allowHtml=false}={}){
+ const {response}=await fetchFollow(url,headers,timeout);
+ if(response.ok&&!allowHtml&&/text\/html|application\/xhtml/i.test(response.headers.get("content-type")||"")){
+  if(response.body)await response.body.cancel().catch(()=>{});
+  return new Response(null,{status:404});
+ }
+ return response;
+}
+// Sitemaps named in robots.txt, tried when the usual addresses have none.
+const robotsSitemaps=text=>[...String(text||"").matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(m=>m[1]).slice(0,2);
 function parseRobots(text){
  const groups=[];let agents=[],rules=[];
  const flush=()=>{if(agents.length)groups.push({agents:[...agents],rules:[...rules]});agents=[];rules=[];};
@@ -164,19 +176,19 @@ async function auditSiteUrl(raw,options={}){
  if(!/text\/html|application\/xhtml\+xml/i.test(contentType))return {error:"The URL did not return an HTML page ("+contentType+")."};
  const html=await readResponseText(pageResponse,1500000),responseTime=Date.now()-started;
  const [robotsResponse,sitemapResponse,llmsResponse]=options.skipSiteFiles?[null,null,null]:await Promise.all([
-  publicFetch(new URL("/robots.txt",origin),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"}).catch(()=>null),
-  publicFetch(new URL("/sitemap.xml",origin),{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"}).catch(()=>null),
-  publicFetch(new URL("/llms.txt",origin),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"}).catch(()=>null)
+  fetchSiteFile(new URL("/robots.txt",origin),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"},7000,{allowHtml:true}).catch(()=>null),
+  fetchSiteFile(new URL("/sitemap.xml",origin),{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"}).catch(()=>null),
+  fetchSiteFile(new URL("/llms.txt",origin),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"}).catch(()=>null)
  ]);
+ const robotsText=robotsResponse?.ok?await readResponseText(robotsResponse,300000).catch(()=> ""):"";
  let effectiveSitemapResponse=sitemapResponse;
  if(!options.skipSiteFiles&&!effectiveSitemapResponse?.ok){
-  for(const path of ["/sitemap_index.xml","/wp-sitemap.xml"]){
-   const candidate=await publicFetch(new URL(path,origin),{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null);
+  for(const path of [...robotsSitemaps(robotsText),"/sitemap_index.xml","/wp-sitemap.xml"]){
+   const candidate=await fetchSiteFile(new URL(path,origin),{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null);
    if(candidate?.ok){effectiveSitemapResponse=candidate;break;}
   }
  }
- let robotsText="",sitemapText="",llmsText="";
- if(robotsResponse?.ok)robotsText=await readResponseText(robotsResponse,300000).catch(()=> "");
+ let sitemapText="",llmsText="";
  if(effectiveSitemapResponse?.ok)sitemapText=await readResponseText(effectiveSitemapResponse,500000).catch(()=> "");
  if(llmsResponse?.ok)llmsText=await readResponseText(llmsResponse,300000).catch(()=> "");
  const robotsGroups=parseRobots(robotsText),robotsAvailable=!!robotsResponse&&robotsResponse.status===200;
@@ -251,19 +263,19 @@ async function auditSiteUrl(raw,options={}){
 async function discoverAuditPages(raw,maxPages){
  const target=new URL(raw),origin=target.origin,robotsUrl=new URL("/robots.txt",origin);
  let robotsText="";
- try{const response=await publicFetch(robotsUrl,{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"});if(response.ok)robotsText=await readResponseText(response,300000);}catch{}
+ try{const response=await fetchSiteFile(robotsUrl,{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"});if(response.ok)robotsText=await readResponseText(response,300000);}catch{}
  const groups=parseRobots(robotsText);
  const sitemapCandidates=[...robotsText.matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(m=>m[1]);
  sitemapCandidates.push(new URL("/sitemap.xml",origin).href);
  const sitemapQueue=[...new Set(sitemapCandidates)],visitedSitemaps=new Set(),found=new Set([target.href]),skipped=[];let sitemapsOk=0;
  while(sitemapQueue.length&&visitedSitemaps.size<5&&found.size<maxPages*5){
   const sitemapUrl=sitemapQueue.shift();if(visitedSitemaps.has(sitemapUrl))continue;visitedSitemaps.add(sitemapUrl);
-  let xml="";try{const sitemapTarget=new URL(sitemapUrl);if(sitemapTarget.origin!==origin)continue;const response=await publicFetch(sitemapTarget,{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"});if(!response.ok)continue;xml=await readResponseText(response,1000000);}catch{continue;}sitemapsOk++;
+  let xml="";try{const sitemapTarget=new URL(sitemapUrl);const response=await fetchSiteFile(sitemapTarget,{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"});if(!response.ok)continue;xml=await readResponseText(response,1000000);}catch{continue;}sitemapsOk++;
   const locations=[...xml.matchAll(/<loc\b[^>]*>\s*([\s\S]*?)\s*<\/loc>/gi)].map(m=>decodeHtml(m[1].trim())).filter(Boolean);
   const isIndex=/<sitemapindex\b/i.test(xml);
   for(const location of locations){
    let candidate;try{candidate=new URL(location,sitemapUrl);candidate.hash="";}catch{continue;}
-   if(candidate.origin!==origin||isSafePublicTarget(candidate.href).error)continue;
+   if((candidate.origin!==origin&&!isIndex)||isSafePublicTarget(candidate.href).error)continue;
    if(isIndex){if(sitemapQueue.length+visitedSitemaps.size<5&&!visitedSitemaps.has(candidate.href))sitemapQueue.push(candidate.href);continue;}
    if(/\.(?:pdf|jpg|jpeg|png|gif|webp|svg|xml|zip|mp4|mp3|css|js)(?:$|\?)/i.test(candidate.pathname))continue;
    const policy=robotsDecision(groups,"Citewize-Audit",candidate.pathname+candidate.search);
@@ -395,20 +407,20 @@ async function auditSeoPublicUrl(raw) {
   const answerParagraph=paragraphs.some(p=>{const n=p.split(/\s+/).length;return n>=20&&n<=90;});
   const originUrl=new URL(target.origin);
   const [robotsResponse,sitemapResponse,llmsResponse,softResponse]=await Promise.all([
-    publicFetch(new URL("/robots.txt",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null),
-    publicFetch(new URL("/sitemap.xml",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null),
-    publicFetch(new URL("/llms.txt",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null),
+    fetchSiteFile(new URL("/robots.txt",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"},5000,{allowHtml:true}).catch(()=>null),
+    fetchSiteFile(new URL("/sitemap.xml",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"},5000).catch(()=>null),
+    fetchSiteFile(new URL("/llms.txt",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/plain"},5000).catch(()=>null),
     publicFetch(new URL("/citewize-missing-"+Math.random().toString(36).slice(2,10)+"/",originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"text/html"},5000).catch(()=>null)
   ]);
+  const robotsText=robotsResponse?.ok?await readResponseText(robotsResponse,200000).catch(()=>""):"";
   let effectiveSitemapResponse=sitemapResponse;
   if(!effectiveSitemapResponse?.ok){
-    for(const path of ["/sitemap_index.xml","/wp-sitemap.xml"]){
-      const candidate=await publicFetch(new URL(path,originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"},4000).catch(()=>null);
+    for(const path of [...robotsSitemaps(robotsText),"/sitemap_index.xml","/wp-sitemap.xml"]){
+      const candidate=await fetchSiteFile(new URL(path,originUrl),{"User-Agent":"Citewize-Audit/1.0","Accept":"application/xml,text/xml"},4000).catch(()=>null);
       if(candidate?.ok){effectiveSitemapResponse=candidate;break;}
     }
   }
   if(softResponse?.body)await softResponse.body.cancel().catch(()=>{});
-  const robotsText=robotsResponse?.ok?await readResponseText(robotsResponse,200000).catch(()=>""):"";
   const sitemapText=effectiveSitemapResponse?.ok?await readResponseText(effectiveSitemapResponse,300000).catch(()=>""):"";
   const llmsText=llmsResponse?.ok?await readResponseText(llmsResponse,100000).catch(()=>""):"";
   const robotsPolicy=robotsResponse?.ok?robotsDecision(parseRobots(robotsText),"Googlebot",target.pathname+target.search):{allowed:true,rule:"robots.txt unavailable; policy could not be checked."};
@@ -517,8 +529,8 @@ async function auditSeoPublicUrl(raw) {
     ],
     images:[
       {ok:images.length===0||imageAltMissing===0,name:"Image alt attributes",detail:imageAltMissing+" of "+images.length+" images are missing alt attributes."},
-      {ok:imageAltEmpty===0,name:"Non-empty image descriptions",detail:imageAltEmpty+" images have empty alt attributes; use empty alt only for decorative images."},
-      {ok:images.length===0||imageWithoutDimensions===0,name:"Image dimensions",detail:imageWithoutDimensions+" of "+images.length+" images lack width or height attributes."},
+      {ok:images.length<3||imageAltEmpty<images.length,name:"Non-empty image descriptions",detail:imageAltEmpty+" of "+images.length+" images are marked as decorative (empty alt). That is right for decoration; describe any that carry meaning."},
+      {ok:imageWithoutDimensions<=images.length*0.2,name:"Image dimensions",detail:imageWithoutDimensions+" of "+images.length+" images lack width or height attributes."},
       {ok:images.length===0||lazyImages>0,name:"Lazy loading",detail:lazyImages+" of "+images.length+" images use loading=lazy. Keep the likely LCP/hero image eager."},
       {ok:images.every(tag=>!/(?:src|srcset)\s*=\s*["'][^"']+\.(?:bmp|tiff?)(?:[?#][^"']*)?["']/i.test(tag)),name:"Modern image formats",detail:"Review large images and prefer AVIF or WebP where supported."}
     ],
@@ -627,7 +639,7 @@ function findLink(links, pattern) { return links.find(l => pattern.test(l.text))
 
 async function agentProbe(url, accept, timeout = 5000) {
   try {
-    const response = await publicFetch(url, { "User-Agent": AGENT_UA, "Accept": accept }, timeout);
+    const { response } = await fetchFollow(url, { "User-Agent": AGENT_UA, "Accept": accept }, timeout);
     const type = response.headers.get("content-type") || "";
     let body = "";
     if (response.status >= 200 && response.status < 300 && /^(text\/|application\/(json|xml|yaml|x-yaml|vnd\.oai\.openapi))/.test(type)) {
@@ -711,8 +723,9 @@ async function auditAgentReadiness(raw) {
   add("discovery", "robots-agents", "AI assistants and search agents may fetch this page", blocked.length === 0,
     blocked.length ? "Blocked by robots.txt: " + blocked.join(", ") + "." : "None of " + AGENT_USER_AGENTS.length + " agent user agents is disallowed.",
     "Allow user-triggered agents (ChatGPT-User, Claude-User, Perplexity-User) and AI search bots, even if you block training crawlers.");
+  const sitemapFile = r.sitemap.ok && !/text\/html/i.test(r.sitemap.type);
   const sitemapInRobots = /^\s*sitemap\s*:/im.test(r.robots.body || "");
-  add("discovery", "sitemap", "Sitemap is discoverable", r.sitemap.ok || sitemapInRobots, r.sitemap.ok ? "Found /sitemap.xml." : sitemapInRobots ? "Sitemap declared in robots.txt." : "No sitemap found.",
+  add("discovery", "sitemap", "Sitemap is discoverable", sitemapFile || sitemapInRobots, sitemapFile ? "Found /sitemap.xml." : sitemapInRobots ? "Sitemap declared in robots.txt." : "No sitemap found.",
     "Publish an XML sitemap and reference it from robots.txt.");
   add("discovery", "llms", "llms.txt is published", !!llms, llms ? "Found /llms.txt (" + llms.length + " chars)." : "No /llms.txt.",
     "Publish /llms.txt: an H1 with the product name, a one-paragraph summary and links to key pages and docs.");
@@ -778,7 +791,7 @@ async function auditAgentReadiness(raw) {
   const contactLink = findLink(links, /\b(contact|support|help|talk to sales|book a demo)\b|mailto:/);
   add("usability", "handoff", "Human handoff is available", !!contactLink, contactLink ? "Linked: " + (contactLink.label || contactLink.href) + "." : "No contact/support link found.",
     "Link a contact, support or sales path so an agent can hand the user to a person.");
-  add("usability", "security-txt", "security.txt lists an operator contact", r.security.ok && /contact\s*:/i.test(r.security.body),
+  add("usability", "security-txt", "security.txt lists an operator contact", r.security.ok && !/text\/html/i.test(r.security.type) && /contact\s*:/i.test(r.security.body),
     r.security.ok ? "Found /.well-known/security.txt." : "No /.well-known/security.txt.", "Publish /.well-known/security.txt with a Contact line.");
 
   // Payments
