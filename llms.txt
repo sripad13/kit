@@ -18,3 +18,9 @@ It reads the HTML a page serves. It does not measure rankings, traffic or real c
 ## About
 
 - [How it works and its limits](https://seo.falsewinger.com/about/): How the six scores work, what they cannot see, and what is stored.
+
+## Developers
+
+- [API and MCP docs](https://seo.falsewinger.com/developers/): Free HTTP API and MCP server, no key.
+- [OpenAPI description](https://seo.falsewinger.com/openapi.json): Machine-readable API.
+- MCP server (Streamable HTTP, no sign-in): https://seo-api.falsewinger.com/mcp

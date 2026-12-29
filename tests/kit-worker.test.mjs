@@ -274,3 +274,22 @@ test("page check: stock AI-writing phrases are counted; fixes are ordered fatal,
   assert.deepEqual(tiers, [...tiers].sort((a, b) => a - b));
   assert.ok(r.priorityFixes.every(f => ["high", "medium", "normal", "low"].includes(f.priority)));
 });
+
+test("agent audit: a dentist is not marked down for having no API, shop, sign-in or optional extras", async () => {
+  const html = `<html lang="en"><head><title>Bright Dental, family dentist in Leeds</title><meta name="description" content="Bright Dental is a family dentist in Leeds with same-day visits, open six days a week.">
+<link rel="canonical" href="https://dentist.test/"></head><body><h1>Family dentist</h1><p>${"Gentle care for the whole family. ".repeat(40)}</p><h2>Do you take new patients?</h2><p>Yes.</p><a href="https://api.whatsapp.com/send?phone=1">WhatsApp</a><a href="/contact">Contact</a></body></html>`;
+  globalThis.fetch = mockSite({ "/": { body: html, type: "text/html" }, "/robots.txt": { body: "User-agent: *\nAllow: /\nSitemap: https://dentist.test/s.xml", type: "text/plain" } });
+  const r = await auditAgentReadiness("https://dentist.test/");
+  const na = r.checks.filter(c => c.na).map(c => c.id);
+  for (const id of ["openapi", "mcp", "oauth", "webmcp", "auth-entry", "security-txt", "markdown", "price-data", "checkout", "agent-payments", "form-labels", "sameas", "llms-structure"]) assert.ok(na.includes(id), id);
+  assert.ok(!r.fixes.some(f => na.includes(f.id)));
+  assert.equal(r.layers.payments.total, 0); assert.equal(r.layers.payments.points, 0);
+  assert.ok(Math.abs(Object.values(r.layers).reduce((n, l) => n + l.weight, 0) - 100) < 0.3);
+  assert.equal(r.layers.usability.passed, r.layers.usability.total);
+});
+
+test("agent audit: a site that has an API is still checked for its description", async () => {
+  globalThis.fetch = mockSite({ "/": { body: '<html><body><h1>Acme</h1><a href="/developers/">Developers</a><a href="/login">Log in</a></body></html>', type: "text/html" } });
+  const ids = (await auditAgentReadiness("https://api-site.test/")).fixes.map(f => f.id);
+  for (const id of ["openapi", "mcp", "oauth"]) assert.ok(ids.includes(id), id);
+});

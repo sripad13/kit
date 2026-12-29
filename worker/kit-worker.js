@@ -1,4 +1,5 @@
 import { handleWorkspace, runScheduledChecks, currentUser, ensureWorkspaceSchema } from "./workspace.js";
+import { handleMcp } from "./mcp.js";
 import { isArticlePage } from "./page-type.js";
 import { aioChecks, sxoChecks, aioScore } from "./experience.js";
 import { FEATURE_TIERS, premiumSwitchOn, gateDecision, effectivePlan } from "./plans.js";
@@ -581,6 +582,7 @@ async function auditSeoPublicUrl(raw) {
 // Rough time to fix, in minutes, by kind of fix. An estimate for planning, not a promise.
 const FIX_MINUTES = { technical: 20, structured: 30, seo: 15, images: 15, links: 20, trust: 60, content: 45, aeo: 30, geo: 30, aio: 20, sxo: 30, discovery: 30 };
 const AGENT_FIX_MINUTES = { discovery: 30, access: 45, usability: 120, payments: 240 };
+const AGENT_CHECK_MINUTES = { "form-labels": 20, "link-names": 20, handoff: 15, "auth-entry": 15, lang: 5, h1: 10, canonical: 15, "title-description": 15, checkout: 30 };
 export function fixMinutes(category) { return FIX_MINUTES[category] ?? 30; }
 const AGENT_LAYERS = {
   discovery: { label: "Discovery", weight: 20, question: "Can an agent find and recommend the site?" },
@@ -711,7 +713,10 @@ async function auditAgentReadiness(raw) {
   const mentions = (body, re) => re.test(String(body || ""));
 
   const checks = [];
-  const add = (layer, id, name, ok, detail, fix) => checks.push({ layer, id, name, ok: !!ok, detail, fix: ok ? "" : fix });
+  // `applies` false: the check is about something this site does not have (an API, a shop) or an optional extra.
+  // It is then listed as not counted, never as a failure. When the site does have it, it counts as a pass.
+  // `applies` null: there is nothing on the page to check (no forms, no links), so it is not a pass either.
+  const add = (layer, id, name, ok, detail, fix, applies = true) => checks.push({ layer, id, name, ok: !!ok && applies !== null, detail, fix: ok ? "" : fix, ...((ok && applies !== null) || applies ? {} : { na: true }) });
 
   // Discovery
   add("discovery", "reachable", "Page answers agents without a block or challenge", page.ok && !challenge,
@@ -730,13 +735,13 @@ async function auditAgentReadiness(raw) {
   add("discovery", "llms", "llms.txt is published", !!llms, llms ? "Found /llms.txt (" + llms.length + " chars)." : "No /llms.txt.",
     "Publish /llms.txt: an H1 with the product name, a one-paragraph summary and links to key pages and docs.");
   add("discovery", "llms-structure", "llms.txt has a title, summary and links", !!llms && /^#\s+\S/m.test(llms) && /\[[^\]]+\]\([^)]+\)/.test(llms),
-    llms ? "Checked for an H1 and Markdown links." : "No llms.txt to check.", "Follow the llms.txt format: '# Name', a '> summary' line, then '## Section' lists of [links](url).");
+    llms ? "Checked for an H1 and Markdown links." : "No llms.txt to check.", "Follow the llms.txt format: '# Name', a '> summary' line, then '## Section' lists of [links](url).", !!llms);
   add("discovery", "title-description", "Title and description say what the site is", title.length >= 10 && description.length >= 50,
     "Title " + title.length + " chars, description " + description.length + " chars.", "Write a specific <title> and a 50–160 character meta description naming the product and audience.");
   add("discovery", "entity", "Organization/WebSite entity in JSON-LD", !!org, org ? "Found " + [].concat(org["@type"]).join("/") + "." : "No Organization or WebSite JSON-LD.",
     "Add Organization JSON-LD with name, url, logo and sameAs links to official profiles.");
   add("discovery", "sameas", "Entity links to official profiles (sameAs)", !!org && [].concat(org.sameAs || []).length > 0,
-    org ? [].concat(org.sameAs || []).length + " sameAs links." : "No entity to check.", "List your official profiles in sameAs.");
+    org ? [].concat(org.sameAs || []).length + " sameAs links." : "No entity to check.", "List your official profiles in sameAs.", !!org);
 
   // Access
   add("access", "server-text", "Meaningful text without running JavaScript", words >= 150, words + " words in server-delivered HTML.",
@@ -747,7 +752,7 @@ async function auditAgentReadiness(raw) {
   const mdAlternate = linkRel("alternate") && /<link\b[^>]*type\s*=\s*["']?text\/markdown/i.test(html);
   add("access", "markdown", "Markdown version is available to agents", mdNegotiated || mdAlternate || !!llmsFull,
     mdNegotiated ? "Serves text/markdown on Accept negotiation." : mdAlternate ? "Declares a text/markdown alternate." : llmsFull ? "Publishes /llms-full.txt." : "No Markdown version found.",
-    "Serve Markdown when the request has Accept: text/markdown, or link a .md alternate, or publish /llms-full.txt.");
+    "Serve Markdown when the request has Accept: text/markdown, or link a .md alternate, or publish /llms-full.txt.", false);
   add("access", "lang", "Language is declared", !!lang, lang ? "lang=\"" + lang + "\"." : "No lang attribute on <html>.", "Set <html lang=\"…\">.");
   add("access", "h1", "One clear H1", h1s === 1, h1s + " H1 elements.", "Use exactly one H1 that names the product or page subject.");
   add("access", "canonical", "Canonical URL declared", !!canonical, canonical ? "Canonical link present." : "No canonical link.", "Add <link rel=\"canonical\"> so agents cite one URL.");
@@ -765,59 +770,69 @@ async function auditAgentReadiness(raw) {
     types.has("faqpage") ? "FAQPage JSON-LD present." : "Looked for question headings.", "Answer who it is for, what it costs and how it works as short Q&A sections.");
 
   // Usability
+  const authLink = findLink(links, /\b(sign ?up|log ?in|sign ?in|get started|create account|register|start free)\b/);
+  const onSite = l => l.url && l.url.hostname === target.hostname;
+  const apiSite = r.openapi.ok && mentions(r.openapi.body, /"(openapi|swagger)"\s*:/) || linkRel("service-desc") || mentions(llms, /\bAPI\b|\bMCP\b/)
+    || links.some(l => /\bAPI\b|\bfor developers\b|\bdevelopers? (?:docs|portal|hub|cent(?:er|re))\b/i.test(l.label) || (onSite(l) && /^\/(?:api|developers?)(?:\/|$)/i.test(l.url.pathname)));
   const openapiOk = r.openapi.ok && mentions(r.openapi.body, /"(openapi|swagger)"\s*:/);
   add("usability", "openapi", "Machine-readable API description", openapiOk || linkRel("service-desc") || mentions(llms, /openapi|swagger/i),
     openapiOk ? "Found /openapi.json." : linkRel("service-desc") ? "rel=service-desc link present." : "No OpenAPI description found.",
-    "Publish an OpenAPI document (e.g. /openapi.json) and link it with rel=\"service-desc\" and from llms.txt.");
+    "Publish an OpenAPI document (e.g. /openapi.json) and link it with rel=\"service-desc\" and from llms.txt.", apiSite);
   const mcpOk = (r.mcp.ok && mentions(r.mcp.body, /^\s*[{[]/)) || mentions(llms, /\bmcp\b|model context protocol/i) || !!findLink(links, /\bmcp\b|model context protocol/);
   add("usability", "mcp", "MCP server is advertised", mcpOk, mcpOk ? "MCP endpoint or docs referenced." : "No MCP server found at /.well-known/mcp.json, in llms.txt or in links.",
-    "If you have an API, ship a remote MCP server and advertise it at /.well-known/mcp.json and in llms.txt.");
+    "If you have an API, ship a remote MCP server and advertise it at /.well-known/mcp.json and in llms.txt.", apiSite);
   const webmcp = /navigator\.modelContext|\btoolname\s*=|\btooldescription\s*=/i.test(html);
   add("usability", "webmcp", "WebMCP tools exposed in the page", webmcp, webmcp ? "WebMCP tool declarations found." : "No navigator.modelContext or toolname attributes.",
-    "Expose key actions (search, sign up, book) as WebMCP tools so in-browser agents can call them directly.");
+    "Expose key actions (search, sign up, book) as WebMCP tools so in-browser agents can call them directly.", false);
   const oauthOk = (r.oauthAs.ok && mentions(r.oauthAs.body, /issuer/)) || (r.oauthPr.ok && mentions(r.oauthPr.body, /resource/));
   add("usability", "oauth", "OAuth metadata for agent sign-in", oauthOk, oauthOk ? "OAuth discovery document found." : "No /.well-known/oauth-authorization-server or oauth-protected-resource.",
-    "Publish OAuth 2.0 discovery metadata so agents can authenticate on the user's behalf without scraping login forms.");
-  const authLink = findLink(links, /\b(sign ?up|log ?in|sign ?in|get started|create account|register|start free)\b/);
+    "Publish OAuth 2.0 discovery metadata so agents can authenticate on the user's behalf without scraping login forms.", apiSite && !!authLink && !(openapiOk && !/"securitySchemes"/.test(r.openapi.body)));
   add("usability", "auth-entry", "Sign-up or sign-in entry point is linked", !!authLink, authLink ? "Linked: " + (authLink.label || authLink.href) + "." : "No sign-up/sign-in link found.",
-    "Make sign-up and sign-in plain, labelled links in the HTML.");
+    "Make sign-up and sign-in plain, labelled links in the HTML.", false);
   add("usability", "form-labels", "Form fields are labelled", inputs.length === 0 || labelled.length / inputs.length >= 0.8,
     inputs.length ? labelled.length + " of " + inputs.length + " fields have an id/label hook, aria-label or placeholder." : "No form fields on this page.",
-    "Give every field a <label for>, aria-label or clear name so agents know what to type.");
+    "Give every field a <label for>, aria-label or clear name so agents know what to type.", inputs.length ? true : null);
   add("usability", "link-names", "Links have readable names", emptyLinks.length <= Math.max(2, links.length * 0.05),
-    emptyLinks.length + " of " + links.length + " links have no text or aria-label.", "Add text or aria-label to icon-only links and buttons.");
+    emptyLinks.length + " of " + links.length + " links have no text or aria-label.", "Add text or aria-label to icon-only links and buttons.", links.length ? true : null);
   add("usability", "no-captcha", "No CAPTCHA on the entry page", !captcha, captcha ? "A CAPTCHA script loads on this page." : "No CAPTCHA script detected.",
     "Avoid CAPTCHAs on landing pages; use risk-based checks that let verified agents through.");
   const contactLink = findLink(links, /\b(contact|support|help|talk to sales|book a demo)\b|mailto:/);
   add("usability", "handoff", "Human handoff is available", !!contactLink, contactLink ? "Linked: " + (contactLink.label || contactLink.href) + "." : "No contact/support link found.",
     "Link a contact, support or sales path so an agent can hand the user to a person.");
   add("usability", "security-txt", "security.txt lists an operator contact", r.security.ok && !/text\/html/i.test(r.security.type) && /contact\s*:/i.test(r.security.body),
-    r.security.ok ? "Found /.well-known/security.txt." : "No /.well-known/security.txt.", "Publish /.well-known/security.txt with a Contact line.");
+    r.security.ok ? "Found /.well-known/security.txt." : "No /.well-known/security.txt.", "Publish /.well-known/security.txt with a Contact line.", false);
 
   // Payments
+  const amounts = nodes.flatMap(n => [n.price, n.lowPrice]).filter(v => v !== undefined && v !== "").map(Number);
+  const freeOnly = amounts.length > 0 && amounts.every(v => v === 0);
+  const sells = !!pricedOffer || !!pricingLink || pricingPage || types.has("product");
   add("payments", "price-data", "Prices are machine-readable", !!pricedOffer, pricedOffer ? "Offer with price and currency in JSON-LD." : "No Offer with price + priceCurrency.",
-    "Add Offer JSON-LD (price, priceCurrency, url) for each plan or product.");
+    "Add Offer JSON-LD (price, priceCurrency, url) for each plan or product.", sells);
   const checkoutLink = findLink(links, /\b(buy|checkout|subscribe|upgrade|add to cart|purchase|order now)\b/);
   add("payments", "checkout", "Purchase path is linked", !!checkoutLink, checkoutLink ? "Linked: " + (checkoutLink.label || checkoutLink.href) + "." : "No buy/subscribe/checkout link found.",
-    "Link a direct purchase or subscribe path that works without a sales call.");
+    "Link a direct purchase or subscribe path that works without a sales call.", sells && !freeOnly);
   const agentPay = r.x402.ok || r.x402.status === 402 || mentions(llms, /x402|agentic commerce|agent payments|acp\b|ap2\b/i);
   add("payments", "agent-payments", "Agent payment protocol advertised", agentPay, agentPay ? "x402 / agentic-commerce signal found." : "No x402 endpoint or agentic-commerce mention.",
-    "If agents should pay, support an agent payment protocol (x402, ACP or AP2) and say so in llms.txt.");
+    "If agents should pay, support an agent payment protocol (x402, ACP or AP2) and say so in llms.txt.", false);
 
+  // A layer with nothing to check (no prices, so no payment checks) is left out and the others are scaled up to 100.
+  const counted = checks.filter(c => !c.na);
+  const scale = 100 / Object.entries(AGENT_LAYERS).reduce((n, [key, l]) => n + (counted.some(c => c.layer === key) ? l.weight : 0), 0);
   const layers = Object.fromEntries(Object.entries(AGENT_LAYERS).map(([key, layer]) => {
-    const items = checks.filter(c => c.layer === key), passed = items.filter(c => c.ok).length;
-    const points = items.length ? layer.weight * passed / items.length : 0;
-    return [key, { ...layer, passed, total: items.length, points: Math.round(points * 10) / 10, percent: items.length ? Math.round(passed / items.length * 100) : 0 }];
+    const items = counted.filter(c => c.layer === key), passed = items.filter(c => c.ok).length;
+    const weight = items.length ? Math.round(layer.weight * scale * 10) / 10 : 0;
+    const points = items.length ? layer.weight * scale * passed / items.length : 0;
+    return [key, { ...layer, weight, passed, total: items.length, points: Math.round(points * 10) / 10, percent: items.length ? Math.round(passed / items.length * 100) : null }];
   }));
   const score = Math.round(Object.values(layers).reduce((n, l) => n + l.points, 0));
   const { grade, label } = agentGrade(score);
-  const fixes = checks.filter(c => !c.ok).map(c => ({ layer: c.layer, id: c.id, name: c.name, fix: c.fix, impact: AGENT_LAYERS[c.layer].weight / Math.max(1, layers[c.layer].total), minutes: AGENT_FIX_MINUTES[c.layer] ?? 30 }))
+  const fixes = counted.filter(c => !c.ok).map(c => ({ layer: c.layer, id: c.id, name: c.name, fix: c.fix, impact: layers[c.layer].weight / Math.max(1, layers[c.layer].total), minutes: AGENT_CHECK_MINUTES[c.id] ?? AGENT_FIX_MINUTES[c.layer] ?? 30 }))
     .sort((a, b) => b.impact - a.impact).map(f => ({ ...f, impact: Math.round(f.impact * 10) / 10 }));
 
   return {
     url: target.href, platform: detectPlatform(html), status: page.status, audited_at: new Date().toISOString(), duration_ms: Date.now() - started,
     score, grade, grade_label: label, layers, checks, fixes,
-    methodology: "Four weighted layers scored by the share of checks that pass. Checks read server-delivered HTML and well-known files; they do not run a live agent."
+    methodology: "Four weighted layers scored by the share of checks that pass. Checks that do not apply to the site, and optional extras it does not have, are not counted. Checks read server-delivered HTML and well-known files; they do not run a live agent."
   };
 }
 
@@ -993,6 +1008,10 @@ export default {
       if (request.method === "GET" && url.pathname === "/api/health") {
         return reply({ ok: true, service: "citewize-api", database: env.DB && typeof env.DB.prepare === "function" ? "connected" : "not configured" });
       }
+      if (url.pathname === "/mcp") return await handleMcp(request, {
+        headers: cors(origin, env),
+        runCheck: (route, target) => runUrlAudit({ headers: request.headers, json: async () => ({ url: target }) }, env, ctx, route, URL_AUDITS[route])
+      });
       if (request.method === "GET" && url.pathname === "/api/plan") {
         const db = env.DB && typeof env.DB.prepare === "function" ? env.DB : null;
         let user = null;

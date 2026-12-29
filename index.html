@@ -18,13 +18,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://seo.falsewinger.com/#org", "name": "Citewize", "url": "https://seo.falsewinger.com/", "logo": "https://seo.falsewinger.com/assets/cw/mark.png"}, {"@type": "WebSite", "@id": "https://seo.falsewinger.com/#site", "name": "Citewize", "url": "https://seo.falsewinger.com/", "publisher": {"@id": "https://seo.falsewinger.com/#org"}}, {"@type": "WebApplication", "name": "Citewize", "url": "https://seo.falsewinger.com/", "description": "Paste one address. Citewize scores search, AI answers, visitor experience and agents, then ranks the fixes. Free for any single page.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "publisher": {"@id": "https://seo.falsewinger.com/#org"}, "offers": {"@type": "Offer", "name": "Free checks for any single page", "price": "0", "priceCurrency": "USD", "url": "https://seo.falsewinger.com/#plans"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What do the scores measure?", "acceptedAnswer": {"@type": "Answer", "text": "Diagnostics from the HTML a page serves and its public files, such as robots.txt, the sitemap and llms.txt. They do not measure rankings, citations or indexing."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. Free checks run without one. Your recent checks are kept in this browser only."}}, {"@type": "Question", "name": "Does Citewize run JavaScript?", "acceptedAnswer": {"@type": "Answer", "text": "No. Checks read the HTML the server returns. Content that appears only after JavaScript runs is read as missing."}}, {"@type": "Question", "name": "Why did a check fail with HTTP 429?", "acceptedAnswer": {"@type": "Answer", "text": "Some sites block automated checkers. Citewize reports the refusal as an error and does not keep it, so you can run the check again later."}}, {"@type": "Question", "name": "What does Citewize keep on its servers?", "acceptedAnswer": {"@type": "Answer", "text": "For each check, only the URL, the score, the grade and the date, for 90 days. Full reports are not stored, and results are cached for 15 minutes."}}]}]}</script>
 <!-- /own-seo -->
+<link rel="service-desc" type="application/vnd.oai.openapi+json" href="/openapi.json">
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-4">
-<script src="/assets/cw/citewize.js?v=20261229-4"></script>
-<script src="/assets/cw/fix-guide.js?v=20261229-4"></script>
-<script src="/assets/cw/report-pdf.js?v=20261229-4" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-6">
+<script src="/assets/cw/citewize.js?v=20261229-6"></script>
+<script src="/assets/cw/fix-guide.js?v=20261229-6"></script>
+<script src="/assets/cw/report-pdf.js?v=20261229-6" defer></script>
 <style>
 /* Tools: one ruled list, a number, a name, a line, and a tag */
 .tool-list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
@@ -132,9 +133,9 @@
     <div class="cw-wrap hero-inner" data-enter>
       <h1 class="cw-title" id="heroTitle">Know how your site shows up in search and AI.</h1>
       <p class="cw-lede">Citewize is a free website checker. Paste an address to see how well search, AI answers, Google's AI Overviews, visitors and AI agents can use the page, and what to fix first.</p>
-      <form class="cw-form" id="form" novalidate>
+      <form class="cw-form" id="form" novalidate toolname="check_website" tooldescription="Checks one public web page and shows six scores for search, AI answers, citations, AI Overviews, visitor experience and AI agents, with a ranked list of fixes. Takes about 30 seconds." toolautosubmit>
         <label class="sr-only" for="url">Your website or a competitor</label>
-        <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="Enter your website or a competitor" required>
+        <input class="cw-input" id="url" name="url" toolparamdescription="Address of the page to check, such as https://example.com/" type="url" inputmode="url" autocomplete="url" placeholder="Enter your website or a competitor" required>
         <button class="btn btn-ink" id="run" type="submit">Start Analysis <span class="arrow" aria-hidden="true">→</span></button>
       </form>
       <div class="cw-meta"><span>Free for any single page</span><span>No sign-up</span><span>About 30 seconds</span></div>
@@ -213,7 +214,7 @@
 
   <section class="cw-section" id="plans" aria-labelledby="plansTitle">
     <div class="cw-wrap">
-      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="plansTitle">Free for any single page</h2><p>Premium adds reports, whole-site crawls and a dashboard that watches your sites every day.</p></div></div>
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="plansTitle">Free for any single page</h2><p>Premium adds reports, whole-site crawls and a dashboard that watches your sites every day. Already watching a site? <a href="/dashboard/">Sign in to your dashboard</a>.</p></div></div>
       <div class="card">
         <div class="tablewrap">
           <table class="compare">
@@ -267,7 +268,7 @@
 
   <section class="cw-section" id="faq" aria-labelledby="faqTitle">
     <div class="cw-wrap">
-      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="faqTitle">Questions</h2><p>More on the scores and their limits is on the <a href="/about/">About page</a>.</p></div></div>
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="faqTitle">Questions</h2><p>More on the scores and their limits is on the <a href="/about/">About page</a>. Building something? See the <a href="/developers/">developer docs</a>.</p></div></div>
       <div class="faq">
         <details><summary>What do the scores measure?</summary><p>Diagnostics from the HTML a page serves and its public files, such as robots.txt, the sitemap and llms.txt. They do not measure rankings, citations or indexing.</p></details>
         <details><summary>Do I need an account?</summary><p>No. Free checks run without one. Your recent checks are kept in this browser only.</p></details>
@@ -404,7 +405,12 @@ async function run(raw) {
   }
   $('run').disabled = $('rerun').disabled = false;
 }
-$('form').addEventListener('submit', e => { e.preventDefault(); run($('url').value); });
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const done = run($('url').value);
+  // WebMCP: an agent in the browser that submitted the form gets the result back as text.
+  if (e.agentInvoked && typeof e.respondWith === 'function') e.respondWith(done.then(() => current ? JSON.stringify({ url: current.url, overall: overallOf(current), scores: { search: current.page?.scores?.seo, answers: current.page?.scores?.aeo, citations: citations(current), ai_overviews: current.page?.scores?.aio, experience: current.page?.scores?.sxo, agents: current.agent?.score }, fixes: (current.fixAll || []).slice(0, 10).map(f => f.name + ': ' + f.text) }) : $('status').textContent));
+});
 $('rerun').addEventListener('click', () => current && run(current.url));
 $('export').addEventListener('click', () => {
   if (!current) return;

@@ -1,0 +1,381 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Citewize API",
+    "version": "1.0.0",
+    "summary": "Check how a public page does in search, AI answers and for AI agents.",
+    "description": "Free, no key and no sign-in. Each check allows 5 new addresses per hour from one IP address. A repeat of the same address within 15 minutes is served from cache and does not count. Reports hold more fields than are listed here. Do not send an Origin header from a server."
+  },
+  "externalDocs": {
+    "url": "https://seo.falsewinger.com/developers/"
+  },
+  "servers": [
+    {
+      "url": "https://seo-api.falsewinger.com"
+    }
+  ],
+  "paths": {
+    "/api/seo/url-audit": {
+      "post": {
+        "operationId": "checkPage",
+        "summary": "Check a page",
+        "description": "Scores for search, answers, citations, AI Overviews and visitor experience, with ranked fixes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2048,
+                    "description": "Full address of a public page."
+                  }
+                }
+              },
+              "example": {
+                "url": "https://example.com/"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/ai-audit": {
+      "post": {
+        "operationId": "checkAiSearch",
+        "summary": "Check AI search access",
+        "description": "Tests 17 AI crawlers against the page and reads its content, structured data and publisher signals.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2048,
+                    "description": "Full address of a public page."
+                  }
+                }
+              },
+              "example": {
+                "url": "https://example.com/"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/agent-audit": {
+      "post": {
+        "operationId": "checkAgentReadiness",
+        "summary": "Check agent readiness",
+        "description": "Grades whether an AI agent can find, read and use the site.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2048,
+                    "description": "Full address of a public page."
+                  }
+                }
+              },
+              "example": {
+                "url": "https://example.com/"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Service status",
+        "responses": {
+          "200": {
+            "description": "The service is up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "Error": {
+        "description": "The check could not run. The message says why.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "PageReport": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "pageType": {
+            "enum": [
+              "article",
+              "page"
+            ]
+          },
+          "platform": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string"
+          },
+          "scores": {
+            "type": "object",
+            "properties": {
+              "seo": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "aeo": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "geo": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "aio": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "sxo": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "priorityFixes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "priority": {
+                  "enum": [
+                    "high",
+                    "medium",
+                    "normal",
+                    "low"
+                  ]
+                },
+                "minutes": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AiReport": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "crawlers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "pass",
+                    "warning"
+                  ]
+                }
+              }
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "pass",
+                    "warning"
+                  ]
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AgentReport": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "grade": {
+            "enum": [
+              "A+",
+              "A",
+              "B",
+              "C",
+              "D",
+              "F"
+            ]
+          },
+          "fixes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "fix": {
+                  "type": "string"
+                },
+                "impact": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

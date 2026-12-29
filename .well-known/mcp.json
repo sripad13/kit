@@ -1,0 +1,9 @@
+{
+  "name": "citewize",
+  "title": "Citewize",
+  "description": "Check how a public page does in search, AI answers and for AI agents.",
+  "url": "https://seo-api.falsewinger.com/mcp",
+  "transport": "streamable-http",
+  "authentication": "none",
+  "documentation": "https://seo.falsewinger.com/developers/"
+}

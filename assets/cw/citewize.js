@@ -101,7 +101,7 @@
     const el = document.createElement('footer');
     el.className = 'cw-footer';
     el.innerHTML = '<div class="cw-wrap"><a class="cw-brand" href="/" aria-label="Citewize home"><img src="/brand/citewize-mark.svg" alt="" width="28" height="28"><span>citewize</span></a>'
-      + '<nav aria-label="Footer">' + NAV.slice(1).map(([n, u]) => '<a href="' + u + '">' + n + '</a>').join('') + '<a href="/about/">About</a><button type="button" class="cw-api-open">API settings</button></nav>'
+      + '<nav aria-label="Footer">' + NAV.slice(1).map(([n, u]) => '<a href="' + u + '">' + n + '</a>').join('') + '<a href="/about/">About</a><a href="/developers/">Developers</a><button type="button" class="cw-api-open">API settings</button></nav>'
       + '<p>Scores are diagnostics from the HTML a page serves and its public files. They do not measure rankings, citations or indexing, and pages that need JavaScript to show content are read as served.</p></div>';
     document.body.appendChild(el);
     const dlg = document.createElement('dialog');

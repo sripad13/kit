@@ -1,0 +1,137 @@
+# Citewize
+
+> Citewize is a free website checker. Paste an address to see how well search engines, AI answers, Google's AI Overviews, visitors and AI agents can use a page, with ranked fixes and steps for each platform.
+
+It reads the HTML a page serves. It does not measure rankings, traffic or real citations.
+
+## Tools
+
+- [Overview](https://seo.falsewinger.com/): Paste one address, get six scores and a ranked list of fixes.
+- [Page check: search, AI and experience scores](https://seo.falsewinger.com/optimize/): Checks one live page or a draft: titles, indexing, content, structured data, AI Overviews and visitor experience.
+- [AI search check: can AI read and quote you?](https://seo.falsewinger.com/audit/): Tests 17 AI crawlers against one page, plus readable HTML, structured data and publisher signals.
+- [Site crawl: score up to 20 pages at once](https://seo.falsewinger.com/audit/site/): Scores up to 20 pages from a sitemap and lists the widest problems first.
+- [Draft check: test an article before you publish](https://seo.falsewinger.com/audit/prepublish/): Checks a draft article's headline, structure, answers and sources before publishing.
+- [Agent check: can AI agents use your site?](https://seo.falsewinger.com/agents/): Grades whether an AI agent can find, read, use and pay on a site, from A+ to F.
+- [Site tools: sitemap, llms.txt and missing pages](https://seo.falsewinger.com/site-tools/): Finds missing pages and drafts llms.txt, sitemap.xml, robots.txt, titles and descriptions.
+- [Listing kit: business listings, done by hand](https://seo.falsewinger.com/listing-kit/): Drafts listing copy and suggests directories by country. It submits nothing.
+
+## About
+
+- [How it works and its limits](https://seo.falsewinger.com/about/): How the six scores work, what they cannot see, and what is stored.
+
+## Developers
+
+- [API and MCP docs](https://seo.falsewinger.com/developers/): Free HTTP API and MCP server, no key.
+- [OpenAPI description](https://seo.falsewinger.com/openapi.json): Machine-readable API.
+- MCP server (Streamable HTTP, no sign-in): https://seo-api.falsewinger.com/mcp
+
+---
+
+# What Citewize checks, and what it cannot see.
+
+Citewize is a free website checker. It reads a page the way a search engine or an AI assistant receives it, scores six areas out of 100, and lists what to fix with steps for your platform.
+[Check a page](https://seo.falsewinger.com/)
+
+## What do the six scores mean?
+
+Each score covers one way people reach a site. All six run on a single page, and the overall score is their average.
+
+- **Search:** titles, indexing, canonical addresses and structure.
+- **Answers:** questions, direct answers and headings that an answer engine can lift.
+- **Citations:** signs of who stands behind the page. Articles are also checked for an author, dates and sources.
+- **AI Overviews:** whether Google may index, read and quote the page. If it may not, the score is 0.
+- **Experience:** phone fit, a clear opening, a next step and a page that loads steadily.
+- **Agents:** whether an AI agent can find, read and use the site, graded from A+ to F.
+
+## How are the scores worked out?
+
+Most scores are the share of checks that pass. Citations and Agents give some groups of checks more weight. Citewize reads the page's HTML, its headers, and public files such as robots.txt and the sitemap.
+The AI Overviews checks follow Google's [guide to generative AI features in Search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide). The structured data checks use the types defined at [schema.org](https://schema.org/).
+
+## What can Citewize not see?
+
+- Rankings, traffic, or whether an AI assistant has really quoted you.
+- Content that appears only after JavaScript runs.
+- Private settings, such as those in Google Search Console.
+- How fast the page is for real visitors. We take one reading from our server.
+
+A high score means fewer obstacles. It does not promise a ranking.
+
+## What is stored when I run a check?
+
+For the AI search and Agents checks: the address, the score, the grade and the date, for 90 days. Full reports are not kept, and results are cached for 15 minutes. The list of sites you checked stays in your own browser. To enforce the hourly limit, we keep a scrambled form of your IP address for a short time.
+If you sign in with Google for the dashboard, we also store your email address, the sites you watch and their scores. Pages on this site use an analytics script that records page views, clicks and scrolling. It does not read what you type.
+
+## Where should I start?
+
+Run the [overview](https://seo.falsewinger.com/) on your homepage and work down the list. Then use [Site tools](https://seo.falsewinger.com/site-tools/) for missing files, the [site crawl](https://seo.falsewinger.com/audit/site/) for problems that repeat across pages, and the [listing kit](https://seo.falsewinger.com/listing-kit/) if you serve local customers.
+
+---
+
+# Questions
+
+## What do the scores measure?
+
+Diagnostics from the HTML a page serves and its public files, such as robots.txt, the sitemap and llms.txt. They do not measure rankings, citations or indexing.
+
+## Do I need an account?
+
+No. Free checks run without one. Your recent checks are kept in this browser only.
+
+## Does Citewize run JavaScript?
+
+No. Checks read the HTML the server returns. Content that appears only after JavaScript runs is read as missing.
+
+## Why did a check fail with HTTP 429?
+
+Some sites block automated checkers. Citewize reports the refusal as an error and does not keep it, so you can run the check again later.
+
+## What does Citewize keep on its servers?
+
+For each check, only the URL, the score, the grade and the date, for 90 days. Full reports are not stored, and results are cached for 15 minutes.
+
+---
+
+# Run Citewize from your code or your AI agent.
+
+The same checks as the website, as a free HTTP API and an MCP server. There is no key and no sign-in. Each check allows 5 new addresses per hour from one IP address.
+[Get the OpenAPI file](https://seo.falsewinger.com/openapi.json)
+
+## How do I connect an AI agent?
+
+Add this address as a remote MCP server in any client that supports Streamable HTTP. It needs no authentication.
+
+```
+https://seo-api.falsewinger.com/mcp
+```
+
+It offers three read-only tools. Each takes one `url`.
+
+- `check_page`: scores for search, answers, citations, AI Overviews and experience, with ranked fixes.
+- `check_ai_search`: which of 17 AI crawlers are blocked, and what makes the page hard to read or cite.
+- `check_agent_readiness`: a grade from A+ to F, with what to fix.
+
+## How do I call the API?
+
+Send a POST request with the address of a public page. The answer is JSON.
+
+```
+curl -X POST https://seo-api.falsewinger.com/api/seo/url-audit \
+-H "Content-Type: application/json" \
+-d '{"url":"https://example.com/"}'
+```
+
+- `POST /api/seo/url-audit`: page check
+- `POST /api/ai-audit`: AI search check
+- `POST /api/agent-audit`: agent check
+
+Call it from a server. Browsers on other websites are refused.
+
+## What are the limits?
+
+Each check allows 5 new addresses per hour from one IP address, then answers with HTTP 429. Asking for the same address again within 15 minutes returns the saved result and does not count. Agents that share a server share its limit.
+Only public pages can be checked. A failed check returns an `error` message that says why.
+
+## Can I rely on it?
+
+It is free and comes without an uptime promise. New fields may appear in the answers, so ignore any you do not know. Read [what the scores mean and what they cannot see](https://seo.falsewinger.com/about/) before you act on them.

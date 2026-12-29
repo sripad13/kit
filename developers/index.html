@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Developers: the Citewize API and MCP server for agents</title>
+<meta name="description" content="Run Citewize checks from your own code or from an AI agent. A free HTTP API and MCP server with no key and no sign-in.">
+<meta name="theme-color" content="#FF4B1F">
+<meta property="og:title" content="Developers: the Citewize API and MCP server for agents">
+<meta property="og:description" content="A free HTTP API and MCP server. No key, no sign-in.">
+<!-- own-seo -->
+<link rel="canonical" href="https://seo.falsewinger.com/developers/">
+<meta property="og:url" content="https://seo.falsewinger.com/developers/">
+<meta property="og:site_name" content="Citewize">
+<meta property="og:image" content="https://seo.falsewinger.com/brand/citewize-share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://seo.falsewinger.com/#org", "name": "Citewize", "url": "https://seo.falsewinger.com/", "logo": "https://seo.falsewinger.com/assets/cw/mark.png"}, {"@type": "WebPage", "name": "Developers: the Citewize API and MCP server for agents", "url": "https://seo.falsewinger.com/developers/", "description": "Run Citewize checks from your own code or from an AI agent. A free HTTP API and MCP server with no key and no sign-in.", "isPartOf": {"@type": "WebSite", "@id": "https://seo.falsewinger.com/#site", "name": "Citewize", "url": "https://seo.falsewinger.com/"}, "publisher": {"@id": "https://seo.falsewinger.com/#org"}}]}</script>
+<!-- /own-seo -->
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-6">
+<script src="/assets/cw/citewize.js?v=20261229-6"></script>
+<style>
+.about{max-width:760px;display:grid;gap:40px}
+.about h2{margin:0 0 10px;font:500 28px/1.15 var(--display);letter-spacing:-.03em}
+.about p{margin:0 0 12px;font-size:17px;line-height:1.6}
+.about ul{margin:0;padding-left:20px;display:grid;gap:8px;font-size:16.5px;line-height:1.55}
+.about pre.code{margin:0 0 14px;padding:14px;border-radius:12px;background:var(--sunk);border:1px solid var(--line);font:500 13.5px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.about code{font:500 .9em var(--mono)}
+</style>
+<script defer src="https://kliqbaits.falsewinger.com/k.js" data-site="site_seo"></script>
+</head>
+<body>
+<main>
+  <section class="cw-hero compact" aria-labelledby="t">
+    <div class="cw-wrap" data-enter>
+      <span class="cw-eyebrow">Developers</span>
+      <h1 class="cw-title" id="t">Run Citewize from your code or your AI agent.</h1>
+      <p class="cw-lede">The same checks as the website, as a free HTTP API and an MCP server. There is no key and no sign-in. Each check allows 5 new addresses per hour from one IP address.</p>
+      <a class="btn btn-ink" style="margin-top:20px" href="/openapi.json">Get the OpenAPI file <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </section>
+  <section class="cw-section">
+    <div class="cw-wrap"><div class="about">
+      <section><h2>How do I connect an AI agent?</h2>
+        <p>Add this address as a remote MCP server in any client that supports Streamable HTTP. It needs no authentication.</p>
+        <pre class="code" tabindex="0">https://seo-api.falsewinger.com/mcp</pre>
+        <p>It offers three read-only tools. Each takes one <code>url</code>.</p>
+        <ul>
+          <li><code>check_page</code>: scores for search, answers, citations, AI Overviews and experience, with ranked fixes.</li>
+          <li><code>check_ai_search</code>: which of 17 AI crawlers are blocked, and what makes the page hard to read or cite.</li>
+          <li><code>check_agent_readiness</code>: a grade from A+ to F, with what to fix.</li>
+        </ul></section>
+      <section><h2>How do I call the API?</h2>
+        <p>Send a POST request with the address of a public page. The answer is JSON.</p>
+        <pre class="code" tabindex="0">curl -X POST https://seo-api.falsewinger.com/api/seo/url-audit \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://example.com/"}'</pre>
+        <ul>
+          <li><code>POST /api/seo/url-audit</code>: page check</li>
+          <li><code>POST /api/ai-audit</code>: AI search check</li>
+          <li><code>POST /api/agent-audit</code>: agent check</li>
+        </ul>
+        <p style="margin-top:12px">Call it from a server. Browsers on other websites are refused.</p></section>
+      <section><h2>What are the limits?</h2>
+        <p>Each check allows 5 new addresses per hour from one IP address, then answers with HTTP 429. Asking for the same address again within 15 minutes returns the saved result and does not count. Agents that share a server share its limit.</p>
+        <p>Only public pages can be checked. A failed check returns an <code>error</code> message that says why.</p></section>
+      <section><h2>Can I rely on it?</h2>
+        <p>It is free and comes without an uptime promise. New fields may appear in the answers, so ignore any you do not know. Read <a href="/about/">what the scores mean and what they cannot see</a> before you act on them.</p></section>
+    </div></div>
+  </section>
+</main>
+</body>
+</html>

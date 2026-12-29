@@ -287,3 +287,4 @@ details.more-fixes>summary{cursor:pointer;font-weight:600;min-height:44px;displa
 @media (max-width:640px){.fix-side{grid-column:2;flex-direction:row;align-items:center}}
 @media (min-width:981px){.grid-4.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .about-line{margin:0;padding:32px 0 40px;color:var(--muted);font-size:15px}
+.check b{overflow-wrap:anywhere}

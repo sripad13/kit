@@ -20,10 +20,10 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-4">
-<script src="/assets/cw/citewize.js?v=20261229-4"></script>
-<script src="/assets/cw/fix-guide.js?v=20261229-4"></script>
-<script src="/assets/cw/report-pdf.js?v=20261229-4" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-6">
+<script src="/assets/cw/citewize.js?v=20261229-6"></script>
+<script src="/assets/cw/fix-guide.js?v=20261229-6"></script>
+<script src="/assets/cw/report-pdf.js?v=20261229-6" defer></script>
 <style>
 .layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .layer{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -94,7 +94,7 @@
         <div class="card"><div class="card-head"><h2>Fix these first</h2><span class="sub">Most points first</span></div><div class="fixes" id="fixes"></div></div>
         <div class="card"><div class="card-head"><h2>All checks</h2><span class="sub" id="checkCount"></span></div><div id="checks"></div></div>
       </div>
-      <p class="muted small">Checks read the HTML the page serves and its public files (robots.txt, llms.txt, OpenAPI, MCP, OAuth, security.txt). Citewize does not run a live agent through the site. Redirects are not followed, so enter the final address.</p>
+      <p class="muted small">Checks read the HTML the page serves and its public files (robots.txt, llms.txt, OpenAPI, MCP, OAuth, security.txt). Citewize does not run a live agent through the site.</p>
     </div>
   </section>
   <div class="cw-wrap"><p class="about-line">New to Citewize? Read <a href="/about/">what the scores mean and what they cannot see</a>, or <a href="/">check a whole page</a> in one go.</p></div>
@@ -113,14 +113,14 @@ function render(r) {
   $('reportUrl').textContent = r.url + ' · ' + new Date(r.audited_at).toLocaleString();
   $('fullLink').href = '/?url=' + encodeURIComponent(r.url);
   $('scale').innerHTML = BANDS.map(([g, range, label]) => '<div' + (g === r.grade ? ' class="on" aria-current="true"' : '') + '><b>' + g + '</b><span>' + range + '<br>' + label + '</span></div>').join('');
-  $('layers').innerHTML = ORDER.map(k => { const l = r.layers[k]; return '<div class="layer tone-' + CW.tone(l.percent) + '"><span class="tile-label">' + CW.esc(l.label) + '</span><span class="pts">' + l.points + '<small>/' + l.weight + '</small></span><div class="bar"><i style="width:' + l.percent + '%"></i></div><p>' + l.passed + ' of ' + l.total + ' checks pass. ' + CW.esc(l.question) + '</p></div>'; }).join('');
+  $('layers').innerHTML = ORDER.map(k => { const l = r.layers[k]; if (!l.total) return '<div class="layer"><span class="tile-label">' + CW.esc(l.label) + '</span><span class="pts">–</span><p>Not counted. Nothing on this site calls for these checks.</p></div>'; return '<div class="layer tone-' + CW.tone(l.percent) + '"><span class="tile-label">' + CW.esc(l.label) + '</span><span class="pts">' + l.points + '<small>/' + l.weight + '</small></span><div class="bar"><i style="width:' + l.percent + '%"></i></div><p>' + l.passed + ' of ' + l.total + ' checks pass. ' + CW.esc(l.question) + '</p></div>'; }).join('');
   CW.guide.start(r.url, r.platform);
   $('fixes').innerHTML = r.fixes.length ? CW.guide.picker() + r.fixes.map(f => CW.fixRow({ name: f.name, text: f.fix, minutes: f.minutes, tag: '+' + f.impact + ' pts' })).join('') : '<div class="empty">Nothing to fix. Every check passed.</div>';
   CW.guide.refresh();
-  $('checkCount').textContent = r.checks.filter(c => c.ok).length + ' of ' + r.checks.length + ' pass';
+  $('checkCount').textContent = r.checks.filter(c => c.ok).length + ' of ' + r.checks.filter(c => !c.na).length + ' pass';
   $('checks').innerHTML = ORDER.map(k => { const items = r.checks.filter(c => c.layer === k), l = r.layers[k];
-    return '<details class="fold"' + (items.some(c => !c.ok) && k === ORDER.find(x => r.checks.some(c => c.layer === x && !c.ok)) ? ' open' : '') + '><summary>' + CW.esc(l.label) + ' · ' + l.passed + '/' + l.total + '</summary><div class="checks">'
-      + items.map(c => '<div class="check tone-' + (c.ok ? 'pass' : 'fail') + '"><span class="check-icon" aria-label="' + (c.ok ? 'Pass' : 'Fail') + '">' + (c.ok ? '✓' : '✕') + '</span><div><b>' + CW.esc(c.name) + '</b><p>' + CW.esc(c.detail) + '</p></div></div>').join('') + '</div></details>'; }).join('');
+    return '<details class="fold"' + (items.some(c => !c.ok && !c.na) && k === ORDER.find(x => r.checks.some(c => c.layer === x && !c.ok && !c.na)) ? ' open' : '') + '><summary>' + CW.esc(l.label) + ' · ' + l.passed + '/' + l.total + '</summary><div class="checks">'
+      + items.map(c => '<div class="check tone-' + (c.ok ? 'pass' : c.na ? 'none' : 'fail') + '"><span class="check-icon" aria-label="' + (c.ok ? 'Pass' : c.na ? 'Not counted' : 'Fail') + '">' + (c.ok ? '✓' : c.na ? '–' : '✕') + '</span><div><b>' + CW.esc(c.name) + '</b><p>' + CW.esc(c.detail) + (c.na ? ' Not counted: optional, or not something this site needs.' : '') + '</p></div></div>').join('') + '</div></details>'; }).join('');
 }
 async function run(raw) {
   const url = CW.normaliseUrl(raw);
@@ -141,11 +141,12 @@ $('exportBtn').addEventListener('click', () => {
   const r = current;
   CW.pdf.download({
     kind: 'Agent readiness report', title: 'Can AI agents use this site?', subject: r.url, date: r.audited_at,
-    score: { value: r.score, grade: r.grade, verdict: r.grade_label, note: r.checks.filter(c => c.ok).length + ' of ' + r.checks.length + ' checks pass. Grades: A+ 95+, A 86+, B 70+, C 48+, D 28+, F below.' },
-    tiles: ORDER.map(k => { const l = r.layers[k]; return { label: l.label, value: l.points, suffix: '/' + l.weight, bar: l.percent, note: l.passed + ' of ' + l.total + ' checks pass' }; }),
+    score: { value: r.score, grade: r.grade, verdict: r.grade_label, note: r.checks.filter(c => c.ok).length + ' of ' + r.checks.filter(c => !c.na).length + ' checks pass. Grades: A+ 95+, A 86+, B 70+, C 48+, D 28+, F below.' },
+    tiles: ORDER.filter(k => r.layers[k].total).map(k => { const l = r.layers[k]; return { label: l.label, value: l.points, suffix: '/' + l.weight, bar: l.percent, note: l.passed + ' of ' + l.total + ' checks pass' }; }),
     sections: [
       { type: 'fixes', title: 'Fix these first', sub: 'Most points first', items: r.fixes.map(f => ({ title: f.name, text: f.fix, extra: CW.guide.text(f.name), tag: '+' + f.impact + ' pts' })), empty: 'Every check passed.' },
-      { type: 'checks', title: 'All checks', sub: r.checks.filter(c => c.ok).length + ' of ' + r.checks.length + ' pass', groups: ORDER.map(k => ({ title: r.layers[k].label + ' · ' + r.layers[k].passed + '/' + r.layers[k].total, items: r.checks.filter(c => c.layer === k).map(c => ({ ok: c.ok, title: c.name, text: c.detail })) })) },
+      { type: 'checks', title: 'All checks', sub: r.checks.filter(c => c.ok).length + ' of ' + r.checks.filter(c => !c.na).length + ' pass', groups: ORDER.filter(k => r.layers[k].total).map(k => ({ title: r.layers[k].label + ' · ' + r.layers[k].passed + '/' + r.layers[k].total, items: r.checks.filter(c => c.layer === k && !c.na).map(c => ({ ok: c.ok, title: c.name, text: c.detail })) })) },
+      r.checks.some(c => c.na) && { type: 'notes', title: 'Not counted on this site', items: ['Optional extras, or things this site does not appear to need: ' + r.checks.filter(c => c.na).map(c => c.name).join('; ') + '.'] },
       { type: 'notes', title: 'How this was checked', items: ['Checks read the HTML the page serves and its public files (robots.txt, llms.txt, OpenAPI, MCP, OAuth, security.txt). Citewize does not run a live agent through the site.'] }
     ]
   }, 'citewize-agents-' + CW.host(r.url) + '.pdf', $('exportBtn'));
