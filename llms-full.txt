@@ -23,7 +23,7 @@ It reads the HTML a page serves. It does not measure rankings, traffic or real c
 
 - [API and MCP docs](https://seo.falsewinger.com/developers/): Free HTTP API and MCP server, no key.
 - [OpenAPI description](https://seo.falsewinger.com/openapi.json): Machine-readable API.
-- MCP server (Streamable HTTP, no sign-in): https://seo-api.falsewinger.com/mcp
+- [Citewize MCP](https://seo.falsewinger.com/mcp/): Setup for Claude, ChatGPT and Cursor. Server address (Streamable HTTP, no sign-in): https://seo-api.falsewinger.com/mcp
 
 ---
 
@@ -94,22 +94,12 @@ For each check, only the URL, the score, the grade and the date, for 90 days. Fu
 
 # Run Citewize from your code or your AI agent.
 
-The same checks as the website, as a free HTTP API and an MCP server. There is no key and no sign-in. Each check allows 5 new addresses per hour from one IP address.
+The same checks as the website, as a free HTTP API and an MCP server. There is no key and no sign-in.
 [Get the OpenAPI file](https://seo.falsewinger.com/openapi.json)
 
 ## How do I connect an AI agent?
 
-Add this address as a remote MCP server in any client that supports Streamable HTTP. It needs no authentication.
-
-```
-https://seo-api.falsewinger.com/mcp
-```
-
-It offers three read-only tools. Each takes one `url`.
-
-- `check_page`: scores for search, answers, citations, AI Overviews and experience, with ranked fixes.
-- `check_ai_search`: which of 17 AI crawlers are blocked, and what makes the page hard to read or cite.
-- `check_agent_readiness`: a grade from A+ to F, with what to fix.
+Use the MCP server at `https://seo-api.falsewinger.com/mcp`. It has nine read-only tools and needs no authentication. The [MCP page](https://seo.falsewinger.com/mcp/) has the steps for Claude, ChatGPT, Cursor and Claude Code.
 
 ## How do I call the API?
 
@@ -129,7 +119,7 @@ Call it from a server. Browsers on other websites are refused.
 
 ## What are the limits?
 
-Each check allows 5 new addresses per hour from one IP address, then answers with HTTP 429. Asking for the same address again within 15 minutes returns the saved result and does not count. Agents that share a server share its limit.
+Each API check allows 5 new addresses per hour from one IP address, then answers with HTTP 429. Asking for the same address again within 15 minutes returns the saved result and does not count. The MCP server allows 40, because people using the same AI service can share an address.
 Only public pages can be checked. A failed check returns an `error` message that says why.
 
 ## Can I rely on it?

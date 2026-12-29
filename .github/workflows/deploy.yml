@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - "worker/**"
+      - "assets/cw/fix-guide.js"
       - "tests/**"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:

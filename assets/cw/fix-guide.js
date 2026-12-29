@@ -2,7 +2,9 @@
    PLACES holds the menu path per platform, TOPICS the steps, NAMES maps each check name to a topic.
    A new check in the Worker needs a line in NAMES; tests/fix-guide.test.mjs fails without one. */
 (() => {
-  const CW = window.CW;
+  // The Worker imports this file too (for its MCP tool), and has no window.
+  const root = typeof window === 'undefined' ? globalThis : window;
+  const CW = root.CW || (root.CW = { esc: String });
   const PLATFORMS = { wordpress: 'WordPress', shopify: 'Shopify', wix: 'Wix', squarespace: 'Squarespace', webflow: 'Webflow', other: 'Custom site or other' };
   const all = text => Object.fromEntries(Object.keys(PLATFORMS).map(k => [k, text]));
 
@@ -273,9 +275,9 @@
   const OPTIONAL = new Set(['api', 'webmcp', 'agentpay', 'llms', 'speakable', 'markdown', 'securitytxt', 'hsts', 'definitions']);
 
   let platform = 'other', detected = '', page = '';
-  const fill = text => {
+  const fill = (text, at = page) => {
     let site = 'https://yoursite.com/', url = 'https://yoursite.com/this-page/';
-    try { const u = new URL(page); site = u.origin + '/'; url = u.origin + u.pathname; } catch {}
+    try { const u = new URL(at); site = u.origin + '/'; url = u.origin + u.pathname; } catch {}
     return text.replaceAll(URL_SLOT, () => url).replaceAll(SITE_SLOT, () => site);
   };
   const topicOf = (name, category) => category === 'crawler' ? 'unblock' : BY_NAME.get(String(name || '').toLowerCase()) || '';
@@ -284,6 +286,11 @@
     PLATFORMS, PLACES, TOPICS, NAMES, topicOf,
     platform: () => platform,
     optional: name => OPTIONAL.has(topicOf(name)),
+    // The same steps as data, for the MCP tool. Null when the issue is not one of ours.
+    steps(name, onPlatform, url) {
+      const id = topicOf(name) || (/crawler|\b\w*bot\b/i.test(name) ? 'unblock' : ''), t = TOPICS[id];
+      return t ? { where: PLACES[t.place][PLATFORMS[onPlatform] ? onPlatform : 'other'], steps: t.steps, ...(t.snippet ? { code: fill(t.snippet, url || '') } : {}), optional: OPTIONAL.has(id) } : null;
+    },
     // Called with each new result: which page it is, and the platform the Worker recognised (blank when unsure).
     start(url, found) { page = url || ''; detected = PLATFORMS[found] ? found : ''; platform = detected || 'other'; guide.refresh(); },
     refresh() {

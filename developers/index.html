@@ -20,8 +20,8 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-6">
-<script src="/assets/cw/citewize.js?v=20261229-6"></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-7">
+<script src="/assets/cw/citewize.js?v=20261229-7"></script>
 <style>
 .about{max-width:760px;display:grid;gap:40px}
 .about h2{margin:0 0 10px;font:500 28px/1.15 var(--display);letter-spacing:-.03em}
@@ -38,21 +38,14 @@
     <div class="cw-wrap" data-enter>
       <span class="cw-eyebrow">Developers</span>
       <h1 class="cw-title" id="t">Run Citewize from your code or your AI agent.</h1>
-      <p class="cw-lede">The same checks as the website, as a free HTTP API and an MCP server. There is no key and no sign-in. Each check allows 5 new addresses per hour from one IP address.</p>
+      <p class="cw-lede">The same checks as the website, as a free HTTP API and an MCP server. There is no key and no sign-in.</p>
       <a class="btn btn-ink" style="margin-top:20px" href="/openapi.json">Get the OpenAPI file <span class="arrow" aria-hidden="true">→</span></a>
     </div>
   </section>
   <section class="cw-section">
     <div class="cw-wrap"><div class="about">
       <section><h2>How do I connect an AI agent?</h2>
-        <p>Add this address as a remote MCP server in any client that supports Streamable HTTP. It needs no authentication.</p>
-        <pre class="code" tabindex="0">https://seo-api.falsewinger.com/mcp</pre>
-        <p>It offers three read-only tools. Each takes one <code>url</code>.</p>
-        <ul>
-          <li><code>check_page</code>: scores for search, answers, citations, AI Overviews and experience, with ranked fixes.</li>
-          <li><code>check_ai_search</code>: which of 17 AI crawlers are blocked, and what makes the page hard to read or cite.</li>
-          <li><code>check_agent_readiness</code>: a grade from A+ to F, with what to fix.</li>
-        </ul></section>
+        <p>Use the MCP server at <code>https://seo-api.falsewinger.com/mcp</code>. It has nine read-only tools and needs no authentication. The <a href="/mcp/">MCP page</a> has the steps for Claude, ChatGPT, Cursor and Claude Code.</p></section>
       <section><h2>How do I call the API?</h2>
         <p>Send a POST request with the address of a public page. The answer is JSON.</p>
         <pre class="code" tabindex="0">curl -X POST https://seo-api.falsewinger.com/api/seo/url-audit \
@@ -65,7 +58,7 @@
         </ul>
         <p style="margin-top:12px">Call it from a server. Browsers on other websites are refused.</p></section>
       <section><h2>What are the limits?</h2>
-        <p>Each check allows 5 new addresses per hour from one IP address, then answers with HTTP 429. Asking for the same address again within 15 minutes returns the saved result and does not count. Agents that share a server share its limit.</p>
+        <p>Each API check allows 5 new addresses per hour from one IP address, then answers with HTTP 429. Asking for the same address again within 15 minutes returns the saved result and does not count. The MCP server allows 40, because people using the same AI service can share an address.</p>
         <p>Only public pages can be checked. A failed check returns an <code>error</code> message that says why.</p></section>
       <section><h2>Can I rely on it?</h2>
         <p>It is free and comes without an uptime promise. New fields may appear in the answers, so ignore any you do not know. Read <a href="/about/">what the scores mean and what they cannot see</a> before you act on them.</p></section>

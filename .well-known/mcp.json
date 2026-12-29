@@ -5,5 +5,5 @@
   "url": "https://seo-api.falsewinger.com/mcp",
   "transport": "streamable-http",
   "authentication": "none",
-  "documentation": "https://seo.falsewinger.com/developers/"
+  "documentation": "https://seo.falsewinger.com/mcp/"
 }

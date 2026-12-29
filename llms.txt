@@ -23,4 +23,4 @@ It reads the HTML a page serves. It does not measure rankings, traffic or real c
 
 - [API and MCP docs](https://seo.falsewinger.com/developers/): Free HTTP API and MCP server, no key.
 - [OpenAPI description](https://seo.falsewinger.com/openapi.json): Machine-readable API.
-- MCP server (Streamable HTTP, no sign-in): https://seo-api.falsewinger.com/mcp
+- [Citewize MCP](https://seo.falsewinger.com/mcp/): Setup for Claude, ChatGPT and Cursor. Server address (Streamable HTTP, no sign-in): https://seo-api.falsewinger.com/mcp

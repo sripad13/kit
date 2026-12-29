@@ -1,5 +1,6 @@
 import { handleWorkspace, runScheduledChecks, currentUser, ensureWorkspaceSchema } from "./workspace.js";
 import { handleMcp } from "./mcp.js";
+import "../assets/cw/fix-guide.js"; // sets globalThis.CW.guide, the same fix steps the website shows
 import { isArticlePage } from "./page-type.js";
 import { aioChecks, sxoChecks, aioScore } from "./experience.js";
 import { FEATURE_TIERS, premiumSwitchOn, gateDecision, effectivePlan } from "./plans.js";
@@ -957,6 +958,10 @@ async function saveHistory(env, kind, r) {
   } catch { return false; }
 }
 
+// People using the same AI service arrive from the same few addresses, so MCP gets a higher limit for each address.
+// The overall cap protects the service, and the sites being checked, from one runaway agent.
+const MCP_LIMIT = 40, MCP_TOTAL = 400;
+const mcpAllowance = env => allowAuditRequest({ headers: new Headers({ "CF-Connecting-IP": "all" }) }, env, MCP_TOTAL, "mcp-total");
 async function runUrlAudit(request, env, ctx, path, cfg) {
   const body = await request.json().catch(() => null);
   const raw = String(body?.url || "");
@@ -970,6 +975,7 @@ async function runUrlAudit(request, env, ctx, path, cfg) {
     if (hit) return [200, { ...(await hit.json()), cached: true }];
   }
   if (!await allowAuditRequest(request, env, cfg.limit, cfg.bucket)) return [429, { error: cfg.name + " limit reached: " + cfg.limit + " new checks per hour. Checks of the same URL within 15 minutes do not count." }];
+  if (cfg.allow && !await cfg.allow()) return [429, { error: "Citewize is very busy with agent requests. Try again within the hour." }];
   const result = await cfg.run(safe.url.href, body);
   if (result.error) return [400, { error: result.error }];
   result.history_saved = await saveHistory(env, cfg.history, result);
@@ -1010,7 +1016,18 @@ export default {
       }
       if (url.pathname === "/mcp") return await handleMcp(request, {
         headers: cors(origin, env),
-        runCheck: (route, target) => runUrlAudit({ headers: request.headers, json: async () => ({ url: target }) }, env, ctx, route, URL_AUDITS[route])
+        guide: globalThis.CW.guide,
+        runCheck: async (route, body) => {
+          const denied = await planGate(request, env, FEATURE_OF_ROUTE[route]);
+          if (denied) return [denied.status, { error: denied.error + " Use it on seo.falsewinger.com." }];
+          const cfg = URL_AUDITS[route];
+          return runUrlAudit({ headers: request.headers, json: async () => body }, env, ctx, route, { ...cfg, limit: MCP_LIMIT, bucket: "mcp-" + cfg.bucket, allow: () => mcpAllowance(env) });
+        },
+        runDraft: async input => {
+          if (input.content.length < 80) return [400, { error: "Provide at least 80 characters of article text." }];
+          if (!await allowAuditRequest(request, env, MCP_LIMIT, "mcp-draft")) return [429, { error: "Draft check limit reached. Try again in an hour." }];
+          return [200, auditPrepublishDraft(input)];
+        }
       });
       if (request.method === "GET" && url.pathname === "/api/plan") {
         const db = env.DB && typeof env.DB.prepare === "function" ? env.DB : null;
