@@ -246,13 +246,14 @@ export function extractBusiness(html) {
   const country = v => text(v && typeof v === "object" ? v.name : v);
   const typed = nodes.filter(n => [].concat(n["@type"] || []).some(t => /Business|Organization|Store|Restaurant|Hotel|Clinic|Dentist|Physician|Attorney|Corporation|School/i.test(String(t))));
   const best = typed.find(n => n.address && n.telephone) || typed.find(n => n.address || n.telephone) || typed[0];
-  if (!best) return { name: "", street: "", city: "", phone: "", email: "" };
+  if (!best) return { name: "", street: "", city: "", town: "", phone: "", email: "" };
   const address = [].concat(best.address || [])[0];
   const parts = address && typeof address === "object" ? address : {};
   return {
     name: text(best.name),
     street: typeof address === "string" ? text(address) : text(parts.streetAddress),
     city: [text(parts.addressLocality), text(parts.addressRegion), text(parts.postalCode), country(parts.addressCountry)].filter(Boolean).join(", "),
+    town: text(parts.addressLocality),
     phone: text([].concat(best.telephone || [])[0]),
     email: text([].concat(best.email || [])[0]).replace(/^mailto:/i, "")
   };

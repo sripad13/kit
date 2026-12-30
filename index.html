@@ -22,10 +22,10 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261229-7">
-<script src="/assets/cw/citewize.js?v=20261229-7"></script>
-<script src="/assets/cw/fix-guide.js?v=20261229-7"></script>
-<script src="/assets/cw/report-pdf.js?v=20261229-7" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261230-1">
+<script src="/assets/cw/citewize.js?v=20261230-1"></script>
+<script src="/assets/cw/fix-guide.js?v=20261230-1"></script>
+<script src="/assets/cw/report-pdf.js?v=20261230-1" defer></script>
 <style>
 /* Tools: one ruled list, a number, a name, a line, and a tag */
 .tool-list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
@@ -162,9 +162,10 @@
         </div>
       </div>
       <div class="grid-4 six" id="tiles"></div>
+      <div class="card askai"><div><h2>Does AI actually name you?</h2><p>These scores show whether AI can use your page. To see whether it does, ask it ten customer questions now, then again after your fixes.</p></div><a class="btn btn-ink" id="askLink" href="/ai-questions/">Get my questions <span class="arrow" aria-hidden="true">→</span></a></div>
       <div class="split">
         <div class="card">
-          <div class="card-head"><h2>Fix these first</h2><span class="sub" id="fixCount"></span></div>
+          <div class="card-head"><h2>What to fix</h2><span class="sub" id="fixCount"></span></div>
           <div class="fixes" id="fixes"><div class="empty">Waiting for results…</div></div>
         </div>
         <div class="card">
@@ -242,7 +243,7 @@
 
   <section class="cw-section" id="tools" aria-labelledby="toolsTitle">
     <div class="cw-wrap">
-      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="toolsTitle">Eight ways to use it</h2><p>Each one covers a different part of being found, read and quoted.</p></div></div>
+      <div class="cw-sectionhead"><div><h2 class="cw-h2" id="toolsTitle">Nine ways to use it</h2><p>Each one covers a different part of being found, read and quoted.</p></div></div>
       <ul class="tool-list">
         <li><a href="/optimize/"><span class="n">01</span><div><b>Page check</b><p>Titles, indexing, headings, schema and links on a live page or a draft.</p></div><span class="tag-free">Free</span><span class="go" aria-hidden="true">→</span></a></li>
         <li><a href="/audit/"><span class="n">02</span><div><b>AI search</b><p>Seventeen AI crawler probes, readable HTML and the answer and citation signals.</p></div><span class="tag-free">Free</span><span class="go" aria-hidden="true">→</span></a></li>
@@ -251,7 +252,8 @@
         <li><a href="/agents/"><span class="n">05</span><div><b>Agents</b><p>Can an AI agent find the site, read the offer, act and pay? Graded A+ to F.</p></div><span class="tag-free">Free</span><span class="go" aria-hidden="true">→</span></a></li>
         <li><a href="/site-tools/"><span class="n">06</span><div><b>Site tools</b><p>Missing pages, llms.txt, sitemap.xml, robots.txt and title and meta suggestions.</p></div><span class="tag-free">Free</span><span class="go" aria-hidden="true">→</span></a></li>
         <li><a href="/listing-kit/"><span class="n">07</span><div><b>Listing kit</b><p>Listing copy, one card for your business details, and the directories worth doing in your country.</p></div><span class="tag-free">Free</span><span class="go" aria-hidden="true">→</span></a></li>
-        <li><a href="/mcp/"><span class="n">08</span><div><b>Citewize MCP</b><p>Run all of this from Claude, ChatGPT or Cursor, in plain words.</p></div><span class="tag-free">Free</span><span class="go" aria-hidden="true">→</span></a></li>
+        <li><a href="/ai-questions/"><span class="n">08</span><div><b>AI questions</b><p>Ten customer questions to ask ChatGPT and others, and a record of whether they name you.</p></div><span class="tag-free">Free</span><span class="go" aria-hidden="true">→</span></a></li>
+        <li><a href="/mcp/"><span class="n">09</span><div><b>Citewize MCP</b><p>Run all of this from Claude, ChatGPT or Cursor, in plain words.</p></div><span class="tag-free">Free</span><span class="go" aria-hidden="true">→</span></a></li>
       </ul>
     </div>
   </section>
@@ -354,10 +356,12 @@ function render(r) {
   const blocked = (r.ai?.crawlers || []).filter(c => c.status !== 'pass').map(c => c.name);
   if (blocked.length) fixes.push({ w: 2.5, name: 'AI crawlers cannot read this page', category: 'crawler', text: 'Blocked or failing: ' + blocked.join(', ') + '.', tag: 'AI search', href: AREAS[2].href(r.url) });
   CW.guide.start(r.url, r.page?.platform || r.ai?.platform || r.agent?.platform);
-  const ranked = CW.guide.merge(fixes.map(f => CW.guide.optional(f.name) ? { ...f, w: 0 } : f).sort((a, b) => b.w - a.w)), top = ranked.slice(0, 8), rest = ranked.slice(8);
-  r.top = top; r.fixAll = ranked;
+  const ranked = CW.guide.merge(fixes.map(f => CW.guide.optional(f.name) ? { ...f, w: 0 } : f).sort((a, b) => b.w - a.w)), first = ranked.slice(0, 3), next = ranked.slice(3, 8), rest = ranked.slice(8);
+  r.fixAll = ranked;
+  $('askLink').href = '/ai-questions/?url=' + encodeURIComponent(r.url);
+  const shut = ranked.length > 3, mins = first.every(f => f.minutes) ? first.reduce((n, f) => n + f.minutes, 0) : 0;
   $('fixCount').textContent = ranked.length ? ranked.length + (ranked.length === 1 ? ' thing' : ' things') + ' to fix, most important first' : '';
-  $('fixes').innerHTML = top.length ? CW.guide.picker() + top.map(f => CW.fixRow(f)).join('') + (rest.length ? '<details class="more-fixes"><summary>Show the other ' + rest.length + '</summary>' + rest.map(f => CW.fixRow(f)).join('') + '</details>' : '') : '<div class="empty">' + (r.page || r.agent || r.ai ? 'Nothing failed. Keep checking after big changes.' : 'No results to rank.') + '</div>';
+  $('fixes').innerHTML = first.length ? CW.guide.picker() + '<div class="first3"><h3>' + (shut ? 'Do these 3 first' : 'Do ' + (first.length === 1 ? 'this' : 'these')) + (mins ? ' <span>about ' + mins + ' minutes</span>' : '') + '</h3>' + first.map(f => CW.fixRow(f)).join('') + '</div>' + (next.length ? '<h3 class="then">Then these</h3>' + next.map(f => CW.fixRow(f)).join('') : '') + (rest.length ? '<details class="more-fixes"><summary>Show the other ' + rest.length + '</summary>' + rest.map(f => CW.fixRow(f)).join('') + '</details>' : '') : '<div class="empty">' + (r.page || r.agent || r.ai ? 'Nothing failed. Keep checking after big changes.' : 'No results to rank.') + '</div>';
   CW.guide.refresh();
 
   const crawlers = r.ai?.crawlers || [];

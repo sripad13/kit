@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI questions: does ChatGPT name your business? · Citewize</title>
+<meta name="description" content="Get ten questions your customers might ask ChatGPT or Gemini. Record whether AI names you, then repeat after your fixes to see what changed.">
+<meta name="theme-color" content="#FF4B1F">
+<meta property="og:title" content="AI questions: does ChatGPT name your business? · Citewize">
+<meta property="og:description" content="Ten customer questions, and a record of whether AI names you.">
+<!-- own-seo -->
+<link rel="canonical" href="https://seo.falsewinger.com/ai-questions/">
+<meta property="og:url" content="https://seo.falsewinger.com/ai-questions/">
+<meta property="og:site_name" content="Citewize">
+<meta property="og:image" content="https://seo.falsewinger.com/brand/citewize-share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://seo.falsewinger.com/#org", "name": "Citewize", "url": "https://seo.falsewinger.com/", "logo": "https://seo.falsewinger.com/assets/cw/mark.png"}, {"@type": "WebPage", "name": "AI questions: does ChatGPT name your business? · Citewize", "url": "https://seo.falsewinger.com/ai-questions/", "description": "Get ten questions your customers might ask ChatGPT or Gemini. Record whether AI names you, then repeat after your fixes to see what changed.", "isPartOf": {"@type": "WebSite", "@id": "https://seo.falsewinger.com/#site", "name": "Citewize", "url": "https://seo.falsewinger.com/"}, "publisher": {"@id": "https://seo.falsewinger.com/#org"}}]}</script>
+<!-- /own-seo -->
+<link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261230-1">
+<script src="/assets/cw/citewize.js?v=20261230-1"></script>
+<script src="/assets/cw/questions.js?v=20261230-1"></script>
+<style>
+.qform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.qform label{font-weight:600;font-size:14.5px}
+.qform .btn{justify-self:start}
+.qrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto 230px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.qrow:first-of-type{border-top:0}
+.qrow .n{font:600 13px/1 var(--mono);color:var(--muted)}
+.qrow textarea{width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical;field-sizing:content}
+.qrow textarea[readonly]{background:var(--sunk);resize:none}
+.qrow select{min-height:48px;width:100%;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+.askbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 16px}
+.askbar label{font-weight:600}.askbar select{min-height:44px;margin-left:8px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+.big{font:500 44px/1 var(--display);letter-spacing:-.04em;margin:0 0 8px}
+.tips{margin:0;padding-left:20px;display:grid;gap:8px}
+@media (max-width:760px){.qform{grid-template-columns:1fr}.qrow{grid-template-columns:28px minmax(0,1fr) auto}.qrow select{grid-column:2/-1}}
+</style>
+<script defer src="https://kliqbaits.falsewinger.com/k.js" data-site="site_seo"></script>
+</head>
+<body>
+<main>
+  <section class="cw-hero compact" aria-labelledby="t">
+    <div class="cw-wrap" data-enter>
+      <span class="cw-eyebrow">AI questions</span>
+      <h1 class="cw-title" id="t">Does AI name your business when customers ask?</h1>
+      <p class="cw-lede">Get ten questions a customer might ask ChatGPT or Gemini. You ask them, mark the answers here, then repeat after your fixes to see whether anything changed.</p>
+      <form class="cw-form" id="form" novalidate>
+        <label class="sr-only" for="url">Site address</label>
+        <input class="cw-input" id="url" type="url" inputmode="url" autocomplete="url" placeholder="yoursite.com" required>
+        <button class="btn btn-ink" id="run" type="submit">Start <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+      <div class="cw-meta"><span>Free</span><span>No sign-up</span><span>About 15 minutes each time</span></div>
+      <div class="cw-status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="cw-section" id="work" hidden aria-label="Your questions">
+    <div class="cw-wrap cw-stack">
+      <div class="card" id="aboutCard"><div class="card-head"><h2>1. About the business</h2><span class="sub" id="host"></span></div>
+        <form class="qform" id="details" novalidate>
+          <div class="field"><label for="kind">Kind of business</label><select id="kind"></select></div>
+          <div class="field"><label for="name">Business name</label><input id="name" maxlength="80" autocomplete="off"></div>
+          <div class="field"><label for="what" id="whatLabel"></label><input id="what" maxlength="80" autocomplete="off"></div>
+          <div class="field"><label for="place">Town or area (leave blank if you serve everywhere)</label><input id="place" maxlength="80" autocomplete="off"></div>
+          <div class="field"><label for="audience">Who is it for? (optional)</label><input id="audience" maxlength="80" autocomplete="off" placeholder="young families"></div>
+          <div></div>
+          <button class="btn btn-ink" type="submit">Write my questions</button>
+        </form>
+        <p class="muted small" id="detailsNote" role="status"></p></div>
+
+      <div class="card" id="qCard" hidden><div class="card-head"><h2>2. Ask, then mark each answer</h2><span class="sub" id="qCount"></span></div>
+        <p class="muted" id="qHelp"></p>
+        <div class="askbar"><label>I am asking <select id="assistant"><option>ChatGPT</option><option>Gemini</option><option>Google AI Mode</option><option>Copilot</option><option>Perplexity</option><option>Claude</option><option>Grok</option></select></label></div>
+        <div id="qs"></div>
+        <div class="btn-row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><button class="btn btn-ink" type="button" id="save">Save these results</button><button class="btn" type="button" id="reset">Start over</button></div>
+        <p class="muted small" id="saveNote" role="status"></p></div>
+
+      <div class="card" id="rCard" hidden><div class="card-head"><h2>3. What changed</h2><button class="btn btn-sm" type="button" id="csv">Download CSV</button></div>
+        <p class="big" id="big"></p><p id="bigNote"></p>
+        <div class="tablewrap"><table class="cw-table"><thead><tr><th>Date</th><th>Asked</th><th>Named you</th><th>With a link</th><th>Got you right</th></tr></thead><tbody id="rounds"></tbody></table></div></div>
+
+      <div class="card"><div class="card-head"><h2>Get a fair result</h2></div><ul class="tips">
+        <li>Use a new or temporary chat for each question, so earlier chats do not steer the answer.</li>
+        <li>Turn web search on if the assistant offers it, and do the same every time.</li>
+        <li>Ask the same questions again about four weeks after your fixes. AI tools take time to pick up changes.</li>
+        <li>Answers vary from one try to the next. Treat a change of one or two as chance.</li>
+        <li>For numbers that do not depend on you asking, set up <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener">Bing Webmaster Tools</a>. Its free AI Performance report counts how often Copilot and Bing's AI answers cite your pages. It does not cover ChatGPT or Gemini.</li>
+      </ul></div>
+    </div>
+  </section>
+  <div class="cw-wrap"><p class="about-line">Not named yet? <a href="/">Check your page</a> and start with the first three fixes. Being readable helps, but it does not guarantee that AI will name you. <a href="/about/">What the scores cannot see</a>.</p></div>
+</main>
+<script>
+const $ = id => document.getElementById(id), Q = CW.questions, esc = v => CW.esc(v == null ? '' : String(v));
+const FIELDS = ['kind', 'name', 'what', 'place', 'audience'];
+const OPEN = [['', 'Mark the answer'], ['no', 'Did not name me'], ['named', 'Named me'], ['linked', 'Named me with a link']];
+const OWN = [['', 'Mark the answer'], ['wrong', 'Wrong or did not know'], ['partly', 'Partly right'], ['right', 'Right']];
+let host = '', state = null;
+const key = () => 'cw_ai_questions:' + host;
+const load = () => { try { const s = JSON.parse(localStorage.getItem(key())); return s && Array.isArray(s.rounds) ? s : null; } catch { return null; } };
+let saved = true;
+const store = () => { try { localStorage.setItem(key(), JSON.stringify(state)); saved = true; } catch { saved = false; } };
+$('kind').innerHTML = Object.entries(Q.KINDS).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + '</option>').join('');
+const kindChanged = () => { const k = Q.KINDS[$('kind').value]; $('whatLabel').textContent = k.ask; $('what').placeholder = k.hint; };
+$('kind').addEventListener('change', kindChanged);
+
+function showQuestions() {
+  const has = state.questions.length > 0, locked = state.rounds.length > 0;
+  $('qCard').hidden = !has; $('rCard').hidden = !locked;
+  FIELDS.forEach(f => { $(f).disabled = locked; });
+  $('details').querySelector('button').hidden = locked;
+  $('detailsNote').textContent = locked ? 'Locked, so every round uses the same questions. Use "Start over" to change them.' : '';
+  if (!has) return;
+  $('qCount').textContent = locked ? 'Round ' + (state.rounds.length + 1) : 'Edit any question first';
+  $('qHelp').textContent = 'Copy each question into a new chat, then mark what came back. Questions 1 to 8 leave your name out, because being named there is what counts. The last two check whether AI describes you correctly.';
+  $('assistant').value = state.assistant || 'ChatGPT';
+  $('qs').innerHTML = state.questions.map((q, i) => '<div class="qrow"><span class="n">' + String(i + 1).padStart(2, '0') + '</span><textarea rows="1" maxlength="300" data-i="' + i + '" aria-label="Question ' + (i + 1) + '"' + (locked ? ' readonly' : '') + '>' + esc(q.text) + '</textarea>'
+    + '<button class="btn btn-sm" type="button" data-copy="' + i + '" aria-label="Copy question ' + (i + 1) + '">Copy</button><select data-a="' + i + '" aria-label="Answer to question ' + (i + 1) + '">'
+    + (q.branded ? OWN : OPEN).map(([v, l]) => '<option value="' + v + '"' + (state.draft[i] === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>').join('');
+  showRounds();
+}
+function showRounds() {
+  if (!state.rounds.length) return;
+  const last = state.rounds.at(-1), s = Q.score(last.answers), before = state.rounds.slice(0, -1).filter(r => r.assistant === last.assistant).at(-1);
+  $('big').textContent = last.assistant + ' named you in ' + s.named + ' of ' + s.of + '.';
+  const again = new Date(new Date(last.date).getTime() + 28 * 864e5).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+  $('bigNote').textContent = (before ? Q.compare(s, Q.score(before.answers)) : 'This is your starting point for ' + last.assistant + '.') + ' Ask again around ' + again + '.';
+  $('rounds').innerHTML = [...state.rounds].reverse().map(r => { const x = Q.score(r.answers); return '<tr><td>' + new Date(r.date).toLocaleDateString() + '</td><td>' + esc(r.assistant) + '</td><td>' + x.named + ' of ' + x.of + '</td><td>' + x.linked + '</td><td>' + x.right + ' of 2</td></tr>'; }).join('');
+}
+$('qs').addEventListener('input', e => { if (e.target.dataset.i !== undefined && !e.target.readOnly) { state.questions[+e.target.dataset.i].text = e.target.value; store(); } });
+$('qs').addEventListener('change', e => { if (e.target.dataset.a !== undefined) { state.draft[+e.target.dataset.a] = e.target.value; store(); } });
+$('assistant').addEventListener('change', () => { state.assistant = $('assistant').value; store(); });
+$('qs').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  try { await navigator.clipboard.writeText(state.questions[+b.dataset.copy].text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+});
+$('details').addEventListener('submit', e => {
+  e.preventDefault();
+  FIELDS.forEach(f => { state.details[f] = $(f).value.trim(); });
+  const questions = Q.build(state.details);
+  if (!questions.length) { $('detailsNote').textContent = 'Fill in the business name and what a customer would call it.'; return; }
+  state.questions = questions; state.draft = Array(10).fill(''); store(); showQuestions();
+  $('qCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('save').addEventListener('click', () => {
+  const left = state.questions.filter((q, i) => !state.draft[i]).length;
+  if (left) { $('saveNote').textContent = 'Mark the last ' + left + (left === 1 ? ' answer' : ' answers') + ' first, so rounds can be compared.'; return; }
+  state.rounds.push({ date: new Date().toISOString(), assistant: $('assistant').value, answers: [...state.draft] });
+  state.draft = Array(10).fill(''); store(); showQuestions();
+  $('saveNote').textContent = saved ? 'Saved in this browser only. Download the CSV if you want a copy.' : 'Your browser blocked saving. Download the CSV now to keep these results.';
+  $('rCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+let armed = 0;
+$('reset').addEventListener('click', () => {
+  if (state.rounds.length && Date.now() - armed > 6000) { armed = Date.now(); $('saveNote').textContent = 'This deletes your saved results for ' + host + '. Press "Start over" again to confirm.'; return; }
+  armed = 0; state = { details: state.details, questions: [], draft: [], rounds: [] }; store(); $('saveNote').textContent = ''; showQuestions(); $('aboutCard').scrollIntoView({ block: 'start' });
+});
+const cell = v => { let t = String(v); if (/^[=+@\t\r-]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+$('csv').addEventListener('click', () => {
+  const words = Object.fromEntries([...OPEN, ...OWN].filter(([v]) => v));
+  const rows = [['Date', 'Asked', 'Question', 'Answer'], ...state.rounds.flatMap(r => state.questions.map((q, i) => [r.date.slice(0, 10), r.assistant, q.text, words[r.answers[i]]]))];
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'ai-questions-' + host + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+async function run() {
+  const url = CW.normaliseUrl($('url').value);
+  if (!url) { CW.status('#status', 'Enter a web address, like yoursite.com.', 'error'); return; }
+  $('url').value = url; host = new URL(url).hostname.replace(/^www\./, ''); state = load();
+  if (!state) {
+    state = { details: {}, questions: [], draft: [], rounds: [] };
+    $('run').disabled = true; CW.status('#status', 'Reading your page…', 'busy');
+    // The page only fills in the form. If it cannot be read, the user types the details instead.
+    try { const r = await CW.post('/api/seo/url-audit', { url }); state.details = { kind: r.platform === 'shopify' ? 'shop' : 'service', name: r.business?.name || '', place: r.business?.town || '' }; CW.status('#status', 'Ready. Check the details below.'); }
+    catch (e) { CW.status('#status', 'We could not read that page, so fill in the details yourself. ' + e.message, 'error'); }
+    $('run').disabled = false;
+  } else CW.status('#status', 'Welcome back. Your questions for ' + host + ' are below.');
+  $('host').textContent = host; $('work').hidden = false; $('saveNote').textContent = ''; armed = 0;
+  FIELDS.forEach(f => { $(f).value = state.details[f] || (f === 'kind' ? 'service' : ''); });
+  kindChanged(); showQuestions();
+  try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
+  $('work').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); run(); });
+const initial = new URLSearchParams(location.search).get('url');
+if (initial) { $('url').value = initial; run(); }
+</script>
+</body>
+</html>

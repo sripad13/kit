@@ -571,7 +571,7 @@ async function auditSeoPublicUrl(raw) {
   const categoryScores=Object.fromEntries(Object.entries(checks).map(([key,items])=>[key,key==="aio"?aioScore(items):score(items)]));
   const priorityFixes=Object.entries(checks).flatMap(([category,items])=>items.filter(item=>!item.ok).map(item=>{const tier=item.tier||CATEGORY_TIER[category]||"compounding";return {category,name:item.name,detail:item.detail,tier,priority:TIER_PRIORITY[tier],minutes:fixMinutes(category)};})).sort((a,b)=>TIER_ORDER[a.tier]-TIER_ORDER[b.tier]);
   const verdict=fixVerdict(priorityFixes);
-  return {url:target.href,platform:detectPlatform(html),pageType:article?"article":"page",status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo),aio:aioScore(checks.aio),sxo:score(checks.sxo)},categoryScores,verdict,priorityFixes,checks};
+  return {url:target.href,platform:detectPlatform(html),pageType:article?"article":"page",business:businessOf(html,title,target.hostname),status:response.status,auditedAt:new Date().toISOString(),title,metaDescription:description,canonical,wordCount,headingCount:headings.length,headings,schemaTypes:uniqueSchemas,metrics:{images:images.length,imagesMissingAlt:imageAltMissing,internalLinks:internalLinks.length,externalLinks:externalLinks.length,validJsonLdBlocks:validSchemaBlocks,invalidJsonLdBlocks:invalidSchemaBlocks},scores:{seo:score([...checks.seo,...checks.technical]),aeo:score(checks.aeo),geo:score(checks.geo),aio:aioScore(checks.aio),sxo:score(checks.sxo)},categoryScores,verdict,priorityFixes,checks};
 }
 
 
@@ -917,6 +917,8 @@ async function auditSiteTools(raw, maxPages = TOOL_PAGES) {
 }
 
 // Listing copy and a directory checklist for one site. Reads the homepage only; submits nothing.
+// Name and town only, to fill in the AI questions form.
+const businessOf = (html, title, host) => { const b = extractBusiness(html); return { name: b.name || siteName(title, host), town: b.town }; };
 const kitOptions = body => [Object.hasOwn(LISTING_KINDS, String(body?.category)) ? body.category : "software", Object.hasOwn(LISTING_COUNTRIES, String(body?.country)) ? body.country : "other"];
 async function listingKitFor(raw, category, country) {
   const safe = isSafePublicTarget(raw); if (safe.error) return { error: safe.error };

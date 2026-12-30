@@ -64,6 +64,6 @@ test("business details come from the site's JSON-LD, and are blank when it has n
   const ld = o => '<script type="application/ld+json">' + (typeof o === "string" ? o : JSON.stringify(o)) + "</script>";
   assert.deepEqual(extractBusiness(ld({ "@graph": [{ "@type": "WebSite", name: "Site" }, { "@type": "Dentist", name: "Bright &amp; Co", telephone: "+91 80 5550 0100", email: "mailto:hi@bright.test",
     address: { streetAddress: "MG Road", addressLocality: "Bengaluru", addressRegion: "KA", postalCode: "560001", addressCountry: { name: "India" } } }] })),
-    { name: "Bright & Co", street: "MG Road", city: "Bengaluru, KA, 560001, India", phone: "+91 80 5550 0100", email: "hi@bright.test" });
+    { name: "Bright & Co", street: "MG Road", city: "Bengaluru, KA, 560001, India", town: "Bengaluru", phone: "+91 80 5550 0100", email: "hi@bright.test" });
   for (const html of ["<p>none</p>", ld("{broken"), ld({ "@type": "Article", name: "x" }), ld("null")]) assert.equal(extractBusiness(html).name, "");
 });

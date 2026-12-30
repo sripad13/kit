@@ -14,6 +14,7 @@ It reads the HTML a page serves. It does not measure rankings, traffic or real c
 - [Agent check: can AI agents use your site?](https://seo.falsewinger.com/agents/): Grades whether an AI agent can find, read, use and pay on a site, from A+ to F.
 - [Site tools: sitemap, llms.txt and missing pages](https://seo.falsewinger.com/site-tools/): Finds missing pages and drafts llms.txt, sitemap.xml, robots.txt, titles and descriptions.
 - [Listing kit: business listings, done by hand](https://seo.falsewinger.com/listing-kit/): Drafts listing copy and suggests directories by country. It submits nothing.
+- [AI questions](https://seo.falsewinger.com/ai-questions/): Ten customer questions to ask an AI assistant, and a record of whether it names the business.
 
 ## About
 

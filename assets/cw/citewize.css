@@ -288,3 +288,9 @@ details.more-fixes>summary{cursor:pointer;font-weight:600;min-height:44px;displa
 @media (min-width:981px){.grid-4.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .about-line{margin:0;padding:32px 0 40px;color:var(--muted);font-size:15px}
 .check b{overflow-wrap:anywhere}
+.first3{border:2px solid var(--ink);border-radius:16px;padding:16px 16px 4px;margin-bottom:20px}
+.first3 h3,h3.then{margin:0 0 4px;font:500 20px/1.2 var(--display);letter-spacing:-.02em}
+.first3 h3 span{font:500 14px/1 var(--text);letter-spacing:0;color:var(--muted);margin-left:6px}
+.askai{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.askai>div{flex:1 1 360px}
+.askai h2{margin:0 0 6px}.askai p{margin:0;max-width:64ch}
