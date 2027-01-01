@@ -20,8 +20,8 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261230-1">
-<script src="/assets/cw/citewize.js?v=20261230-1"></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20270101-1">
+<script src="/assets/cw/citewize.js?v=20270101-1"></script>
 <style>
 .copy-block{display:grid;gap:8px;margin-top:10px}
 .copy-block p{margin:0;font-size:15px}
@@ -195,11 +195,11 @@ async function run() {
   $('url').value = url; $('run').disabled = true;
   CW.status('#status', 'Reading your homepage…', 'busy');
   try {
-    const r = await CW.post('/api/seo/listing-kit', { url, category: $('kind').value, country: $('country').value });
+    const r = await CW.paced(() => CW.post('/api/seo/listing-kit', { url, category: $('kind').value, country: $('country').value }));
     render(r);
     CW.status('#status', 'Done. Read every line before you use it.');
-    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
-  } catch (e) { CW.status('#status', e.message, 'error'); }
+    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url) + CW.quickTail()); } catch {}
+  } catch (e) { CW.status('#status', e.message, 'error'); CW.blocked(e, url); }
   finally { $('run').disabled = false; }
 }
 $('form').addEventListener('submit', e => { e.preventDefault(); run(); });

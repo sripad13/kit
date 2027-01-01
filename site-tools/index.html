@@ -20,9 +20,9 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261230-1">
-<script src="/assets/cw/citewize.js?v=20261230-1"></script>
-<script src="/assets/cw/fix-guide.js?v=20261230-1"></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20270101-1">
+<script src="/assets/cw/citewize.js?v=20270101-1"></script>
+<script src="/assets/cw/fix-guide.js?v=20270101-1"></script>
 <style>
 .files{display:grid;gap:10px}
 .files pre{margin:0;max-height:340px;overflow:auto;padding:14px;border-radius:12px;background:var(--sunk);border:1px solid var(--line);font:500 12.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
@@ -152,11 +152,11 @@ async function run() {
   $('url').value = url; $('run').disabled = true;
   CW.status('#status', 'Reading the homepage, sitemap and pages. This can take up to a minute…', 'busy');
   try {
-    const r = await CW.post('/api/seo/site-tools', { url, max_pages: Number($('limit').value) });
+    const r = await CW.paced(() => CW.post('/api/seo/site-tools', { url, max_pages: Number($('limit').value) }));
     render(r);
     CW.status('#status', 'Done. ' + r.summary.missing + ' missing page' + (r.summary.missing === 1 ? '' : 's') + ' found.');
-    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
-  } catch (e) { CW.status('#status', e.message, 'error'); }
+    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url) + CW.quickTail()); } catch {}
+  } catch (e) { CW.status('#status', e.message, 'error'); CW.blocked(e, url); }
   finally { $('run').disabled = false; }
 }
 $('form').addEventListener('submit', e => { e.preventDefault(); run(); });

@@ -19,6 +19,9 @@
     ['Listing kit', '/listing-kit/'],
     ['Dashboard', '/dashboard/']
   ];
+  let typedQuick = false;
+  const pageQuick = location.search.slice(1).split('&').includes('quick');
+  const STEPS = ['Opening the page', 'Reading titles and headings', 'Checking indexing and robots.txt', 'Looking for structured data', 'Checking what AI crawlers can read', 'Looking for clear answers', 'Checking links and images', 'Ranking what to fix'];
 
   const CW = window.CW = {
     DEFAULT_API,
@@ -32,6 +35,53 @@
       const tag = f.href ? '<a class="tag" href="' + CW.esc(f.href) + '">' + CW.esc(f.tag) + '</a>' : (f.tag ? '<span class="tag">' + CW.esc(f.tag) + '</span>' : '');
       return '<div class="fixrow"><div><b>' + CW.esc(f.name) + (CW.guide && CW.guide.optional(f.name) ? ' <span class="opt">Optional</span>' : '') + '</b><p>' + CW.esc(f.text) + '</p>' + (f.also && f.also.length ? '<p class="also">The same fix covers: ' + CW.esc(f.also.join(', ')) + '</p>' : '') + (CW.guide ? CW.guide.html(f.name, f.category) : '') + '</div>' + (time || tag ? '<div class="fix-side">' + time + tag + '</div>' : '') + '</div>';
     },
+    quickTail: () => pageQuick ? '&quick' : '',
+    // Every website check waits 5 to 10 seconds to start, then takes at least 25 to 45 seconds, unless ?quick is used.
+    // A failure is shown straight away. `before`: where to show progress. `failed(result)`: true when there is nothing to show.
+    async paced(work, { before = '#status', steps = STEPS, failed = () => false, quick = false } = {}) {
+      if (!quick) document.querySelectorAll('.cw-blocked').forEach(x => x.remove());
+      if (quick || pageQuick || typedQuick) return work();
+      const spot = typeof before === 'string' ? document.querySelector(before) : before;
+      document.querySelectorAll('.cw-pace').forEach(x => x.remove());
+      const box = document.createElement('div'); box.className = 'cw-pace';
+      box.innerHTML = '<p class="cw-pace-title" role="status"></p><div class="cw-pace-bar" aria-hidden="true"><span></span></div><p class="cw-pace-step"></p>';
+      spot?.parentNode.insertBefore(box, spot);
+      const [title, , step] = box.children, bar = box.querySelector('span'), rand = (a, b) => (a + Math.random() * (b - a)) * 1000, sleep = ms => new Promise(done => setTimeout(done, ms));
+      let timer;
+      try {
+        const queue = rand(5, 10), from = Date.now();
+        title.textContent = 'In the queue';
+        const wait = () => { step.textContent = 'Your check starts in about ' + Math.max(1, Math.ceil((queue - (Date.now() - from)) / 1000)) + ' seconds.'; };
+        wait(); timer = setInterval(wait, 500); await sleep(queue); clearInterval(timer);
+        const scan = rand(25, 45), begun = Date.now();
+        title.textContent = 'Scanning the website';
+        const show = () => { const p = Math.min(1, (Date.now() - begun) / scan); bar.style.width = Math.min(96, p * 100) + '%'; step.textContent = steps[Math.min(steps.length - 1, Math.floor(p * steps.length))] + '…'; };
+        show(); timer = setInterval(show, 400);
+        const result = await work();
+        if (!failed(result)) await sleep(Math.max(0, scan - (Date.now() - begun)));
+        return result;
+      } finally { clearInterval(timer); box.remove(); }
+    },
+    // A site that turns checkers away: say what happened, and offer to check source the user copies from their own browser.
+    blocked(error, url, { before = '#status', onPaste } = {}) {
+      document.querySelectorAll('.cw-blocked').forEach(x => x.remove());
+      if (!error?.blocked) return false;
+      const spot = document.querySelector(before), box = document.createElement('div'); box.className = 'cw-blocked card';
+      box.innerHTML = '<h2>This site blocks automated checks</h2><p>' + CW.esc(error.message) + ' The page may work fine for people. AI crawlers may be stopped in the same way.</p>'
+        + (onPaste ? '<h3>Check it anyway</h3><ol><li>On a computer, open <a href="' + CW.esc(url) + '" target="_blank" rel="noopener noreferrer">the page</a> and pass any human check.</li><li>View its source: Ctrl+U on Windows, or Cmd+Option+U on a Mac.</li><li>Select everything, copy it and paste it here.</li></ol>'
+          + '<label for="cwPaste">Page source</label><textarea id="cwPaste" rows="5" spellcheck="false" placeholder="&lt;!doctype html&gt;…"></textarea><button class="btn btn-ink" type="button">Check this source</button><p class="muted small">Copy the public page only, not one that shows private account details. It is checked and not stored.</p><p class="small err" role="alert"></p>'
+          : '<p>This check has to read the live site. You can still <a href="/?url=' + encodeURIComponent(url) + '">check one page from its source</a>.</p>')
+        + '<h3>Is it your site?</h3><p>Ask whoever runs your firewall to allow visitors whose user agent contains <b>Citewize</b>, then check again. In AWS WAF, put the allow rule above the CAPTCHA rule. In Cloudflare, add a custom rule that skips the bot checks.</p>';
+      spot?.parentNode.insertBefore(box, spot.nextSibling);
+      const button = box.querySelector('button');
+      button?.addEventListener('click', async () => {
+        const html = box.querySelector('textarea').value, err = box.querySelector('.err'); err.textContent = '';
+        if (html.trim().length < 200) { err.textContent = 'Paste the full page source first.'; return; }
+        button.disabled = true;
+        try { await onPaste(html); box.remove(); } catch (e) { err.textContent = e.message; } finally { button.disabled = false; }
+      });
+      return true;
+    },
     async post(path, body) {
       let res;
       try {
@@ -40,7 +90,7 @@
         throw new Error('Could not reach the Citewize API. Check your connection, or the API address under “API settings” in the footer.');
       }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'The check failed (HTTP ' + res.status + ').');
+      if (!res.ok) { const error = new Error(data.error || 'The check failed (HTTP ' + res.status + ').'); error.blocked = data.blocked; throw error; }
       return data;
     },
     async get(path) {
@@ -71,7 +121,13 @@
       let v = String(raw || '').trim();
       if (!v) return '';
       if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
-      try { const u = new URL(v); return u.href; } catch { return ''; }
+      try {
+        const u = new URL(v), parts = u.search.slice(1).split('&');
+        // "example.com/?quick" asks for a quick check of example.com. It is not part of the address.
+        typedQuick = parts.includes('quick');
+        if (typedQuick) { const rest = parts.filter(p => p !== 'quick').join('&'); u.search = rest ? '?' + rest : ''; }
+        return u.href;
+      } catch { return ''; }
     },
     host(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } },
     store

@@ -22,10 +22,10 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261230-1">
-<script src="/assets/cw/citewize.js?v=20261230-1"></script>
-<script src="/assets/cw/fix-guide.js?v=20261230-1"></script>
-<script src="/assets/cw/report-pdf.js?v=20261230-1" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20270101-1">
+<script src="/assets/cw/citewize.js?v=20270101-1"></script>
+<script src="/assets/cw/fix-guide.js?v=20270101-1"></script>
+<script src="/assets/cw/report-pdf.js?v=20270101-1" defer></script>
 <style>
 /* Tools: one ruled list, a number, a name, a line, and a tag */
 .tool-list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
@@ -138,7 +138,7 @@
         <input class="cw-input" id="url" name="url" toolparamdescription="Address of the page to check, such as https://example.com/" type="url" inputmode="url" autocomplete="url" placeholder="Enter your website or a competitor" required>
         <button class="btn btn-ink" id="run" type="submit">Start Analysis <span class="arrow" aria-hidden="true">→</span></button>
       </form>
-      <div class="cw-meta"><span>Free for any single page</span><span>No sign-up</span><span>About 30 seconds</span></div>
+      <div class="cw-meta"><span>Free for any single page</span><span>No sign-up</span><span>About a minute</span></div>
       <div class="cw-status" id="status" role="status" aria-live="polite"></div>
     </div>
   </section>
@@ -283,7 +283,7 @@
   </section>
   <section class="cw-section cta-band" aria-labelledby="ctaTitle">
     <div class="cw-wrap">
-      <h2 class="cw-title" id="ctaTitle" style="font-size:clamp(32px,5vw,56px);margin-bottom:24px">See your site in 30 seconds.</h2>
+      <h2 class="cw-title" id="ctaTitle" style="font-size:clamp(32px,5vw,56px);margin-bottom:24px">See your site in about a minute.</h2>
       <a class="btn btn-ink" href="#url">Check a page free <span class="arrow" aria-hidden="true">→</span></a>
     </div>
   </section>
@@ -377,7 +377,7 @@ function renderSites() {
   $('sites').innerHTML = all.slice(0, 12).map((s, i) => '<tr><td>' + CW.esc(CW.host(s.url)) + '<div class="muted">' + CW.esc(s.url) + '</div></td><td class="small">' + CW.esc(new Date(s.at).toLocaleDateString()) + '</td><td data-l="Overall">' + cell(s.overall) + '</td><td data-l="Search">' + cell(s.seo) + '</td><td data-l="Answers">' + cell(s.aeo) + '</td><td data-l="Citations">' + cell(s.geo) + '</td><td data-l="AI Overviews">' + cell(s.aio) + '</td><td data-l="Experience">' + cell(s.sxo) + '</td><td data-l="Agents">' + cell(s.agents) + '</td><td><button class="btn btn-sm" type="button" data-site="' + i + '">Check again</button></td></tr>').join('');
   document.querySelectorAll('[data-site]').forEach(b => b.onclick = () => { const s = all[Number(b.dataset.site)]; $('url').value = s.url; run(s.url); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 }
-async function run(raw) {
+async function run(raw, { html, quick } = {}) {
   const url = CW.normaliseUrl(raw);
   if (!url) { CW.status('#status', 'Enter a web address, like yoursite.com.', 'error'); $('url').focus(); return; }
   $('url').value = url;
@@ -389,30 +389,38 @@ async function run(raw) {
   $('overall').textContent = '–'; $('resultsTitle').textContent = 'Checking…'; $('verdictLine').hidden = true; $('host').textContent = url; $('when').textContent = '';
   $('tiles').innerHTML = AREAS.map(a => '<div class="tile loading"><span class="tile-label">' + a.label + '</span><span class="tile-value">··</span><span class="tile-note">' + CW.loader('Checking') + '</span></div>').join('');
   $('fixes').innerHTML = '<div class="empty">' + CW.loader('Checking') + '</div>'; $('crawlers').innerHTML = ''; $('files').innerHTML = '';
-  const [page, ai, agent] = await Promise.allSettled([
-    CW.post('/api/seo/url-audit', { url }),
-    CW.post('/api/ai-audit', { url }),
-    CW.post('/api/agent-audit', { url })
-  ]);
+  if (!html) document.querySelectorAll('.cw-blocked').forEach(x => x.remove());
+  const work = () => Promise.allSettled(html ? [CW.post('/api/seo/url-audit', { url, html }), CW.post('/api/ai-audit', { url, html }), Promise.reject(new Error('The Agents check needs to read the live site.'))]
+    : [CW.post('/api/seo/url-audit', { url }), CW.post('/api/ai-audit', { url }), CW.post('/api/agent-audit', { url })]);
+  const [page, ai, agent] = await CW.paced(work, { before: '#tiles', quick: !!html || quick, failed: all => all[0].status === 'rejected' && all[1].status === 'rejected' });
   const r = { url, at: new Date().toISOString(), errors: {} };
   if (page.status === 'fulfilled') r.page = page.value; else r.errors.page = page.reason.message;
   if (ai.status === 'fulfilled') r.ai = ai.value; else r.errors.ai = ai.reason.message;
   if (agent.status === 'fulfilled') r.agent = agent.value; else r.errors.agent = agent.reason.message;
+  const shutOut = [page, ai, agent].map(x => x.reason).find(e => e?.blocked);
+  if (!r.page && !r.ai && shutOut) {
+    $('results').hidden = true; CW.status('#status', shutOut.message, 'error');
+    CW.blocked(shutOut, url, { onPaste: source => run(url, { html: source }) });
+    $('run').disabled = $('rerun').disabled = false; $('status').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (html && !r.page) { $('results').hidden = true; $('run').disabled = $('rerun').disabled = false; CW.status('#status', ''); throw page.reason; }
   render(r);
   const failed = Object.values(r.errors);
-  if (failed.length === 3) CW.status('#status', failed[0], 'error');
+  if (html) CW.status('#status', 'Checked from the source you pasted. Crawlers, site files and the Agents check need the live site, so they were not tested.');
+  else if (failed.length === 3) CW.status('#status', failed[0], 'error');
   else if (failed.length) CW.status('#status', 'Done, but one check did not finish: ' + failed[0]);
   else CW.status('#status', '');
-  if (failed.length < 3) {
+  if (failed.length < 3 && !html) {
     saveSite({ url, at: r.at, overall: overallOf(r), seo: r.page?.scores?.seo, aeo: r.page?.scores?.aeo, geo: citations(r), aio: r.page?.scores?.aio, sxo: r.page?.scores?.sxo, agents: r.agent?.score });
     renderSites();
-    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
+    try { history.replaceState(null, '', '?url=' + encodeURIComponent(url) + CW.quickTail()); } catch {}
   }
   $('run').disabled = $('rerun').disabled = false;
 }
 $('form').addEventListener('submit', e => {
   e.preventDefault();
-  const done = run($('url').value);
+  const done = run($('url').value, { quick: e.agentInvoked });
   // WebMCP: an agent in the browser that submitted the form gets the result back as text.
   if (e.agentInvoked && typeof e.respondWith === 'function') e.respondWith(done.then(() => current ? JSON.stringify({ url: current.url, overall: overallOf(current), scores: { search: current.page?.scores?.seo, answers: current.page?.scores?.aeo, citations: citations(current), ai_overviews: current.page?.scores?.aio, experience: current.page?.scores?.sxo, agents: current.agent?.score }, fixes: (current.fixAll || []).slice(0, 10).map(f => f.name + ': ' + f.text) }) : $('status').textContent));
 });

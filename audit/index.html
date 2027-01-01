@@ -20,10 +20,10 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261230-1">
-<script src="/assets/cw/citewize.js?v=20261230-1"></script>
-<script src="/assets/cw/fix-guide.js?v=20261230-1"></script>
-<script src="/assets/cw/report-pdf.js?v=20261230-1" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20270101-1">
+<script src="/assets/cw/citewize.js?v=20270101-1"></script>
+<script src="/assets/cw/fix-guide.js?v=20270101-1"></script>
+<script src="/assets/cw/report-pdf.js?v=20270101-1" defer></script>
 <style>
 .facts{display:grid;gap:0}
 .facts div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14.5px}
@@ -151,18 +151,22 @@ function render(r) {
   $('limitations').innerHTML = (r.limitations || []).map(x => '<p>' + CW.esc(x) + '</p>').join('');
   loadHistory(r.url);
 }
-async function run(raw) {
+async function run(raw, html) {
   const url = CW.normaliseUrl(raw);
   if (!url) { CW.status('#status', 'Enter a web address, like yoursite.com/article.', 'error'); return; }
   $('siteUrl').value = url; currentUrl = url; $('scanBtn').disabled = $('rescanBtn').disabled = true;
   CW.status('#status', 'Sending 17 crawler requests and reading the page…', 'busy');
   try {
-    const r = await CW.post('/api/ai-audit', { url });
+    const r = await (html ? CW.post('/api/ai-audit', { url, html }) : CW.paced(() => CW.post('/api/ai-audit', { url })));
     render(r);
-    if (!r.history_saved) saveLocal(r);
-    CW.status('#status', 'Done. Scored ' + r.score + '/100.');
-    try { history.replaceState(null, '', '?url=' + encodeURIComponent(r.url)); } catch {}
-  } catch (e) { CW.status('#status', e.message, 'error'); }
+    if (!r.history_saved && !r.pasted) saveLocal(r);
+    CW.status('#status', 'Done. Scored ' + r.score + '/100.' + (r.pasted ? ' From the source you pasted, so crawlers and site files were not tested.' : ''));
+    try { history.replaceState(null, '', '?url=' + encodeURIComponent(r.url) + CW.quickTail()); } catch {}
+  } catch (e) {
+    CW.status('#status', e.message, 'error');
+    if (html) throw e;
+    CW.blocked(e, url, { onPaste: source => run(url, source) });
+  }
   finally { $('scanBtn').disabled = $('rescanBtn').disabled = false; }
 }
 $('scanForm').addEventListener('submit', e => { e.preventDefault(); run($('siteUrl').value); });

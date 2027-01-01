@@ -20,10 +20,10 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261230-1">
-<script src="/assets/cw/citewize.js?v=20261230-1"></script>
-<script src="/assets/cw/fix-guide.js?v=20261230-1"></script>
-<script src="/assets/cw/report-pdf.js?v=20261230-1" defer></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20270101-1">
+<script src="/assets/cw/citewize.js?v=20270101-1"></script>
+<script src="/assets/cw/fix-guide.js?v=20270101-1"></script>
+<script src="/assets/cw/report-pdf.js?v=20270101-1" defer></script>
 <style>
 .cw-hero .seg{margin-top:24px}
 /* Draft editor */
@@ -272,15 +272,14 @@ const URL_GROUPS=[
  {id:'sxo',label:'Experience (SXO)',keys:['sxo'],desc:'What a visitor meets after the click: phone fit, a clear start, a next step and a page that loads steadily. Read from the HTML, not from real visits.'}
 ];
 const HIGH=new Set(['seo','technical','structured']);
-async function analysePublicUrl(raw){
+async function analysePublicUrl(raw,html){
  let target;try{target=new URL(raw.trim())}catch{setStatus('Enter a full URL, including https://.',true);return}
  if(!['http:','https:'].includes(target.protocol)||target.username||target.password){setStatus('Only public http or https pages can be checked.',true);return}
  const button=$('#analyseUrl');button.disabled=true;$('#report').hidden=true;
+ if(!html)document.querySelectorAll('.cw-blocked').forEach(x=>x.remove());
  setStatus(CW.loader('Checking the page')+'<span>Fetching the page and running the checks…</span>');
  try{
-  const response=await fetch(CW.apiBase()+'/api/seo/url-audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:target.href})});
-  const data=await response.json().catch(()=>{throw new Error('The Citewize API returned an unexpected response (HTTP '+response.status+').')});
-  if(!response.ok)throw new Error(data.error||'Could not analyze this page.');
+  const data=await(html?CW.post('/api/seo/url-audit',{url:target.href,html}):CW.paced(()=>CW.post('/api/seo/url-audit',{url:target.href})));
   const groups=URL_GROUPS.map(g=>{
    const checks=g.keys.flatMap(key=>(data.checks?.[key]||[]).map(c=>({...c,tag:CATEGORY_LABELS[key],severity:HIGH.has(key)?'high':'normal'})));
    return {...g,checks,score:g.id==='aio'?data.scores?.aio??scoreOf(checks):scoreOf(checks)};
@@ -293,12 +292,16 @@ async function analysePublicUrl(raw){
    metrics:[['Words',Number(data.wordCount||0).toLocaleString()],['Headings',Number(data.headingCount||0)],['Images missing alt',Number(m.imagesMissingAlt||0)+' of '+Number(m.images||0)],['Internal / external links',Number(m.internalLinks||0)+' / '+Number(m.externalLinks||0)],['Schema types',(data.schemaTypes||[]).join(', ')||'None'],['Valid JSON-LD blocks',Number(m.validJsonLdBlocks||0)]],
    serp:{url:path,title:data.title||'No title found',description:data.metaDescription||'No meta description found',note:(data.title||'').length+' title characters · '+(data.metaDescription||'').length+' description characters'}
   });
-  setStatus('');
-  history.replaceState(null,'','?url='+encodeURIComponent(target.href)+(START_HASH||''));if(START_HASH){document.querySelector(START_HASH)?.scrollIntoView({behavior:'smooth',block:'start'});START_HASH='';}
- }catch(error){setStatus(esc(error.message),true)}
+  setStatus(data.pasted?'Checked from the source you pasted. Server speed, and any site files we could not read, were not counted.':'');
+  history.replaceState(null,'','?url='+encodeURIComponent(target.href)+CW.quickTail()+(START_HASH||''));if(START_HASH){document.querySelector(START_HASH)?.scrollIntoView({behavior:'smooth',block:'start'});START_HASH='';}
+ }catch(error){
+  setStatus(esc(error.message),true);
+  if(html)throw error;
+  CW.blocked(error,target.href,{onPaste:source=>analysePublicUrl(target.href,source)});
+ }
  finally{button.disabled=false}
 }
-$('#urlForm').addEventListener('submit',e=>{e.preventDefault();analysePublicUrl(CW.normaliseUrl($('#pageUrl').value)||$('#pageUrl').value)});
+$('#urlForm').addEventListener('submit',e=>{e.preventDefault();const clean=CW.normaliseUrl($('#pageUrl').value)||$('#pageUrl').value;$('#pageUrl').value=clean;analysePublicUrl(clean)});
 
 /* ---------- Draft ---------- */
 function draftState(){
@@ -384,7 +387,7 @@ function setMode(next){
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 const startUrl=new URLSearchParams(location.search).get('url');
-if(startUrl){$('#pageUrl').value=startUrl;analysePublicUrl(startUrl)}
+if(startUrl){const clean=CW.normaliseUrl(startUrl)||startUrl;$('#pageUrl').value=clean;analysePublicUrl(clean)}
 
 /* ---------- More tools ---------- */
 const out=(id,html)=>{const node=$('#'+id);if(node)node.innerHTML=html};

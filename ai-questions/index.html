@@ -20,9 +20,9 @@
 <link rel="icon" href="/brand/citewize-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/cw/citewize.css?v=20261230-1">
-<script src="/assets/cw/citewize.js?v=20261230-1"></script>
-<script src="/assets/cw/questions.js?v=20261230-1"></script>
+<link rel="stylesheet" href="/assets/cw/citewize.css?v=20270101-1">
+<script src="/assets/cw/citewize.js?v=20270101-1"></script>
+<script src="/assets/cw/questions.js?v=20270101-1"></script>
 <style>
 .qform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .qform label{font-weight:600;font-size:14.5px}
@@ -182,7 +182,7 @@ async function run() {
   $('host').textContent = host; $('work').hidden = false; $('saveNote').textContent = ''; armed = 0;
   FIELDS.forEach(f => { $(f).value = state.details[f] || (f === 'kind' ? 'service' : ''); });
   kindChanged(); showQuestions();
-  try { history.replaceState(null, '', '?url=' + encodeURIComponent(url)); } catch {}
+  try { history.replaceState(null, '', '?url=' + encodeURIComponent(url) + CW.quickTail()); } catch {}
   $('work').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 $('form').addEventListener('submit', e => { e.preventDefault(); run(); });

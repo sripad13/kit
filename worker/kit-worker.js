@@ -121,6 +121,25 @@ async function fetchFollow(url,headers={},timeout=10000){
   target=next.url;
  }
 }
+// Statuses a site sends when it turns a checker away. AWS WAF answers a visitor it wants to test with 405 and a CAPTCHA page.
+// Citewize always says who it is and never tries to get past such a check. The user can paste the page's source instead.
+const BLOCK_STATUSES=new Set([401,403,405,406,429,503]);
+function pageError(response){
+ const status=response?.status||0,plain={error:"The website returned HTTP "+(status||"unknown")+"."};
+ if(!BLOCK_STATUSES.has(status))return plain;
+ const waf=response.headers.get("x-amzn-waf-action")||"",challenge=/captcha|challenge/i.test(waf)||/challenge/i.test(response.headers.get("cf-mitigated")||"");
+ const why=challenge?"This site asks visitors to prove they are human, so our checker could not read the page":status===429||status===503?"This site is busy or limiting visitors, so our checker could not read the page":"This site turned our checker away";
+ return {error:why+" (HTTP "+status+").",blocked:{status,challenge}};
+}
+// The page to check: fetched live, or the source the user pasted for a site that turns checkers away.
+async function loadPage(url,headers,timeout,pasted){
+ if(pasted)return {response:new Response(pasted,{headers:{"content-type":"text/html; charset=utf-8"}}),url};
+ const first=await fetchFollow(url,headers,timeout);
+ // A few servers answer 405 or 406 only because of the Accept header. One plain retry settles that; a firewall's answer is left alone.
+ if(![405,406].includes(first.response.status)||first.response.headers.get("x-amzn-waf-action"))return first;
+ if(first.response.body)await first.response.body.cancel().catch(()=>{});
+ return fetchFollow(url,{...headers,"Accept":"*/*"},timeout);
+}
 // robots.txt, sitemaps and llms.txt. Follows redirects (WordPress sends /sitemap.xml to /wp-sitemap.xml), and treats a web page
 // served with status 200 as "no such file": single-page apps answer every address that way.
 async function fetchSiteFile(url,headers={},timeout=7000,{allowHtml=false}={}){
@@ -170,10 +189,10 @@ async function auditSiteUrl(raw,options={}){
  const safe=isSafePublicTarget(raw);if(safe.error)return {error:safe.error};
  const started=Date.now();
  let pageResponse,target;
- try{({response:pageResponse,url:target}=await fetchFollow(safe.url,{"User-Agent":"Citewize-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},10000));}
+ try{({response:pageResponse,url:target}=await loadPage(safe.url,{"User-Agent":"Citewize-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},10000,options.html));}
  catch(error){return {error:error.message||"The page could not be fetched."};}
  const origin=target.origin;
- if(!pageResponse.ok)return {error:"Website returned HTTP "+pageResponse.status+"."};
+ if(!pageResponse.ok)return pageError(pageResponse);
  const contentType=pageResponse.headers.get("content-type")||"";
  if(!/text\/html|application\/xhtml\+xml/i.test(contentType))return {error:"The URL did not return an HTML page ("+contentType+")."};
  const html=await readResponseText(pageResponse,1500000),responseTime=Date.now()-started;
@@ -257,8 +276,10 @@ async function auditSiteUrl(raw,options={}){
  if(article)add("geo","Source citations and references",citationSignals,outboundLinks.length+" external links detected; "+(citationSignals?"citation/reference signals found":"clear source-reference signals not detected")+".",{external_links:outboundLinks.length});
  add("geo","Publisher transparency signals",transparencyLinks,"About, contact, editorial standards or author/team links "+(transparencyLinks?"detected":"not detected")+".",{transparency_links:transparencyLinks});
  add("geo","Entity and organisation context",entitySignals,"Publisher/site identity signals "+(entitySignals?"detected":"not detected")+" via site name, publisher schema or sameAs references.",{entity_signals:entitySignals});
- const categories=Object.entries(AUDIT_WEIGHTS).map(([key,weight])=>{const rows=checks.filter(c=>c.category===key),passed=rows.filter(c=>c.status==="pass").length;return {id:key,label:({crawler:"AI crawler access",html:"Readable HTML content",structured:"Structured data",files:"AI crawl files and sitemap",metadata:"SEO metadata",trust:"Trust and accessibility",aeo:"Answer Engine Optimisation (AEO)",geo:"Generative Engine Optimisation (GEO)"})[key],weight,passed,total:rows.length,score:rows.length?Math.round(passed/rows.length*100):0};});
- const score=Math.round(categories.reduce((sum,c)=>sum+c.weight*c.score/100,0));
+ const categories=Object.entries(AUDIT_WEIGHTS).map(([key,weight])=>{const rows=checks.filter(c=>c.category===key),passed=rows.filter(c=>c.status==="pass").length;return {id:key,label:({crawler:"AI crawler access",html:"Readable HTML content",structured:"Structured data",files:"AI crawl files and sitemap",metadata:"SEO metadata",trust:"Trust and accessibility",aeo:"Answer Engine Optimisation (AEO)",geo:"Generative Engine Optimisation (GEO)"})[key],weight,passed,total:rows.length,score:rows.length?Math.round(passed/rows.length*100):0};}).filter(c=>!options.html||c.total>0);
+ // Pasted source is scored only on what it can show, so the crawler and site-file weights drop out.
+ const fullWeight=options.html?categories.reduce((sum,c)=>sum+c.weight,0):100;
+ const score=Math.round(categories.reduce((sum,c)=>sum+c.weight*c.score,0)/fullWeight);
  return {url:target.href,hostname:target.hostname,platform:detectPlatform(html),page_type:article?"article":"page",status:pageResponse.status,response_time_ms:responseTime,content_type:contentType,content_bytes:new TextEncoder().encode(html).length,title,meta_description:description,canonical,word_count:wordCount,script_count:scripts,robots_meta:robotsMeta,score,max_score:100,checks_count:checks.length,passed_count:checks.filter(c=>c.status==="pass").length,warning_count:checks.filter(c=>c.status!=="pass").length,categories,checks,crawlers:crawlerResults,robots:{available:robotsAvailable,status:robotsResponse?.status||null,excerpt:robotsText.slice(0,2000)},files:{sitemap_available:!!effectiveSitemapResponse?.ok,llms_available:!!llmsResponse?.ok},audited_at:new Date().toISOString(),limitations:["Crawler checks use representative User-Agent headers and the site's published robots.txt rules; they do not prove that a provider has indexed or will cite the page.","The audit reads the HTML the page serves to Citewize. It does not execute JavaScript or verify browser-rendered content.","A robots.txt allow rule is not a guarantee of crawl access, indexing or AI-search visibility."]};
 }
 
@@ -375,13 +396,13 @@ function fixVerdict(fixes){
  const lead={fatal:"Fix first",revenue:"Biggest gap"}[top.tier]||"Next";
  return lead+": "+top.name+". "+top.detail;
 }
-async function auditSeoPublicUrl(raw) {
+async function auditSeoPublicUrl(raw,{html:pasted}={}) {
   const safe=isSafePublicTarget(raw);if(safe.error)return {error:safe.error};
   let target,response;const started=Date.now();
-  try{({response,url:target}=await fetchFollow(safe.url,{"User-Agent":"Citewize-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},12000));}
+  try{({response,url:target}=await loadPage(safe.url,{"User-Agent":"Citewize-Audit/1.0 (+https://seo.falsewinger.com)","Accept":"text/html,application/xhtml+xml"},12000,pasted));}
   catch(error){return {error:error.message||"The page could not be fetched."};}
   const responseMs=Date.now()-started;
-  if(!response?.ok)return {error:"The website returned HTTP "+(response?.status||"unknown")+"."};
+  if(!response?.ok)return pageError(response);
   const type=response.headers.get("content-type")||"";
   if(!/text\/html|application\/xhtml\+xml/i.test(type))return {error:"The URL did not return an HTML page."};
   const html=await readResponseText(response,2*1024*1024);
@@ -567,6 +588,14 @@ async function auditSeoPublicUrl(raw) {
   }
   checks.aio=aioChecks({html,robotsMeta:meta("robots")+","+meta("googlebot"),robotsHeader:response.headers.get("x-robots-tag")||"",googlebotAllowed:robotsPolicy.allowed,googlebotRule:robotsPolicy.rule,wordCount});
   checks.sxo=sxoChecks({html,title,h1:h1Text,images,responseMs,wordCount});
+  if(pasted){
+    // Pasted source says nothing about the server. Site files count only if the site let us read them.
+    const unknown=new Set(["HSTS response header","Server answers quickly","Unknown pages return 404"]);
+    if(!robotsResponse?.ok)for(const n of ["robots.txt availability","robots.txt","Googlebot robots.txt access","Search and AI bot access","Googlebot may read this page for AI Overviews"])unknown.add(n);
+    if(!effectiveSitemapResponse?.ok)for(const n of ["XML sitemap availability","XML sitemap"])unknown.add(n);
+    if(!llmsResponse?.ok)for(const n of ["llms.txt","llms.txt content"])unknown.add(n);
+    for(const key of Object.keys(checks))checks[key]=checks[key].filter(c=>!unknown.has(c.name));
+  }
   const score=items=>Math.round(items.filter(x=>x.ok).length/Math.max(1,items.length)*100);
   const categoryScores=Object.fromEntries(Object.entries(checks).map(([key,items])=>[key,key==="aio"?aioScore(items):score(items)]));
   const priorityFixes=Object.entries(checks).flatMap(([category,items])=>items.filter(item=>!item.ok).map(item=>{const tier=item.tier||CATEGORY_TIER[category]||"compounding";return {category,name:item.name,detail:item.detail,tier,priority:TIER_PRIORITY[tier],minutes:fixMinutes(category)};})).sort((a,b)=>TIER_ORDER[a.tier]-TIER_ORDER[b.tier]);
@@ -659,7 +688,9 @@ async function auditAgentReadiness(raw) {
   const started = Date.now();
   let target, page;
   try {
-    const { response, url } = await fetchFollow(safe.url, { "User-Agent": AGENT_UA, "Accept": "text/html,application/xhtml+xml" }, 10000);
+    const { response, url } = await loadPage(safe.url, { "User-Agent": AGENT_UA, "Accept": "text/html,application/xhtml+xml" }, 10000);
+    // Nothing can be graded from a block page, so say so instead of giving a poor grade.
+    if (BLOCK_STATUSES.has(response.status)) { if (response.body) await response.body.cancel().catch(() => {}); return pageError(response); }
     const type = response.headers.get("content-type") || "";
     const body = response.ok && /^(text\/|application\/xhtml)/.test(type) ? await readResponseText(response, 400000).catch(() => "") : "";
     if (!body && response.body) await response.body.cancel().catch(() => {});
@@ -863,9 +894,9 @@ const pathOf = url => { const u = new URL(url); return u.pathname + u.search; };
 async function auditSiteTools(raw, maxPages = TOOL_PAGES) {
   const safe = isSafePublicTarget(raw); if (safe.error) return { error: safe.error };
   let home, homeResponse;
-  try { ({ response: homeResponse, url: home } = await fetchFollow(safe.url, { "User-Agent": "Citewize-Audit/1.0 (+https://seo.falsewinger.com)", "Accept": "text/html,application/xhtml+xml" }, 10000)); }
+  try { ({ response: homeResponse, url: home } = await loadPage(safe.url, { "User-Agent": "Citewize-Audit/1.0 (+https://seo.falsewinger.com)", "Accept": "text/html,application/xhtml+xml" }, 10000)); }
   catch (error) { return { error: error.message || "The page could not be fetched." }; }
-  if (!homeResponse.ok) return { error: "The website returned HTTP " + homeResponse.status + "." };
+  if (!homeResponse.ok) return pageError(homeResponse);
   const homeHtml = await readResponseText(homeResponse, 2 * 1024 * 1024);
   const discovery = await discoverAuditPages(home.href, maxPages);
   const sitemapUrl = discovery.sitemapsOk ? new URL("/sitemap.xml", home.origin).href : null;
@@ -923,9 +954,9 @@ const kitOptions = body => [Object.hasOwn(LISTING_KINDS, String(body?.category))
 async function listingKitFor(raw, category, country) {
   const safe = isSafePublicTarget(raw); if (safe.error) return { error: safe.error };
   let home, response;
-  try { ({ response, url: home } = await fetchFollow(safe.url, { "User-Agent": "Citewize-Audit/1.0 (+https://seo.falsewinger.com)", "Accept": "text/html,application/xhtml+xml" }, 10000)); }
+  try { ({ response, url: home } = await loadPage(safe.url, { "User-Agent": "Citewize-Audit/1.0 (+https://seo.falsewinger.com)", "Accept": "text/html,application/xhtml+xml" }, 10000)); }
   catch (error) { return { error: error.message || "The page could not be fetched." }; }
-  if (!response.ok) return { error: "The website returned HTTP " + response.status + "." };
+  if (!response.ok) return pageError(response);
   const html = await readResponseText(response, 2 * 1024 * 1024);
   const page = extractPage(html, home.href);
   return { url: home.href, hostname: home.hostname, audited_at: new Date().toISOString(), ...buildListingKit(page, siteName(page.title, home.hostname), category, country), business: extractBusiness(html) };
@@ -935,8 +966,8 @@ const CACHE_SECONDS = 900; // a repeat check of the same URL within 15 minutes i
 const MAX_SITE_PAGES = 20; // keeps a site crawl under 50 outbound requests (Workers Free limit); raise on Workers Paid
 const sitePages = body => { const n = Math.floor(Number(body?.max_pages || MAX_SITE_PAGES)); return Math.min(MAX_SITE_PAGES, Math.max(1, Number.isFinite(n) ? n : MAX_SITE_PAGES)); };
 const URL_AUDITS = {
-  "/api/seo/url-audit": { bucket: "seo-url", limit: 5, name: "Page check", run: url => auditSeoPublicUrl(url) },
-  "/api/ai-audit": { bucket: "audit", limit: 5, name: "AI search check", history: "ai", run: url => auditSiteUrl(url) },
+  "/api/seo/url-audit": { bucket: "seo-url", limit: 5, name: "Page check", paste: true, run: (url, body) => auditSeoPublicUrl(url, { html: body?.html }) },
+  "/api/ai-audit": { bucket: "audit", limit: 5, name: "AI search check", history: "ai", paste: true, run: (url, body) => auditSiteUrl(url, body?.html ? { html: body.html, skipSiteFiles: true, skipCrawlerProbes: true } : {}) },
   "/api/agent-audit": { bucket: "agent", limit: 5, name: "Agents check", history: "agent", run: url => auditAgentReadiness(url) },
   "/api/ai-audit/site": { bucket: "site", limit: 5, name: "Site crawl", run: (url, body) => auditWholeSite(url, sitePages(body)), key: body => String(sitePages(body)) },
   "/api/seo/site-tools": { bucket: "tools", limit: 5, name: "Site tools", run: (url, body) => auditSiteTools(url, toolPages(body)), key: body => String(toolPages(body)) },
@@ -970,7 +1001,15 @@ async function runUrlAudit(request, env, ctx, path, cfg) {
   if (!raw || raw.length > 2048) return [400, { error: "Provide a valid URL (maximum 2,048 characters)." }];
   const safe = isSafePublicTarget(raw);
   if (safe.error) return [400, { error: safe.error }];
-  const cache = typeof caches !== "undefined" && caches.default ? caches.default : null;
+  const pasted = body?.html !== undefined;
+  if (pasted) {
+    if (!cfg.paste) return [400, { error: cfg.name + " needs to read the live site, so pasted source cannot be used." }];
+    if (typeof body.html !== "string" || body.html.length < 200 || !/<(?:html|head|body|title|main|div)\b/i.test(body.html)) return [400, { error: "That does not look like a page's source. Open the page, choose View source, then copy everything." }];
+    if (body.html.length > 2000000) return [400, { error: "That page source is too long (2 million characters at most)." }];
+    if (/awsWafCookieDomainList|AwsWafIntegration|cdn-cgi\/challenge-platform\/h\/|<title>Just a moment/i.test(body.html) && body.html.length < 60000) return [400, { error: "That is the source of the \"prove you are human\" page. Pass that check in your browser first, then copy the source of the real page." }];
+  }
+  // A pasted page is one person's copy, so it is never cached for others or saved to the address's history.
+  const cache = !pasted && typeof caches !== "undefined" && caches.default ? caches.default : null;
   const cacheKey = new Request("https://cache.citewize.internal" + path + "?url=" + encodeURIComponent(safe.url.href) + "&k=" + (cfg.key ? cfg.key(body) : ""));
   if (cache) {
     const hit = await cache.match(cacheKey).catch(() => null);
@@ -979,8 +1018,9 @@ async function runUrlAudit(request, env, ctx, path, cfg) {
   if (!await allowAuditRequest(request, env, cfg.limit, cfg.bucket)) return [429, { error: cfg.name + " limit reached: " + cfg.limit + " new checks per hour. Checks of the same URL within 15 minutes do not count." }];
   if (cfg.allow && !await cfg.allow()) return [429, { error: "Citewize is very busy with agent requests. Try again within the hour." }];
   const result = await cfg.run(safe.url.href, body);
-  if (result.error) return [400, { error: result.error }];
-  result.history_saved = await saveHistory(env, cfg.history, result);
+  if (result.error) return [400, { error: result.error, ...(result.blocked ? { blocked: result.blocked } : {}) }];
+  if (pasted) result.pasted = true;
+  result.history_saved = pasted ? false : await saveHistory(env, cfg.history, result);
   if (cache) {
     const put = cache.put(cacheKey, new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + CACHE_SECONDS } })).catch(() => {});
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(put); else await put;
@@ -1057,7 +1097,7 @@ export default {
         const safe = isSafePublicTarget(raw); if (safe.error) return reply({ error: safe.error }, 400);
         if (!await allowAuditRequest(request, env, 20, "seo-resource")) return reply({ error: "Page tools limit reached: 20 fetches per hour." }, 429);
         let response, final;
-        try { ({ response, url: final } = await fetchFollow(safe.url, { "User-Agent": "Citewize-Audit/1.0", "Accept": "text/plain,text/markdown,application/json,application/xml,text/html;q=0.8,*/*;q=0.2" }, 8000)); }
+        try { ({ response, url: final } = await loadPage(safe.url, { "User-Agent": "Citewize-Audit/1.0", "Accept": "text/plain,text/markdown,application/json,application/xml,text/html;q=0.8,*/*;q=0.2" }, 8000)); }
         catch (error) { return reply({ error: error.message || "The page could not be fetched." }, 502); }
         const type = response.headers.get("content-type") || "";
         if (!/^(text\/|application\/(json|xml|xhtml\+xml))/.test(type)) return reply({ error: "Unsupported resource content type." }, 415);
