@@ -59,7 +59,8 @@
         <p style="margin-top:12px">Call it from a server. Browsers on other websites are refused.</p></section>
       <section><h2>What are the limits?</h2>
         <p>Each API check allows 5 new addresses per hour from one IP address, then answers with HTTP 429. Asking for the same address again within 15 minutes returns the saved result and does not count. The MCP server allows 40, because people using the same AI service can share an address.</p>
-        <p>Only public pages can be checked. A failed check returns an <code>error</code> message that says why.</p></section>
+        <p>Only public pages can be checked. A failed check returns an <code>error</code> message that says why.</p>
+        <p>If a site turns our checker away, the answer also has <code>blocked</code> with the HTTP status. For the page and AI search checks you can then send the page's source as <code>html</code>, next to <code>url</code>.</p></section>
       <section><h2>Can I rely on it?</h2>
         <p>It is free and comes without an uptime promise. New fields may appear in the answers, so ignore any you do not know. Read <a href="/about/">what the scores mean and what they cannot see</a> before you act on them.</p></section>
     </div></div>

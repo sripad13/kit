@@ -35,6 +35,11 @@
                     "format": "uri",
                     "maxLength": 2048,
                     "description": "Full address of a public page."
+                  },
+                  "html": {
+                    "type": "string",
+                    "maxLength": 2000000,
+                    "description": "Optional page source, for a site that turns automated visitors away. The page is then not fetched, and checks that need the live site are left out."
                   }
                 }
               },
@@ -84,6 +89,11 @@
                     "format": "uri",
                     "maxLength": 2048,
                     "description": "Full address of a public page."
+                  },
+                  "html": {
+                    "type": "string",
+                    "maxLength": 2000000,
+                    "description": "Optional page source, for a site that turns automated visitors away. The page is then not fetched, and checks that need the live site are left out."
                   }
                 }
               },
